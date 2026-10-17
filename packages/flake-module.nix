@@ -33,6 +33,7 @@
         };
         miniflux = withoutUpstreamTests (pkgs.callPackage ./miniflux { });
         miniflux-sync = pkgs.callPackage ./miniflux-sync { };
+        msgvault = pkgs.callPackage ./msgvault { };
         msmtp-with-sent = pkgs.callPackage ./msmtp-with-sent { };
         nextflow-language-server = pkgs.callPackage ./nextflow-language-server { };
         # Paperless's interpreter, so the entry point loads there.
