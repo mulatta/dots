@@ -11,6 +11,7 @@
     self.inputs.srvos.nixosModules.mixins-trusted-nix-caches
     self.inputs.fast-nix-gc.nixosModules.default
     ./acme.nix
+    ./agentsview
     ./dns-client.nix
     ./firewall.nix
     ./i18n.nix
