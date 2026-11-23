@@ -83,6 +83,8 @@ in
         "queue.route.resend.*"
         "spam-filter.enable"
         "spam-filter.resource"
+        "spam-filter.rule.trusted-forward.*"
+        "spam-filter.list.scores.trusted_forward"
         "sieve.*"
         "jmap.*"
         "webadmin.*"
@@ -297,6 +299,22 @@ in
       spam-filter = {
         enable = true;
         resource = "file://${cfg.package.passthru.spam-filter}/spam-filter.toml";
+
+        rule.trusted-forward = {
+          enable = true;
+          scope = "any";
+          priority = 2000;
+          condition = [
+            {
+              "if" = "$ARC_ALLOW && $SPF_ALLOW && contains(env_from.local, '+caf_=seungwon=mulatta.io')";
+              # Stalwart lowercases local-keys patterns but not keys, so the tag stays lowercase.
+              "then" = "'trusted_forward'";
+            }
+            { "else" = false; }
+          ];
+        };
+
+        list.scores.trusted_forward = "-3.3";
       };
 
       sieve.untrusted = {
