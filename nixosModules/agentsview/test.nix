@@ -42,14 +42,27 @@ let
     ".pi/agent/sessions/--tmp--/2025-01-01T10-00-00-000Z_pi-session.jsonl" = pi;
   };
 
-  sessionRoots = [
-    ".claude/projects"
-    ".codex/sessions"
-    ".codex/archived_sessions"
-    ".pi/agent/sessions"
-  ];
-
   sshKeys = import "${pkgs.path}/nixos/tests/ssh-keys.nix" pkgs;
+
+  pushHome = self.inputs.home-manager.lib.homeManagerConfiguration {
+    inherit pkgs;
+    extraSpecialArgs = { inherit self; };
+    modules = [
+      ../../home-manager/modules/agentsview-push.nix
+      {
+        home.username = "alice";
+        home.homeDirectory = "/home/alice";
+        home.stateVersion = "25.05";
+        home.enableNixpkgsReleaseCheck = false;
+        services.agentsview-push = {
+          enable = true;
+          target = "collector";
+          hostKey = sshKeys.snakeOilEd25519PublicKey;
+        };
+      }
+    ];
+  };
+  push = toString pushHome.config.systemd.user.services.agentsview-push.Service.ExecStart;
 in
 pkgs.testers.runNixOSTest {
   name = "agentsview";
@@ -59,7 +72,19 @@ pkgs.testers.runNixOSTest {
   nodes.collector = {
     imports = [ ./default.nix ];
 
-    services.openssh.enable = true;
+    services.openssh = {
+      enable = true;
+      hostKeys = [
+        {
+          path = "/etc/ssh/test_host_ed25519_key";
+          type = "ed25519";
+        }
+      ];
+    };
+    environment.etc."ssh/test_host_ed25519_key" = {
+      source = sshKeys.snakeOilEd25519PrivateKey;
+      mode = "0600";
+    };
     networking.firewall.allowedTCPPorts = [ 8080 ];
 
     services.agentsview = {
@@ -90,7 +115,7 @@ pkgs.testers.runNixOSTest {
 
     client.succeed(
         "install -d -m 0700 -o alice /home/alice/.ssh",
-        "install -m 0600 -o alice ${sshKeys.snakeOilPrivateKey} /home/alice/.ssh/a",
+        "install -D -m 0600 -o alice ${sshKeys.snakeOilPrivateKey} /home/alice/.local/state/agentsview-push/id_ed25519",
         "install -m 0600 -o alice ${sshKeys.snakeOilEd25519PrivateKey} /home/alice/.ssh/b",
         ${
           pkgs.lib.concatMapStringsSep ",\n        " (
@@ -119,9 +144,8 @@ pkgs.testers.runNixOSTest {
         collector.fail("curl -sf http://127.0.0.1:8080/api/v1/sessions")
         collector.succeed(f"{api}/sessions")
 
-    with subtest("every session root a host pushes reaches the archive"):
-        for root in ${builtins.toJSON sessionRoots}:
-            client.succeed(push("a", f"./{root}/"))
+    with subtest("every session root the home-manager push sends reaches the archive"):
+        client.succeed("su alice -c ${push}")
         for marker in ["claudemarker", "codexlivemarker", "codexarchivedmarker", "pimarker"]:
             collector.wait_until_succeeds(
                 f"{api}/search -G --data-urlencode q={marker} | grep -q '\"count\":[1-9]'",
@@ -138,7 +162,9 @@ pkgs.testers.runNixOSTest {
 
     with subtest("a host key opens no shell"):
         status, out = client.execute(
-            "su alice -c " + shlex.quote(f"{ssh} -i ~/.ssh/a agentsview-inbox@collector id 2>&1")
+            "su alice -c " + shlex.quote(
+                f"{ssh} -i ~/.local/state/agentsview-push/id_ed25519 agentsview-inbox@collector id 2>&1"
+            )
         )
         assert status != 0 and "uid=" not in out, (status, out)
 

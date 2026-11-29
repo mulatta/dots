@@ -21,13 +21,7 @@ let
   inboxDir = "/var/lib/agentsview-inbox";
   credentialsDir = "/run/credentials/agentsview.service";
 
-  # Upstream's default session roots, relative to the pushing user's home.
-  sessionDirs = {
-    ".claude/projects" = "claude";
-    ".codex/sessions" = "codex";
-    ".codex/archived_sessions" = "codex";
-    ".pi/agent/sessions" = "pi";
-  };
+  sessionDirs = import ./session-dirs.nix;
 
   hostSources = lib.concatLists (
     lib.mapAttrsToList (

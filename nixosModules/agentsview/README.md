@@ -26,6 +26,9 @@ cd && rsync -aR --delay-updates --chmod=D2750,F0640 \
   agentsview-inbox@<archive>:
 ```
 
+`home-manager/modules/agentsview-push.nix` runs that push on a timer and keeps its key in
+`$XDG_STATE_HOME/agentsview-push`.
+
 The module reads those four roots through `session_sources` and labels their sessions with
 the machine key `md5(<name>)`. Removing a pushed file does not remove the archived session.
 

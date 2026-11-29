@@ -11,6 +11,7 @@ let
 in
 {
   imports = [
+    ./modules/agentsview-push.nix
     ./modules/atuin.nix
     ./modules/bat.nix
     ./modules/fonts.nix
