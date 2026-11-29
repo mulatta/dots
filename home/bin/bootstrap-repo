@@ -1,0 +1,954 @@
+#!/usr/bin/env python3
+"""bootstrap-repo: bring a GitHub or Gitea repository to one declared state."""
+
+import argparse
+import base64
+import json
+import os
+import re
+import subprocess
+import sys
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
+from enum import Enum
+from pathlib import Path
+from typing import Any, Literal, Protocol
+from urllib.parse import quote, urlsplit
+
+Json = Any
+Visibility = Literal["public", "private", "internal"]
+
+GITEA_HOST = "git.mulatta.io"
+VISIBILITY_ENV = "BOOTSTRAP_REPO_VISIBILITY"
+MERGE_QUEUE = "gitea-mq"
+AUTO_MERGE_WORKFLOW = ".github/workflows/auto-merge.yaml"
+GITEA_NO_BYPASS = (
+    "admins cannot merge past the queue on Gitea; "
+    "in an emergency, lift the branch protection"
+)
+NOT_DISCOVERED = (
+    "nixbot does not know this repository yet; press Refresh on the nixbot "
+    "dashboard, or wait for its hourly discovery, then run this command again"
+)
+
+
+class BootstrapError(Exception):
+    pass
+
+
+class Forge(Enum):
+    GITHUB = "github"
+    GITEA = "gitea"
+
+
+FORGE_HOSTS = {"github.com": Forge.GITHUB, GITEA_HOST: Forge.GITEA}
+
+
+@dataclass(frozen=True)
+class Repo:
+    forge: Forge
+    owner: str
+    name: str
+
+    @property
+    def slug(self) -> str:
+        return f"{self.owner}/{self.name}"
+
+    def __str__(self) -> str:
+        return f"{self.forge.value}:{self.slug}"
+
+
+@dataclass(frozen=True)
+class Desired:
+    branches: tuple[str, ...]
+    merge_methods: frozenset[str]
+    default_merge: str | None
+    required_checks: tuple[str, ...]
+    merger: str
+    topics: tuple[str, ...]
+    bots: tuple[str, ...]
+
+
+def desired(forge: Forge, branches: Sequence[str]) -> Desired:
+    checks = ("nixbot/nix-eval", "nixbot/nix-build")
+    if forge is Forge.GITHUB:
+        return Desired(
+            branches=tuple(branches),
+            merge_methods=frozenset({"merge", "squash", "rebase"}),
+            default_merge=None,
+            required_checks=checks,
+            merger=MERGE_QUEUE,
+            topics=("build-with-nixbot",),
+            bots=(),
+        )
+    return Desired(
+        branches=tuple(branches),
+        merge_methods=frozenset({"rebase"}),
+        default_merge="rebase",
+        required_checks=checks,
+        merger=MERGE_QUEUE,
+        topics=("build-with-nixbot", MERGE_QUEUE),
+        bots=("nixbot", MERGE_QUEUE),
+    )
+
+
+class Kind(Enum):
+    MERGE_POLICY = "merge policy"
+    ACTIONS_POLICY = "actions policy"
+    COLLABORATOR = "collaborator"
+    PROTECTION = "protection"
+    NIXBOT = "nixbot"
+    TOPIC = "topic"
+
+
+class Action(Enum):
+    UNCHANGED = "unchanged"
+    CREATED = "created"
+    UPDATED = "updated"
+
+
+@dataclass(frozen=True)
+class Item:
+    kind: Kind
+    key: str
+    label: str
+    want: Json
+    have: Json
+
+
+@dataclass(frozen=True)
+class Change:
+    item: Item
+    action: Action
+    fields: tuple[str, ...] = ()
+
+    def line(self) -> str:
+        detail = f" ({', '.join(self.fields)})" if self.fields else ""
+        return f"{self.item.label}: {self.action.value}{detail}"
+
+
+@dataclass(frozen=True)
+class Plan:
+    changes: tuple[Change, ...]
+    warnings: tuple[str, ...]
+    notes: tuple[str, ...] = ()
+
+
+def covers(have: Json, want: Json) -> bool:
+    if isinstance(want, dict):
+        return isinstance(have, dict) and all(
+            key in have and covers(have[key], value) for key, value in want.items()
+        )
+    if isinstance(want, list):
+        if not isinstance(have, list) or len(have) != len(want):
+            return False
+        rest = list(have)
+        for wanted in want:
+            match = next((i for i, h in enumerate(rest) if covers(h, wanted)), None)
+            if match is None:
+                return False
+            del rest[match]
+        return True
+    return type(have) is type(want) and have == want
+
+
+def decide(item: Item) -> Change:
+    if item.have is None:
+        return Change(item, Action.CREATED)
+    if covers(item.have, item.want):
+        return Change(item, Action.UNCHANGED)
+    fields: tuple[str, ...] = ()
+    if isinstance(item.want, dict) and isinstance(item.have, dict):
+        fields = tuple(
+            key
+            for key, value in item.want.items()
+            if not covers(item.have.get(key), value)
+        )
+    return Change(item, Action.UPDATED, fields)
+
+
+def presence(present: bool) -> Json:
+    return True if present else None
+
+
+def topic_items(d: Desired, repo: Json | None) -> list[Item]:
+    current = (repo or {}).get("topics") or []
+    return [
+        Item(
+            Kind.TOPIC,
+            topic,
+            f"topic {topic}",
+            True,
+            presence(topic in current),
+        )
+        for topic in d.topics
+    ]
+
+
+def nixbot_items(entry: Json | None, warnings: list[str]) -> list[Item]:
+    if entry is None:
+        warnings.append(NOT_DISCOVERED)
+        return []
+    key = f"{entry['forge']}/{entry['owner']}/{entry['name']}"
+    return [Item(Kind.NIXBOT, key, "nixbot", True, presence(entry["enabled"]))]
+
+
+def skip_missing(
+    d: Desired, present: Sequence[str], label: Callable[[str], str]
+) -> tuple[list[str], list[str]]:
+    kept = [b for b in d.branches if b in present]
+    missing = [
+        f"branch {b} is not on the remote; {label(b)} skipped"
+        for b in d.branches
+        if b not in present
+    ]
+    return kept, missing
+
+
+@dataclass(frozen=True)
+class GitHubSnapshot:
+    repo: Json | None
+    branches: list[str]
+    present: list[str]
+    workflow: Json | None
+    rulesets: list[Json]
+    nixbot: Json | None
+    auto_merge: str | None
+
+
+def github_ruleset(d: Desired, branch: str, app_id: int | None) -> Json:
+    bypass = (
+        []
+        if app_id is None
+        else [
+            {"actor_id": app_id, "actor_type": "Integration", "bypass_mode": "always"}
+        ]
+    )
+    return {
+        "name": f"{branch}-protection",
+        "target": "branch",
+        "enforcement": "active",
+        "conditions": {
+            "ref_name": {"include": [f"refs/heads/{branch}"], "exclude": []}
+        },
+        "rules": [
+            {
+                "type": "required_status_checks",
+                "parameters": {
+                    "strict_required_status_checks_policy": False,
+                    "required_status_checks": [
+                        {"context": check} for check in d.required_checks
+                    ],
+                },
+            },
+            {"type": "deletion"},
+            {"type": "non_fast_forward"},
+            {
+                "type": "pull_request",
+                "parameters": {
+                    "required_approving_review_count": 0,
+                    "dismiss_stale_reviews_on_push": False,
+                    "require_code_owner_review": False,
+                    "require_last_push_approval": False,
+                    "required_review_thread_resolution": False,
+                    "allowed_merge_methods": sorted(d.merge_methods),
+                },
+            },
+        ],
+        "bypass_actors": bypass,
+    }
+
+
+def gitea_mq_ruleset(rulesets: Sequence[Json]) -> Json | None:
+    return next((r for r in rulesets if r.get("name") == MERGE_QUEUE), None)
+
+
+def gitea_mq_app_id(rulesets: Sequence[Json]) -> int | None:
+    ruleset = gitea_mq_ruleset(rulesets) or {}
+    for rule in ruleset.get("rules", []):
+        if rule.get("type") != "required_status_checks":
+            continue
+        for check in rule.get("parameters", {}).get("required_status_checks", []):
+            if check.get("context") == MERGE_QUEUE and check.get("integration_id"):
+                return check["integration_id"]
+    return None
+
+
+def auto_merge_warnings(text: str | None) -> list[str]:
+    if text is None:
+        return [f"{AUTO_MERGE_WORKFLOW} is missing"]
+    expected = {
+        r"repo-token:\s*\$\{\{\s*github\.token\s*\}\}": "does not use github.token",
+        r"approve:\s*false(\s|$)": "does not disable approval",
+        r"merge-method:\s*merge(\s|$)": "does not use merge commits",
+    }
+    return [
+        f"the auto-merge workflow {problem}"
+        for pattern, problem in expected.items()
+        if not re.search(pattern, text)
+    ]
+
+
+def gitea_mq_warnings(rulesets: Sequence[Json], app_id: int | None) -> list[str]:
+    warnings = []
+    if any(
+        rule.get("type") == "merge_queue"
+        for ruleset in rulesets
+        for rule in ruleset.get("rules", [])
+    ):
+        warnings.append("GitHub's built-in merge queue conflicts with gitea-mq")
+    ruleset = gitea_mq_ruleset(rulesets)
+    if ruleset is None:
+        warnings.append(
+            "no gitea-mq ruleset; the protection rulesets get no bypass actor"
+        )
+        return warnings
+    actors = {a.get("actor_type") for a in ruleset.get("bypass_actors", [])}
+    if app_id is None:
+        warnings.append(
+            "the gitea-mq ruleset names no App check; "
+            "the protection rulesets get no bypass actor"
+        )
+    elif "Integration" not in actors:
+        warnings.append("the gitea-mq App ruleset is not ready yet")
+    return warnings
+
+
+def plan_github(d: Desired, s: GitHubSnapshot) -> Plan:
+    warnings: list[str] = []
+    app_id = gitea_mq_app_id(s.rulesets)
+    by_name = {r["name"]: r for r in s.rulesets}
+    branches, missing = skip_missing(d, s.present, lambda b: f"ruleset {b}-protection")
+    warnings += missing
+    protections = [
+        Item(
+            Kind.PROTECTION,
+            branch,
+            f"ruleset {branch}-protection",
+            github_ruleset(d, branch, app_id),
+            by_name.get(f"{branch}-protection"),
+        )
+        for branch in branches
+    ]
+    topics = topic_items(d, s.repo)
+    nixbot = nixbot_items(s.nixbot, warnings)
+    merge = Item(
+        Kind.MERGE_POLICY,
+        "",
+        "merge policy",
+        {
+            "allow_merge_commit": "merge" in d.merge_methods,
+            "allow_squash_merge": "squash" in d.merge_methods,
+            "allow_rebase_merge": "rebase" in d.merge_methods,
+            "squash_merge_commit_title": "PR_TITLE",
+            "squash_merge_commit_message": "PR_BODY",
+            "delete_branch_on_merge": True,
+            "allow_auto_merge": True,
+        },
+        s.repo,
+    )
+    actions = Item(
+        Kind.ACTIONS_POLICY,
+        "",
+        "actions policy",
+        {
+            "default_workflow_permissions": "read",
+            "can_approve_pull_request_reviews": False,
+        },
+        s.workflow,
+    )
+    items = [merge, actions, *protections, *nixbot, *topics]
+    warnings += auto_merge_warnings(s.auto_merge)
+    warnings += gitea_mq_warnings(s.rulesets, app_id)
+    return Plan(tuple(decide(i) for i in items), tuple(warnings))
+
+
+@dataclass(frozen=True)
+class GiteaSnapshot:
+    repo: Json | None
+    branches: list[str]
+    present: list[str]
+    collaborators: dict[str, str]
+    protections: list[Json]
+    nixbot: Json | None
+
+
+def gitea_protection(d: Desired) -> Json:
+    return {
+        "enable_push": True,
+        "enable_push_whitelist": True,
+        "push_whitelist_usernames": [d.merger],
+        "push_whitelist_teams": [],
+        "push_whitelist_deploy_keys": False,
+        "enable_force_push": False,
+        "enable_force_push_allowlist": False,
+        "enable_merge_whitelist": False,
+        "enable_bypass_allowlist": False,
+        "enable_status_check": True,
+        "status_check_contexts": [*d.required_checks, d.merger],
+        "required_approvals": 0,
+        "block_admin_merge_override": True,
+    }
+
+
+def plan_gitea(d: Desired, s: GiteaSnapshot) -> Plan:
+    warnings: list[str] = []
+    by_name = {p["rule_name"]: p for p in s.protections}
+    branches, missing = skip_missing(d, s.present, lambda b: f"branch protection {b}")
+    warnings += missing
+    protections = [
+        Item(
+            Kind.PROTECTION,
+            branch,
+            f"branch protection {branch}",
+            gitea_protection(d),
+            by_name.get(branch),
+        )
+        for branch in branches
+    ]
+    collaborators = [
+        Item(
+            Kind.COLLABORATOR,
+            user,
+            f"collaborator {user}",
+            {"permission": "admin"},
+            {"permission": s.collaborators[user]} if user in s.collaborators else None,
+        )
+        for user in d.bots
+    ]
+    topics = topic_items(d, s.repo)
+    nixbot = nixbot_items(s.nixbot, warnings)
+    merge = Item(
+        Kind.MERGE_POLICY,
+        "",
+        "merge policy",
+        {
+            "allow_merge_commits": "merge" in d.merge_methods,
+            "allow_squash_merge": "squash" in d.merge_methods,
+            "allow_rebase": "rebase" in d.merge_methods,
+            "allow_rebase_explicit": False,
+            "allow_fast_forward_only_merge": False,
+            "default_merge_style": d.default_merge,
+            "default_delete_branch_after_merge": True,
+            "autodetect_manual_merge": True,
+        },
+        s.repo,
+    )
+    items = [merge, *collaborators, *protections, *nixbot, *topics]
+    return Plan(tuple(decide(i) for i in items), tuple(warnings), (GITEA_NO_BYPASS,))
+
+
+def parse_remote(url: str) -> Repo | None:
+    scp = re.match(r"^[\w.-]+@([^:/]+):(.+)$", url)
+    if scp:
+        host, path = scp.group(1), scp.group(2)
+    else:
+        parts = urlsplit(url)
+        host, path = parts.hostname or "", parts.path
+    forge = FORGE_HOSTS.get(host)
+    segments = path.strip("/").removesuffix(".git").split("/")
+    if forge is None or len(segments) != 2 or not all(segments):
+        return None
+    return Repo(forge, segments[0], segments[1])
+
+
+def resolve_target(
+    arg: str | None,
+    origin: str | None,
+    login: Callable[[Forge], str],
+    directory: str,
+) -> Repo:
+    from_origin = parse_remote(origin) if origin else None
+    if arg is None:
+        return from_origin or Repo(Forge.GITHUB, login(Forge.GITHUB), directory)
+    prefix, colon, rest = arg.partition(":")
+    if colon:
+        forge = next((f for f in Forge if f.value == prefix), None)
+        if forge is None:
+            raise BootstrapError(f"unknown forge {prefix!r}; use github: or gitea:")
+    else:
+        forge = from_origin.forge if from_origin else Forge.GITHUB
+        rest = arg
+    owner, slash, name = rest.partition("/")
+    if not slash:
+        owner, name = login(forge), rest
+    if not owner or not name or "/" in name:
+        raise BootstrapError("repository must be [github:|gitea:][owner/]name")
+    return Repo(forge, owner, name)
+
+
+def parse_visibility(value: str) -> Visibility:
+    if value == "public" or value == "private" or value == "internal":
+        return value
+    raise BootstrapError(f"{VISIBILITY_ENV} must be public, private, or internal")
+
+
+def run(
+    cmd: Sequence[str], stdin: str | None = None, env: dict[str, str] | None = None
+) -> subprocess.CompletedProcess[str]:
+    try:
+        return subprocess.run(
+            cmd,
+            input=stdin,
+            capture_output=True,
+            text=True,
+            check=False,
+            env=None if env is None else os.environ | env,
+        )
+    except FileNotFoundError as e:
+        raise BootstrapError(f"{cmd[0]} is not installed") from e
+
+
+def checked(
+    cmd: Sequence[str], stdin: str | None = None, env: dict[str, str] | None = None
+) -> str:
+    result = run(cmd, stdin, env)
+    if result.returncode != 0:
+        message = result.stderr.strip() or result.stdout.strip()
+        raise BootstrapError(f"{' '.join(cmd)}: {message}")
+    return result.stdout
+
+
+def git(*args: str) -> str | None:
+    result = run(["git", *args])
+    return result.stdout.strip() if result.returncode == 0 else None
+
+
+@dataclass(frozen=True)
+class Response:
+    status: int
+    body: Json
+
+
+def parse_status(text: str) -> int | None:
+    found = re.search(r"^HTTP/\S+ (\d{3})", text, re.MULTILINE)
+    return int(found.group(1)) if found else None
+
+
+def parse_body(text: str) -> Json:
+    return json.loads(text) if text.strip() else None
+
+
+def error_message(body: Json) -> str:
+    if isinstance(body, dict) and body.get("message"):
+        return str(body["message"])
+    return json.dumps(body)
+
+
+class Api:
+    def request(self, method: str, path: str, body: Json = None) -> Response:
+        raise NotImplementedError
+
+    def call(self, method: str, path: str, body: Json = None) -> Json:
+        response = self.request(method, path, body)
+        if response.status >= 300:
+            raise BootstrapError(
+                f"{method} {path}: HTTP {response.status}: "
+                f"{error_message(response.body)}"
+            )
+        return response.body
+
+    def get(self, path: str) -> Json | None:
+        response = self.request("GET", path)
+        if response.status == 404:
+            return None
+        if response.status >= 300:
+            raise BootstrapError(
+                f"GET {path}: HTTP {response.status}: {error_message(response.body)}"
+            )
+        return response.body
+
+
+class GhApi(Api):
+    def request(self, method: str, path: str, body: Json = None) -> Response:
+        cmd = ["gh", "api", "--include", "--method", method, path]
+        if body is not None:
+            cmd += ["--input", "-"]
+        result = run(cmd, None if body is None else json.dumps(body))
+        head, separator, rest = result.stdout.partition("\r\n\r\n")
+        if not separator:
+            head, _, rest = result.stdout.partition("\n\n")
+        status = parse_status(head)
+        if status is None:
+            raise BootstrapError(f"gh api {path}: {result.stderr.strip()}")
+        return Response(status, parse_body(rest))
+
+
+class TeaApi(Api):
+    def __init__(self, login: str) -> None:
+        self.login = login
+
+    def request(self, method: str, path: str, body: Json = None) -> Response:
+        cmd = ["tea", "api", "--login", self.login, "--include", "--method", method]
+        if body is not None:
+            cmd += ["--data", "@-"]
+        result = run([*cmd, path], None if body is None else json.dumps(body))
+        status = parse_status(result.stderr)
+        if status is None:
+            raise BootstrapError(f"tea api {path}: {result.stderr.strip()}")
+        return Response(status, parse_body(result.stdout))
+
+
+def nbo(repo: Repo, *args: str) -> str:
+    host = next(h for h, f in FORGE_HOSTS.items() if f is repo.forge)
+    # nbo picks its server by matching remote.origin.url against hosts.toml.
+    origin = {
+        "GIT_CONFIG_COUNT": "1",
+        "GIT_CONFIG_KEY_0": "remote.origin.url",
+        "GIT_CONFIG_VALUE_0": f"https://{host}/{repo.slug}.git",
+    }
+    return checked(["nbo", *args], env=origin)
+
+
+def nixbot_entry(repo: Repo) -> Json | None:
+    entries = json.loads(nbo(repo, "repo", "list", "--json"))
+    return next(
+        (
+            e
+            for e in entries
+            if e["forge"] == repo.forge.value
+            and e["owner"].lower() == repo.owner.lower()
+            and e["name"].lower() == repo.name.lower()
+        ),
+        None,
+    )
+
+
+def enable_nixbot(repo: Repo, key: str) -> None:
+    nbo(repo, "repo", "enable", key)
+
+
+def default_branches(branches: Sequence[str], repo: Json | None) -> list[str]:
+    if branches:
+        return list(branches)
+    if repo is not None:
+        return [repo["default_branch"]]
+    return [git("branch", "--show-current") or "main"]
+
+
+def unsupported(repo: Repo, change: Change) -> BootstrapError:
+    return BootstrapError(f"{repo.forge.value} has no {change.item.kind.value}")
+
+
+class GitHub:
+    def __init__(self, repo: Repo) -> None:
+        self.repo = repo
+        self.api = GhApi()
+        self.snapshot: GitHubSnapshot | None = None
+        self.topics: list[str] = []
+
+    def refresh(self, branches: Sequence[str]) -> None:
+        slug = self.repo.slug
+        repo = self.api.get(f"repos/{slug}")
+        names = default_branches(branches, repo)
+        nixbot = nixbot_entry(self.repo)
+        if repo is None:
+            self.snapshot = GitHubSnapshot(None, names, names, None, [], nixbot, None)
+            return
+        summaries = self.api.call("GET", f"repos/{slug}/rulesets?per_page=100")
+        rulesets = [
+            self.api.call("GET", f"repos/{slug}/rulesets/{r['id']}") for r in summaries
+        ]
+        content = self.api.get(f"repos/{slug}/contents/{AUTO_MERGE_WORKFLOW}")
+        self.topics = list(repo.get("topics") or [])
+        self.snapshot = GitHubSnapshot(
+            repo=repo,
+            branches=names,
+            present=[
+                b
+                for b in names
+                if self.api.get(f"repos/{slug}/branches/{quote(b, safe='')}")
+            ],
+            workflow=self.api.call("GET", f"repos/{slug}/actions/permissions/workflow"),
+            rulesets=rulesets,
+            nixbot=nixbot,
+            auto_merge=base64.b64decode(content["content"]).decode()
+            if content
+            else None,
+        )
+
+    def exists(self) -> bool:
+        return self.snapshot is not None and self.snapshot.repo is not None
+
+    def plan(self) -> Plan:
+        assert self.snapshot is not None
+        d = desired(Forge.GITHUB, self.snapshot.branches)
+        return plan_github(d, self.snapshot)
+
+    def create(
+        self, visibility: Visibility, readme: bool, default_branch: str | None
+    ) -> str:
+        cmd = ["gh", "repo", "create", self.repo.slug, f"--{visibility}"]
+        checked(cmd + (["--add-readme"] if readme else []))
+        return self.api.call("GET", f"repos/{self.repo.slug}")["ssh_url"]
+
+    def apply(self, change: Change) -> None:
+        item, base = change.item, f"repos/{self.repo.slug}"
+        if item.kind is Kind.MERGE_POLICY:
+            self.api.call("PATCH", base, item.want)
+        elif item.kind is Kind.ACTIONS_POLICY:
+            self.api.call("PUT", f"{base}/actions/permissions/workflow", item.want)
+        elif item.kind is Kind.PROTECTION and change.action is Action.CREATED:
+            self.api.call("POST", f"{base}/rulesets", item.want)
+        elif item.kind is Kind.PROTECTION:
+            self.api.call("PUT", f"{base}/rulesets/{item.have['id']}", item.want)
+        elif item.kind is Kind.NIXBOT:
+            enable_nixbot(self.repo, item.key)
+        elif item.kind is Kind.TOPIC:
+            self.topics = [*self.topics, item.key]
+            self.api.call("PUT", f"{base}/topics", {"names": self.topics})
+        else:
+            raise unsupported(self.repo, change)
+
+
+def tea_login() -> tuple[str, str]:
+    for login in json.loads(checked(["tea", "logins", "list", "-o", "json"])):
+        if GITEA_HOST in (login.get("ssh_host"), urlsplit(login["url"]).hostname):
+            return login["name"], login["user"]
+    raise BootstrapError(f"no tea login for {GITEA_HOST}; run tea login add")
+
+
+class Gitea:
+    def __init__(self, repo: Repo, login: str, user: str) -> None:
+        self.repo = repo
+        self.user = user
+        self.api = TeaApi(login)
+        self.snapshot: GiteaSnapshot | None = None
+
+    def collaborators(self, base: str) -> dict[str, str]:
+        found = {}
+        for user in desired(Forge.GITEA, []).bots:
+            response = self.api.request("GET", f"{base}/collaborators/{user}")
+            if response.status == 204:
+                permission = self.api.call(
+                    "GET", f"{base}/collaborators/{user}/permission"
+                )
+                found[user] = permission["permission"]
+            elif response.status != 404:
+                raise BootstrapError(
+                    f"collaborator {user}: HTTP {response.status}: "
+                    f"{error_message(response.body)}"
+                )
+        return found
+
+    def refresh(self, branches: Sequence[str]) -> None:
+        base = f"/repos/{self.repo.slug}"
+        repo = self.api.get(base)
+        names = default_branches(branches, repo)
+        nixbot = nixbot_entry(self.repo)
+        if repo is None:
+            self.snapshot = GiteaSnapshot(None, names, names, {}, [], nixbot)
+            return
+        self.snapshot = GiteaSnapshot(
+            repo=repo,
+            branches=names,
+            present=[
+                b for b in names if self.api.get(f"{base}/branches/{quote(b, safe='')}")
+            ],
+            collaborators=self.collaborators(base),
+            protections=self.api.call("GET", f"{base}/branch_protections"),
+            nixbot=nixbot,
+        )
+
+    def exists(self) -> bool:
+        return self.snapshot is not None and self.snapshot.repo is not None
+
+    def plan(self) -> Plan:
+        assert self.snapshot is not None
+        d = desired(Forge.GITEA, self.snapshot.branches)
+        return plan_gitea(d, self.snapshot)
+
+    def create(
+        self, visibility: Visibility, readme: bool, default_branch: str | None
+    ) -> str:
+        body: Json = {
+            "name": self.repo.name,
+            "private": visibility == "private",
+            "auto_init": readme,
+        }
+        if readme:
+            body["readme"] = "Default"
+        if default_branch:
+            body["default_branch"] = default_branch
+        owner = self.repo.owner
+        path = "/user/repos" if owner == self.user else f"/orgs/{owner}/repos"
+        return self.api.call("POST", path, body)["ssh_url"]
+
+    def apply(self, change: Change) -> None:
+        item, base = change.item, f"/repos/{self.repo.slug}"
+        if item.kind is Kind.MERGE_POLICY:
+            self.api.call("PATCH", base, item.want)
+        elif item.kind is Kind.COLLABORATOR:
+            self.api.call("PUT", f"{base}/collaborators/{item.key}", item.want)
+        elif item.kind is Kind.PROTECTION and change.action is Action.CREATED:
+            body = {"rule_name": item.key, **item.want}
+            self.api.call("POST", f"{base}/branch_protections", body)
+        elif item.kind is Kind.PROTECTION:
+            rule = quote(item.key, safe="")
+            self.api.call("PATCH", f"{base}/branch_protections/{rule}", item.want)
+        elif item.kind is Kind.NIXBOT:
+            enable_nixbot(self.repo, item.key)
+        elif item.kind is Kind.TOPIC:
+            self.api.call("PUT", f"{base}/topics/{quote(item.key, safe='')}")
+        else:
+            raise unsupported(self.repo, change)
+
+
+class Adapter(Protocol):
+    repo: Repo
+
+    def refresh(self, branches: Sequence[str]) -> None: ...
+
+    def exists(self) -> bool: ...
+
+    def plan(self) -> Plan: ...
+
+    def create(
+        self, visibility: Visibility, readme: bool, default_branch: str | None
+    ) -> str: ...
+
+    def apply(self, change: Change) -> None: ...
+
+
+def push(args: list[str], out: Callable[[str], None]) -> None:
+    if subprocess.run(["git", "push", *args], check=False).returncode != 0:
+        raise BootstrapError(f"git push {' '.join(args)} failed")
+    out(f"  pushed {args[-1]}")
+
+
+def create_repository(
+    adapter: Adapter,
+    branches: Sequence[str],
+    visibility: Visibility,
+    out: Callable[[str], None],
+) -> None:
+    origin = git("remote", "get-url", "origin")
+    history = git("rev-parse", "--verify", "HEAD") is not None and (
+        origin is None or parse_remote(origin) == adapter.repo
+    )
+    current = git("branch", "--show-current") or None
+    ssh_url = adapter.create(visibility, not history, current if history else None)
+    if not history:
+        out("  initialized with README; local git history was not pushed")
+        return
+    if origin is None:
+        git("remote", "add", "origin", ssh_url)
+        out(f"  origin: added {ssh_url}")
+    local = [b for b in branches if git("show-ref", "--verify", f"refs/heads/{b}")]
+    for branch in local:
+        push(["-u", "origin", branch], out)
+    if current and current not in local:
+        push(["-u", "origin", current], out)
+    if not current:
+        out("  HEAD is detached; nothing pushed")
+
+
+def bootstrap(
+    adapter: Adapter,
+    branches: Sequence[str],
+    *,
+    dry_run: bool,
+    visibility: Visibility,
+    out: Callable[[str], None] = print,
+) -> None:
+    adapter.refresh(branches)
+    if adapter.exists():
+        out("repository: unchanged")
+    else:
+        if not dry_run:
+            create_repository(adapter, branches, visibility, out)
+            adapter.refresh(branches)
+        out("repository: created")
+    plan = adapter.plan()
+    for change in plan.changes:
+        if not dry_run and change.action is not Action.UNCHANGED:
+            adapter.apply(change)
+        out(change.line())
+    for warning in plan.warnings:
+        out(f"warning: {warning}")
+    for note in plan.notes:
+        out(f"note: {note}")
+
+
+def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        prog="bootstrap-repo",
+        description=(
+            "Bring a GitHub or git.mulatta.io repository to the declared merge\n"
+            "policy, branch protection, nixbot and gitea-mq setup."
+        ),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog=f"""\
+Each run reads every item from the forge, writes only what differs, and
+prints unchanged, created or updated for each.
+
+  merge policy       GitHub: merge, squash, rebase and auto-merge
+                     Gitea: rebase only, manual merges detected
+  branch protection  nixbot and gitea-mq checks, no force push; nobody
+                     pushes past it but gitea-mq, admins included
+  collaborators      Gitea: nixbot and gitea-mq as admins
+  nixbot             nbo repo enable
+  topics             build-with-nixbot, and gitea-mq on Gitea
+
+A missing repository is created and the local history pushed when origin
+is absent or points at it. nixbot sees a new repository after its hourly
+discovery or a Refresh on its dashboard; until then the run warns, and a
+second run enables it.
+
+{VISIBILITY_ENV}=public|private|internal sets the visibility of a
+repository this command creates (default public).
+""",
+    )
+    parser.add_argument(
+        "repo",
+        nargs="?",
+        help="[github:|gitea:][owner/]name; default: remote.origin.url",
+    )
+    parser.add_argument(
+        "branches", nargs="*", help="protected branches; default: the default branch"
+    )
+    parser.add_argument(
+        "--dry-run", action="store_true", help="print the plan and write nothing"
+    )
+    return parser.parse_args(argv)
+
+
+def logged_in_user(forge: Forge) -> str:
+    if forge is Forge.GITHUB:
+        return checked(["gh", "api", "user", "--jq", ".login"]).strip()
+    return tea_login()[1]
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    args = parse_args(argv)
+    try:
+        visibility = parse_visibility(os.environ.get(VISIBILITY_ENV, "public"))
+        top = git("rev-parse", "--show-toplevel") or os.getcwd()
+        repo = resolve_target(
+            args.repo,
+            git("config", "--get", "remote.origin.url"),
+            logged_in_user,
+            Path(top).name,
+        )
+        adapter: Adapter
+        if repo.forge is Forge.GITHUB:
+            adapter = GitHub(repo)
+        elif visibility == "internal":
+            raise BootstrapError("Gitea has no internal visibility")
+        else:
+            adapter = Gitea(repo, *tea_login())
+        print(f"{repo}{' (dry run: nothing is written)' if args.dry_run else ''}")
+        bootstrap(
+            adapter,
+            args.branches,
+            dry_run=args.dry_run,
+            visibility=visibility,
+        )
+    except BootstrapError as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
