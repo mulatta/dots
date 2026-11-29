@@ -6,19 +6,33 @@ Adapted from Mic92/nix-config (MIT, Copyright (c) 2021 Jörg Thalheim):
 
 import contextlib
 import os
+import pwd
 import subprocess
 import sys
 
 
-def mas(*args: str) -> bool:
+def mas_env(user: str) -> dict[str, str]:
+    env = dict(os.environ)
+    if os.geteuid() == 0 and "SUDO_UID" not in env:
+        # mas 7 drops root to SUDO_UID/SUDO_GID; nix-darwin activate runs under env -i.
+        entry = pwd.getpwnam(user)
+        env["SUDO_UID"] = str(entry.pw_uid)
+        env["SUDO_GID"] = str(entry.pw_gid)
+    return env
+
+
+def mas(env: dict[str, str], *args: str) -> bool:
     """Run mas and report success; a failed app must not abort activation."""
     maybe_sudo = ["sudo"] if os.geteuid() != 0 else []
-    return subprocess.run([*maybe_sudo, "mas", *args], check=False).returncode == 0
+    return (
+        subprocess.run([*maybe_sudo, "mas", *args], env=env, check=False).returncode
+        == 0
+    )
 
 
-def installed_apps() -> set[int] | None:
+def installed_apps(env: dict[str, str]) -> set[int] | None:
     ret = subprocess.run(
-        ["mas", "list"], stdout=subprocess.PIPE, text=True, check=False
+        ["mas", "list"], stdout=subprocess.PIPE, text=True, env=env, check=False
     )
     if ret.returncode != 0:
         return None
@@ -30,8 +44,9 @@ def installed_apps() -> set[int] | None:
 
 
 def main() -> None:
-    wanted = set(map(int, sys.argv[1:]))
-    installed = installed_apps()
+    env = mas_env(sys.argv[1])
+    wanted = set(map(int, sys.argv[2:]))
+    installed = installed_apps(env)
     if installed is None:
         print("warning: mas list failed; skipping App Store sync", file=sys.stderr)
         return
@@ -39,12 +54,12 @@ def main() -> None:
     failed: list[int] = []
     for store_id in sorted(installed - wanted):
         print(f"Removing App Store app {store_id}", file=sys.stderr)
-        if not mas("uninstall", str(store_id)):
+        if not mas(env, "uninstall", str(store_id)):
             failed.append(store_id)
     for store_id in sorted(wanted - installed):
         print(f"Installing App Store app {store_id}", file=sys.stderr)
         # install only covers apps this account already got; get also claims free apps.
-        if not (mas("install", str(store_id)) or mas("get", str(store_id))):
+        if not (mas(env, "install", str(store_id)) or mas(env, "get", str(store_id))):
             failed.append(store_id)
 
     if failed:

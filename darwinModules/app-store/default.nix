@@ -1,4 +1,4 @@
-{ lib, pkgs, ... }:
+{ config, lib, pkgs, ... }:
 let
   apps = [
     1444383602 # Goodnotes
@@ -14,7 +14,7 @@ in
   # nix-darwin only runs its predefined activation scripts, so hook into postActivation.
   system.activationScripts.postActivation.text = lib.mkAfter ''
     echo "Syncing apps from the App Store..." >&2
-    PATH="${lib.makeBinPath [ pkgs.mas ]}:$PATH" ${pkgs.python3.interpreter} ${./declarative-app-store.py} ${toString apps}
+    PATH="${lib.makeBinPath [ pkgs.mas ]}:$PATH" ${pkgs.python3.interpreter} ${./declarative-app-store.py} ${config.system.primaryUser} ${toString apps}
   '';
 
   # Installed apps are only reconciled, never upgraded; the App Store keeps them current.
