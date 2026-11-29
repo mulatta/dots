@@ -31,7 +31,12 @@ let
     paths = [ aiPkgs.codex ];
     nativeBuildInputs = [ pkgs.makeWrapper ];
     postBuild = ''
-      wrapProgram $out/bin/codex --prefix PATH : ${agentPython}/bin --add-flags "-c daemon_auto_start=false"
+      wrapProgram $out/bin/codex --prefix PATH : ${
+        lib.makeBinPath [
+          agentPython
+          pkgs.bun
+        ]
+      } --add-flags "-c daemon_auto_start=false"
     '';
   };
 
