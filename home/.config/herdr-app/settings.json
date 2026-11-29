@@ -6,5 +6,8 @@
   "font_ligatures": true,
   "telemetry": false,
   "minimum_contrast": 1.0,
-  "appearance": "dark"
+  "appearance": "dark",
+  "worktrees": {
+    "directory": "~/.worktrees"
+  }
 }

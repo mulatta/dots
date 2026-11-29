@@ -23,6 +23,14 @@ let
         --replace-fail 'keyEquivalent:@"f"' 'keyEquivalent:@""'
     '';
   });
+  # agentsview names a project from a `<repo>.worktrees` folder; herdr only sets the parent.
+  herdrApp = aiPkgs.herdr-app.overrideAttrs (old: {
+    postPatch = (old.postPatch or "") + ''
+      substituteInPlace defaults/mods/worktree/main.js \
+        --replace-fail '/''${this.repo.name}/''${slug(branch)}' '/''${this.repo.name}.worktrees/''${slug(branch)}' \
+        --replace-fail '/''${r.name}/.' '/''${r.name}.worktrees/.'
+    '';
+  });
   freerdpGrab = pkgs.freerdp.override {
     inherit sdl3;
     sdl3-ttf = pkgs.sdl3-ttf.override { inherit sdl3; };
@@ -89,7 +97,7 @@ in
     selfPkgs.radicle-desktop
     pkgs.chatgpt
     aiPkgs.hermes-desktop
-    aiPkgs.herdr-app
+    herdrApp
     selfPkgs.rbw-pinentry
     (pkgs.yt-dlp.override { ffmpeg-headless = pkgs.ffmpeg; })
     pkgs.basalt
