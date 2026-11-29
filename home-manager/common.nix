@@ -86,6 +86,7 @@ in
     git-absorb
     jujutsu
     mergiraf
+    worktrunk
 
     # CLI utilities
     ast-grep
