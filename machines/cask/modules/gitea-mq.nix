@@ -30,6 +30,24 @@ in
     '';
   };
 
+  clan.core.vars.generators.mulatta-mq-gitea = {
+    files.webhook-secret.secret = true;
+    script = ''
+      ${pkgs.xkcdpass}/bin/xkcdpass -n 6 -d - > "$out/webhook-secret"
+    '';
+  };
+
+  clan.core.vars.generators.mulatta-mq-gitea-token = {
+    prompts.token = {
+      description = "git.mulatta.io access token of the gitea-mq user";
+      type = "hidden";
+      persist = true;
+    };
+    script = ''
+      cp "$prompts/token" "$out/token"
+    '';
+  };
+
   services.postgresql.ensureDatabases = [ "gitea-mq" ];
   services.postgresql.ensureUsers = [
     {
@@ -44,6 +62,10 @@ in
     externalUrl = "https://${domain}";
     hideRefFromClients = false;
     batchMax = 5;
+    giteaUrl = "https://git.mulatta.io";
+    giteaTokenFile = gen.mulatta-mq-gitea-token.files.token.path;
+    webhookSecretFile = gen.mulatta-mq-gitea.files.webhook-secret.path;
+    topic = "gitea-mq";
     github = {
       appId = lib.toInt gen.mulatta-mq.files.app-id.value;
       privateKeyFile = gen.mulatta-mq.files.private-key.path;
