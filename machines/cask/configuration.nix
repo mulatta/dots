@@ -10,7 +10,6 @@
     self.inputs.disko.nixosModules.disko
     self.inputs.fast-nix-gc.nixosModules.default
     self.inputs.srvos.nixosModules.server
-    self.inputs.srvos.nixosModules.mixins-nginx
     ../../nixosModules/auditd.nix
     ../../nixosModules/i18n.nix
     ../../nixosModules/journald.nix

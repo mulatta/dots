@@ -1,5 +1,28 @@
-{ lib, ... }:
+{ config, lib, ... }:
 let
+  nginx = config.services.nginx;
+  nginxStatements = lib.splitString ";" (
+    lib.concatStringsSep "\n" (
+      [
+        nginx.commonHttpConfig
+        nginx.appendHttpConfig
+      ]
+      ++ lib.concatMap (
+        v: [ v.extraConfig ] ++ map (l: l.extraConfig) (builtins.attrValues v.locations)
+      ) (builtins.attrValues nginx.virtualHosts)
+    )
+  );
+  logsQuery =
+    s:
+    builtins.match ".*log_format[[:space:]].*\\$(request|request_uri|args|query_string|arg_[a-z_]+|http_referer)([^a-z_].*)?" s
+    != null;
+  logsCombined =
+    s:
+    let
+      m = builtins.match "(.*[[:space:]{])?access_log[[:space:]]+([^[:space:]]+)[[:space:]]*" s;
+    in
+    m != null && lib.last m != "off";
+
   naruOnly = ''
     allow 10.208.0.0/12;
     allow fdec:ca5f::/32;
@@ -51,5 +74,32 @@ in
         }
       )
     );
+  };
+
+  config = lib.mkIf nginx.enable {
+    assertions = [
+      {
+        assertion = !lib.any logsQuery nginxStatements;
+        message = "an nginx log_format records the query string or the referer, where clients pass tokens";
+      }
+      {
+        assertion = !lib.any logsCombined nginxStatements;
+        message = "an nginx access_log uses the default combined format, which records the query string";
+      }
+    ];
+
+    # nginx's default combined format logs the query string and referer, where clients such as ntfy pass tokens.
+    services.nginx.commonHttpConfig = ''
+      map $request_uri $request_path {
+        "~^([^?]*)" $1;
+      }
+      map $http_referer $referer_path {
+        "~^([^?]*)" $1;
+      }
+      log_format paths '$remote_addr - $remote_user [$time_local] '
+                       '"$request_method $request_path $server_protocol" $status $body_bytes_sent '
+                       '"$referer_path" "$http_user_agent"';
+      access_log syslog:server=unix:/dev/log paths;
+    '';
   };
 }

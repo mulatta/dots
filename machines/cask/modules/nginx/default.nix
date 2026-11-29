@@ -76,6 +76,17 @@ in
 
   config = {
     services.nginx = {
+      # srvos's nginx mixin without its access_log line, which types.lines cannot drop.
+      enable = true;
+      statusPage = lib.mkDefault true;
+      recommendedBrotliSettings = lib.mkDefault true;
+      recommendedGzipSettings = lib.mkDefault true;
+      recommendedOptimisation = lib.mkDefault true;
+      recommendedProxySettings = lib.mkDefault true;
+      recommendedTlsSettings = lib.mkDefault true;
+      resolver.addresses = map (
+        addr: if lib.hasInfix ":" addr then "[${addr}]" else addr
+      ) config.networking.nameservers;
       proxyTimeout = "3600s";
       appendHttpConfig = ''
         proxy_headers_hash_max_size 1024;

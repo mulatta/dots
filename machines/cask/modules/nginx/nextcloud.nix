@@ -3,7 +3,7 @@
   # Separates cask latency from malt upstream time.
   # Must precede the vhosts, which appendHttpConfig does not.
   services.nginx.commonHttpConfig = ''
-    log_format cloud_timing '$remote_addr "$request" $status $body_bytes_sent '
+    log_format cloud_timing '$remote_addr "$request_method $request_path $server_protocol" $status $body_bytes_sent '
                             'req=$request_length "$http_user_agent" '
                             'rt=$request_time uct=$upstream_connect_time '
                             'uht=$upstream_header_time urt=$upstream_response_time';
