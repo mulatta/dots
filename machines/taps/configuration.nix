@@ -9,7 +9,6 @@
     self.nixosModules.default
     self.inputs.disko.nixosModules.disko
     self.inputs.srvos.nixosModules.server
-    self.inputs.srvos.nixosModules.mixins-nginx
     ../../nixosModules/auditd.nix
     ../../nixosModules/kernel-hardening.nix
     ../../nixosModules/users.nix
