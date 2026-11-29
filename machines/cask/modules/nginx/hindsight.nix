@@ -21,6 +21,7 @@ let
     "--code-challenge-method=S256"
     "--insecure-oidc-allow-unverified-email=true"
     "--reverse-proxy=true"
+    "--request-logging=false"
     "--skip-provider-button=true"
     "--cookie-domain=${domain}"
     "--cookie-name=_oauth2_proxy_hindsight"

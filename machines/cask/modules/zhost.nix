@@ -30,6 +30,7 @@ let
     "--pass-authorization-header=true"
     "--set-authorization-header=true"
     "--reverse-proxy=true"
+    "--request-logging=false"
     "--skip-provider-button=true"
     "--cookie-domain=${domain}"
     "--cookie-name=_oauth2_proxy_zhost"
