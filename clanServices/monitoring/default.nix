@@ -3,7 +3,7 @@
 
   manifest = {
     name = "monitoring";
-    description = "Collect host metrics from every agent into a server over Naru.";
+    description = "Collect host metrics and journals from every agent into a server over Naru.";
     categories = [ "System" ];
     readme = builtins.readFile ./README.md;
     constraints = {
@@ -16,20 +16,28 @@
   };
 
   roles.server = {
-    description = "Scrape every agent and keep 30 days of metrics.";
+    description = "Scrape every agent, receive their journals, and keep 30 days of both.";
     perInstance =
       { roles, ... }:
       {
-        nixosModule = import ./server/metrics.nix { agents = builtins.attrNames roles.agent.machines; };
+        nixosModule = import ./server {
+          agents = builtins.attrNames roles.agent.machines;
+          viewers = builtins.attrNames (roles.viewer.machines or { });
+        };
       };
   };
 
   roles.agent = {
-    description = "Expose telegraf metrics to the server over Naru.";
+    description = "Expose telegraf metrics and ship the journal to the server over Naru.";
     perInstance =
       { roles, ... }:
       {
         nixosModule = import ./agent.nix { servers = builtins.attrNames roles.server.machines; };
       };
+  };
+
+  roles.viewer = {
+    description = "Reach the server's log UI over Naru.";
+    perInstance = _: { };
   };
 }

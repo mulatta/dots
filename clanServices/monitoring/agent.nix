@@ -1,5 +1,18 @@
 { servers }:
-{ self, ... }:
+{
+  lib,
+  pkgs,
+  self,
+  ...
+}:
+let
+  server = self.nixosConfigurations.${lib.head servers}.config.networking.naru;
+  statusPort = 2020;
+  journalFilter = pkgs.runCommand "journal.lua" { nativeBuildInputs = [ pkgs.luajit ]; } ''
+    luajit ${./journal_test.lua} ${./journal.lua}
+    cp ${./journal.lua} $out
+  '';
+in
 {
   imports = [ self.inputs.srvos.nixosModules.mixins-telegraf ];
 
@@ -7,4 +20,61 @@
     port = 9273;
     from = servers;
   };
+
+  services.telegraf.extraConfig.inputs.prometheus = [
+    { urls = [ "http://127.0.0.1:${toString statusPort}/api/v2/metrics/prometheus" ]; }
+  ];
+
+  services.fluent-bit = {
+    enable = true;
+    settings = {
+      service = {
+        flush = 1;
+        log_level = "warn";
+        http_server = "on";
+        http_listen = "127.0.0.1";
+        http_port = statusPort;
+        "storage.path" = "/var/lib/fluent-bit/storage";
+        "storage.sync" = "normal";
+        "storage.backlog.mem_limit" = "16M";
+      };
+      pipeline = {
+        inputs = [
+          {
+            name = "systemd";
+            tag = "journal";
+            db = "/var/lib/fluent-bit/journal.db";
+            read_from_tail = "on";
+            max_entries = 1000;
+            strip_underscores = "off";
+            "storage.type" = "filesystem";
+          }
+        ];
+        filters = [
+          {
+            name = "lua";
+            match = "journal";
+            script = "${journalFilter}";
+            call = "journal";
+          }
+        ];
+        outputs = [
+          {
+            name = "http";
+            match = "journal";
+            host = server.ipv4;
+            port = 9428;
+            uri = "/insert/jsonline?_stream_fields=host,unit&_msg_field=MESSAGE&_time_field=date";
+            format = "json_lines";
+            json_date_key = "date";
+            json_date_format = "iso8601";
+            compress = "gzip";
+            "storage.total_limit_size" = "256M";
+          }
+        ];
+      };
+    };
+  };
+
+  systemd.services.fluent-bit.serviceConfig.StateDirectory = "fluent-bit";
 }
