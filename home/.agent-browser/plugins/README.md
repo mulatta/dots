@@ -34,4 +34,4 @@ the worker still needs to publish the file to Chromium staging. Wait for the
 worker before passing `browserPath` to `agent-browser upload`.
 
 Local paths must be absolute and contain no symlink components. Transfers
-are limited to 1 GiB and do not overwrite existing files.
+are limited to 5 GiB and do not overwrite existing files.

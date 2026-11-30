@@ -23,7 +23,7 @@ from rbw import credential
 
 PROTOCOL = "agent-browser.plugin.v1"
 LIMIT = 65536
-FILE_LIMIT = 1024 * 1024 * 1024
+FILE_LIMIT = 5 * 1024**3
 LIST_LIMIT = 4096
 CHUNK = 32768
 OPERATIONS = {"transfer.list", "transfer.pull", "transfer.push"}
