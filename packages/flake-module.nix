@@ -14,11 +14,11 @@
         instagram-cli = pkgs.callPackage ./instagram-cli { };
         jellyfin-plugin-sso-auth = pkgs.callPackage ./jellyfin-plugin-sso-auth { };
         ifmt = pkgs.callPackage ./ifmt { };
+        iets = pkgs.callPackage ./iets { iets = inputs'.iets.packages.default; };
         loc = pkgs.callPackage ./loc { };
         maiao = pkgs.callPackage ./maiao { };
         merge-when-green = pkgs.callPackage ./merge-when-green {
-          inherit (self'.packages) ifmt;
-          iets = inputs'.iets.packages.default;
+          inherit (self'.packages) ifmt iets;
         };
         miniflux-sync = pkgs.callPackage ./miniflux-sync { };
         msmtp-with-sent = pkgs.callPackage ./msmtp-with-sent { };
