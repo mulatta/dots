@@ -429,15 +429,16 @@
         ]
       },
       "locked": {
-        "lastModified": 1795995365,
-        "narHash": "sha256-GRcH6KbMrYTikR3wMtyqnCYCnGbthMucVLy+isohBE8=",
-        "owner": "numtide",
+        "lastModified": 1796032328,
+        "narHash": "sha256-aDHiAAS6V4jbvgUKLjXzMt5Oqg0cP5GEzaMX/nZ/8uA=",
+        "owner": "mulatta",
         "repo": "iets",
-        "rev": "3f4904b6d2aa92b74d97a92a92db2871d0e2499e",
+        "rev": "ac908744f8ba379187f2b15384627f1adc6cdf59",
         "type": "github"
       },
       "original": {
-        "owner": "numtide",
+        "owner": "mulatta",
+        "ref": "fix/worktree-shallow",
         "repo": "iets",
         "type": "github"
       }

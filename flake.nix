@@ -163,7 +163,7 @@
 
     # Applications
     iets = {
-      url = "github:numtide/iets";
+      url = "github:mulatta/iets/fix/worktree-shallow";
       inputs.crane.follows = "crane";
       inputs.nixpkgs.follows = "nixpkgs";
     };
