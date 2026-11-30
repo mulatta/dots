@@ -51,6 +51,12 @@ in
     };
   };
 
+  # nginx and knot bind the static addresses before networkd has assigned them at boot.
+  config.boot.kernel.sysctl = {
+    "net.ipv4.ip_nonlocal_bind" = 1;
+    "net.ipv6.ip_nonlocal_bind" = 1;
+  };
+
   config.networking = {
     interfaces.${cfg.interface} = {
       useDHCP = true;
