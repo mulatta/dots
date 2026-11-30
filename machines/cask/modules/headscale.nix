@@ -101,4 +101,16 @@ in
       '';
     };
   };
+
+  # OIDC discovery at startup goes through nginx to kanidm; started earlier, headscale exits.
+  systemd.services.headscale = {
+    after = [
+      "kanidm.service"
+      "nginx.service"
+    ];
+    wants = [
+      "kanidm.service"
+      "nginx.service"
+    ];
+  };
 }
