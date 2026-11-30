@@ -12,6 +12,7 @@
     self.inputs.fast-nix-gc.nixosModules.default
     ./acme.nix
     ./dns-client.nix
+    ./firewall.nix
     ./i18n.nix
     ./minimal-docs.nix
     ./nginx.nix
