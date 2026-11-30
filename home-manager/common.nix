@@ -109,6 +109,7 @@ in
     ripgrep
     sd
     sendme
+    shellcheck
     stow
     uutils-coreutils-noprefix
     ty
