@@ -46,6 +46,9 @@
   # cloud-init's DHCP-only network file would shadow the Reserved IP and static IPv6 in network.nix.
   services.cloud-init.enable = false;
 
+  # Uncapped ARC grew to most of the 8G VM and pushed services into swap.
+  boot.kernelParams = [ "zfs.zfs_arc_max=3221225472" ];
+
   networking = {
     hostName = "cask";
     useDHCP = lib.mkDefault true;
