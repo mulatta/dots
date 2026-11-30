@@ -24,7 +24,7 @@ holds the S3 access key as its username, the secret key as its password, and
 
 ```sh
 agent-browser --json plugin run transfer transfer.list --payload '{"area":"downloads"}'
-agent-browser --json plugin run transfer transfer.pull --payload '{"name":"paper.pdf","output":"/absolute/path/paper.pdf"}'
+agent-browser --json plugin run transfer transfer.pull --payload '{"name":"file.pdf","output":"/absolute/path/file.pdf"}'
 agent-browser --json plugin run transfer transfer.push --payload '{"input":"/absolute/path/file.pdf","name":"file.pdf"}'
 ```
 
@@ -46,7 +46,7 @@ job ID once and keep it for retries.
 ```sh
 job_id=$(python3 -c 'import uuid; print(uuid.uuid4())')
 agent-browser --json plugin run transfer transfer.start --payload \
-  "{\"jobId\":\"$job_id\",\"direction\":\"pull\",\"name\":\"paper.pdf\",\"output\":\"/absolute/path/paper.pdf\"}"
+  "{\"jobId\":\"$job_id\",\"direction\":\"pull\",\"name\":\"file.pdf\",\"output\":\"/absolute/path/file.pdf\"}"
 agent-browser --json plugin run transfer transfer.status --payload \
   "{\"jobId\":\"$job_id\"}"
 ```
