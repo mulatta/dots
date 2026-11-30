@@ -67,7 +67,6 @@ in
     btop
     direnv
     eza
-    nix-direnv
     sesh
     skim
     starship
@@ -165,6 +164,8 @@ in
       inputs.direnv-instant.packages.${system}.default
     ]
   );
+
+  xdg.configFile."direnv/lib/iets.sh".source = "${inputs.iets}/nix/direnvrc";
 
   home.sessionVariables = {
     LC_COLLATE = "C.UTF-8";
