@@ -21,6 +21,11 @@
             size = "1G";
             content = {
               type = "filesystem";
+              # udev re-reads the partition table after the last partition and briefly drops the links (nix-community/disko#739).
+              preCreateHook = ''
+                udevadm settle --timeout 120
+                udevadm wait --settle --timeout 30 "$device"
+              '';
               format = "vfat";
               mountpoint = "/boot";
               mountOptions = [

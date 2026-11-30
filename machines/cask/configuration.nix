@@ -11,6 +11,7 @@
     self.inputs.fast-nix-gc.nixosModules.default
     self.inputs.srvos.nixosModules.server
     ../../nixosModules/auditd.nix
+    ../../nixosModules/disko-vultr-zfs.nix
     ../../nixosModules/i18n.nix
     ../../nixosModules/journald.nix
     ../../nixosModules/kernel-hardening.nix
@@ -21,7 +22,6 @@
     ../../nixosModules/vultr-vm.nix
     ./modules/atuin.nix
     ./modules/bulwark.nix
-    ./modules/disko.nix
     ./modules/gitea
     ./modules/gitea-mq.nix
     ./modules/headscale.nix
