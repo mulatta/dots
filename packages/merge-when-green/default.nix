@@ -8,7 +8,8 @@
   coreutils,
   lib,
   makeWrapper,
-  flake-fmt,
+  ifmt,
+  iets,
 }:
 let
   runtimeDeps = [
@@ -17,7 +18,8 @@ let
     coreutils
     gh # for GitHub
     tea # for Gitea
-    flake-fmt # for formatting checks
+    ifmt # for formatting checks
+    iets
   ];
 in
 python3.pkgs.buildPythonApplication {

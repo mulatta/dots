@@ -13,7 +13,7 @@ merge-when-green -m "title"   # PR title/body from argument instead of $EDITOR
 
 ## Workflow
 
-1. Rebases onto the default branch and runs `flake-fmt`. Formatting fixes are
+1. Rebases onto the default branch and runs `ifmt`. Formatting fixes are
    folded into your commits with `git-absorb`; if that fails, `lazygit` opens.
 2. Pushes the branch (on the default branch, a `merge-when-green-$USER` branch
    is created) and creates a PR, or reuses an existing open one. The PR
@@ -27,7 +27,7 @@ merge-when-green -m "title"   # PR title/body from argument instead of $EDITOR
 - GitHub: `gh`, repository with auto-merge enabled
 - Gitea: `tea` login for the origin host, `GITEA_TOKEN` with repository write
   access, and a repository that permits auto-merge
-- Optional: `flake-fmt`, `git-absorb`, `lazygit`, `nbo`
+- Optional: `ifmt`, `git-absorb`, `lazygit`, `nbo`
 
 The platform is detected from the origin URL. GitHub remotes use `gh`; other
 hosts are matched exactly against the URL or SSH host in `tea logins list -o json`.

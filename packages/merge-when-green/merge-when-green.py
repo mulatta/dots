@@ -631,7 +631,7 @@ def prepare_repository(default_branch: str) -> int:
     run(["git", "submodule", "update", "--init", "--recursive"], check=False)
 
     print_header("Checking code formatting...")
-    result = run(["flake-fmt"], check=False)
+    result = run(["ifmt"], check=False)
     if result.returncode != 0:
         print_warning("Formatting issues found. Attempting to fix...")
         run(
@@ -648,7 +648,7 @@ def prepare_repository(default_branch: str) -> int:
         if sys.stdin.isatty() and sys.stdout.isatty():
             run(["lazygit"], check=False)
         else:
-            print_error("Formatting check failed. Please run 'flake-fmt' manually.")
+            print_error("Formatting check failed. Please run 'ifmt' manually.")
         return 1
 
     result = run(["git", "diff", "--quiet", f"origin/{default_branch}"], check=False)

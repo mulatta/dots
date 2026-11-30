@@ -4,6 +4,7 @@
       pkgs,
       lib,
       inputs',
+      self',
       ...
     }:
     {
@@ -12,10 +13,12 @@
         email-sync = pkgs.callPackage ./email-sync { };
         instagram-cli = pkgs.callPackage ./instagram-cli { };
         jellyfin-plugin-sso-auth = pkgs.callPackage ./jellyfin-plugin-sso-auth { };
+        ifmt = pkgs.callPackage ./ifmt { };
         loc = pkgs.callPackage ./loc { };
         maiao = pkgs.callPackage ./maiao { };
         merge-when-green = pkgs.callPackage ./merge-when-green {
-          flake-fmt = inputs'.flake-fmt.packages.default;
+          inherit (self'.packages) ifmt;
+          iets = inputs'.iets.packages.default;
         };
         miniflux-sync = pkgs.callPackage ./miniflux-sync { };
         msmtp-with-sent = pkgs.callPackage ./msmtp-with-sent { };

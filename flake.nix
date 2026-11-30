@@ -162,8 +162,9 @@
     };
 
     # Applications
-    flake-fmt = {
-      url = "github:Mic92/flake-fmt";
+    iets = {
+      url = "github:numtide/iets";
+      inputs.crane.follows = "crane";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 

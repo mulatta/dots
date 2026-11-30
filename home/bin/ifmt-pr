@@ -44,10 +44,10 @@ git worktree add "$WORKTREE_DIR" "$BRANCH_NAME"
 # Change to worktree directory
 cd "$WORKTREE_DIR"
 
-# Run flake-fmt
-echo "Running flake-fmt..."
-if ! flake-fmt; then
-  echo "Warning: flake-fmt exited with non-zero status, but continuing..."
+# Run ifmt
+echo "Running ifmt..."
+if ! ifmt; then
+  echo "Warning: ifmt exited with non-zero status, but continuing..."
 fi
 
 # Check if there are changes
@@ -65,7 +65,7 @@ git add -A
 
 # Commit changes
 echo "Committing formatting changes..."
-git commit -m "format: run flake-fmt"
+git commit -m "format: run ifmt"
 
 # Push to the PR ref
 echo "Force pushing to PR #${PR_NUMBER}..."

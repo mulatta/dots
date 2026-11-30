@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="630" viewBox="0 0 760 630" role="img" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title>ifmt benchmark</title>
+<desc>ifmt cache hit 109 ms; ifmt tracked file edited 846 ms; ifmt tracked file edited and staged 846 ms; ifmt untracked file added 121 ms; nix fmt cache hit 393 ms; nix fmt tracked file edited 4.41 s; nix fmt tracked file edited and staged 4.52 s; nix fmt untracked file added 401 ms</desc>
+<style>.surface{fill:#ffffff} .ink{fill:#191919} .ink2{fill:#666666} .grid{stroke:#e7e7e7} .axis{stroke:#c2c2c2} .muted{fill:#c2c2c2} .s0{fill:#257de0} .s1{fill:#f47230} @media (prefers-color-scheme: dark) { .surface{fill:#191919} .ink{fill:#efefef} .ink2{fill:#9c9c9c} .grid{stroke:#303030} .axis{stroke:#474747} .muted{fill:#5c5c5c} .s0{fill:#338ced} .s1{fill:#e76624} }</style>
+<rect width="100%" height="100%" rx="8" fill="#ffffff" class="surface"/>
+<g transform="translate(0 16)">
+<line x1="230.0" y1="82" x2="230.0" y2="314" stroke="#c2c2c2" class="axis" stroke-width="1"/>
+<text x="230.0" y="330.0" fill="#666666" class="ink2" font-size="12" text-anchor="middle">0 s</text>
+<line x1="318.0" y1="82" x2="318.0" y2="314" stroke="#e7e7e7" class="grid" stroke-width="1"/>
+<text x="318.0" y="330.0" fill="#666666" class="ink2" font-size="12" text-anchor="middle">1 s</text>
+<line x1="406.0" y1="82" x2="406.0" y2="314" stroke="#e7e7e7" class="grid" stroke-width="1"/>
+<text x="406.0" y="330.0" fill="#666666" class="ink2" font-size="12" text-anchor="middle">2 s</text>
+<line x1="494.0" y1="82" x2="494.0" y2="314" stroke="#e7e7e7" class="grid" stroke-width="1"/>
+<text x="494.0" y="330.0" fill="#666666" class="ink2" font-size="12" text-anchor="middle">3 s</text>
+<line x1="582.0" y1="82" x2="582.0" y2="314" stroke="#e7e7e7" class="grid" stroke-width="1"/>
+<text x="582.0" y="330.0" fill="#666666" class="ink2" font-size="12" text-anchor="middle">4 s</text>
+<line x1="670.0" y1="82" x2="670.0" y2="314" stroke="#e7e7e7" class="grid" stroke-width="1"/>
+<text x="670.0" y="330.0" fill="#666666" class="ink2" font-size="12" text-anchor="middle">5 s</text>
+<text x="20.0" y="18.0" fill="#191919" class="ink" font-size="15" font-weight="600">Time to format flake.nix</text>
+<text x="20.0" y="38.0" fill="#666666" class="ink2" font-size="12">Mean wall time per case. Shorter is faster.</text>
+<rect x="230" y="56" width="12" height="12" rx="2" fill="#257de0" class="s0"/>
+<text x="248.0" y="66.5" fill="#666666" class="ink2" font-size="12">ifmt</text>
+<rect x="304" y="56" width="12" height="12" rx="2" fill="#f47230" class="s1"/>
+<text x="322.0" y="66.5" fill="#666666" class="ink2" font-size="12">nix fmt</text>
+<text x="216.0" y="115.0" fill="#191919" class="ink" font-size="13" text-anchor="end">cache hit</text>
+<path d="M230.0,96.0 h5.6 a4,4 0 0 1 4,4 v6 a4,4 0 0 1 -4,4 h-5.6 z" fill="#257de0" class="s0"/>
+<text x="245.6" y="107.0" fill="#191919" class="ink" font-size="12">109 ms</text>
+<path d="M230.0,112.0 h30.6 a4,4 0 0 1 4,4 v6 a4,4 0 0 1 -4,4 h-30.6 z" fill="#f47230" class="s1"/>
+<text x="270.6" y="123.0" fill="#191919" class="ink" font-size="12">393 ms</text>
+<text x="216.0" y="173.0" fill="#191919" class="ink" font-size="13" text-anchor="end">tracked file edited</text>
+<path d="M230.0,154.0 h70.4 a4,4 0 0 1 4,4 v6 a4,4 0 0 1 -4,4 h-70.4 z" fill="#257de0" class="s0"/>
+<text x="310.4" y="165.0" fill="#191919" class="ink" font-size="12">846 ms</text>
+<path d="M230.0,170.0 h383.8 a4,4 0 0 1 4,4 v6 a4,4 0 0 1 -4,4 h-383.8 z" fill="#f47230" class="s1"/>
+<text x="623.8" y="181.0" fill="#191919" class="ink" font-size="12">4.41 s</text>
+<text x="216.0" y="231.0" fill="#191919" class="ink" font-size="13" text-anchor="end">tracked file edited and staged</text>
+<path d="M230.0,212.0 h70.4 a4,4 0 0 1 4,4 v6 a4,4 0 0 1 -4,4 h-70.4 z" fill="#257de0" class="s0"/>
+<text x="310.4" y="223.0" fill="#191919" class="ink" font-size="12">846 ms</text>
+<path d="M230.0,228.0 h394.1 a4,4 0 0 1 4,4 v6 a4,4 0 0 1 -4,4 h-394.1 z" fill="#f47230" class="s1"/>
+<text x="634.1" y="239.0" fill="#191919" class="ink" font-size="12">4.52 s</text>
+<text x="216.0" y="289.0" fill="#191919" class="ink" font-size="13" text-anchor="end">untracked file added</text>
+<path d="M230.0,270.0 h6.6 a4,4 0 0 1 4,4 v6 a4,4 0 0 1 -4,4 h-6.6 z" fill="#257de0" class="s0"/>
+<text x="246.6" y="281.0" fill="#191919" class="ink" font-size="12">121 ms</text>
+<path d="M230.0,286.0 h31.3 a4,4 0 0 1 4,4 v6 a4,4 0 0 1 -4,4 h-31.3 z" fill="#f47230" class="s1"/>
+<text x="271.3" y="297.0" fill="#191919" class="ink" font-size="12">401 ms</text>
+<line x1="230.0" y1="410" x2="230.0" y2="578" stroke="#c2c2c2" class="axis" stroke-width="1"/>
+<text x="230.0" y="594.0" fill="#666666" class="ink2" font-size="12" text-anchor="middle">0 ms</text>
+<line x1="318.0" y1="410" x2="318.0" y2="578" stroke="#e7e7e7" class="grid" stroke-width="1"/>
+<text x="318.0" y="594.0" fill="#666666" class="ink2" font-size="12" text-anchor="middle">50 ms</text>
+<line x1="406.0" y1="410" x2="406.0" y2="578" stroke="#e7e7e7" class="grid" stroke-width="1"/>
+<text x="406.0" y="594.0" fill="#666666" class="ink2" font-size="12" text-anchor="middle">100 ms</text>
+<line x1="494.0" y1="410" x2="494.0" y2="578" stroke="#e7e7e7" class="grid" stroke-width="1"/>
+<text x="494.0" y="594.0" fill="#666666" class="ink2" font-size="12" text-anchor="middle">150 ms</text>
+<line x1="582.0" y1="410" x2="582.0" y2="578" stroke="#e7e7e7" class="grid" stroke-width="1"/>
+<text x="582.0" y="594.0" fill="#666666" class="ink2" font-size="12" text-anchor="middle">200 ms</text>
+<line x1="670.0" y1="410" x2="670.0" y2="578" stroke="#e7e7e7" class="grid" stroke-width="1"/>
+<text x="670.0" y="594.0" fill="#666666" class="ink2" font-size="12" text-anchor="middle">250 ms</text>
+<text x="20.0" y="372.0" fill="#191919" class="ink" font-size="15" font-weight="600">Parts of a cache hit</text>
+<text x="20.0" y="392.0" fill="#666666" class="ink2" font-size="12">On a hit, ifmt skips the gray step. It evaluates and does not build.</text>
+<text x="216.0" y="435.0" fill="#191919" class="ink" font-size="13" text-anchor="end">iets eval --raw &lt;ref&gt;.outPath</text>
+<path d="M230.0,424.0 h88.3 a4,4 0 0 1 4,4 v6 a4,4 0 0 1 -4,4 h-88.3 z" fill="#257de0" class="s0"/>
+<text x="328.3" y="435.0" fill="#191919" class="ink" font-size="12">52 ms</text>
+<text x="216.0" y="477.0" fill="#191919" class="ink" font-size="13" text-anchor="end">iets build -o &lt;link&gt; &lt;ref&gt;</text>
+<path d="M230.0,466.0 h411.5 a4,4 0 0 1 4,4 v6 a4,4 0 0 1 -4,4 h-411.5 z" fill="#c2c2c2" class="muted"/>
+<text x="651.5" y="477.0" fill="#191919" class="ink" font-size="12">236 ms</text>
+<text x="216.0" y="519.0" fill="#191919" class="ink" font-size="13" text-anchor="end">formatter on flake.nix</text>
+<path d="M230.0,508.0 h35.5 a4,4 0 0 1 4,4 v6 a4,4 0 0 1 -4,4 h-35.5 z" fill="#257de0" class="s0"/>
+<text x="275.5" y="519.0" fill="#191919" class="ink" font-size="12">22 ms</text>
+<text x="216.0" y="561.0" fill="#191919" class="ink" font-size="13" text-anchor="end">Python start of ifmt</text>
+<path d="M230.0,550.0 h17.4 a4,4 0 0 1 4,4 v6 a4,4 0 0 1 -4,4 h-17.4 z" fill="#257de0" class="s0"/>
+<text x="257.4" y="561.0" fill="#191919" class="ink" font-size="12">12 ms</text>
+</g>
+</svg>

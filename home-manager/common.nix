@@ -148,6 +148,7 @@ in
   ++ [
     # Custom packages
     selfPkgs.loc
+    selfPkgs.ifmt
     selfPkgs.maiao
     selfPkgs.merge-when-green
     selfPkgs.miniflux-sync
@@ -159,7 +160,7 @@ in
     [
       # External flakes
       inputs.niks3.packages.${system}.niks3
-      inputs.flake-fmt.packages.${system}.default
+      inputs.iets.packages.${system}.default
       inputs.zsh-helix-mode.packages.${system}.zsh-helix-mode
       inputs.direnv-instant.packages.${system}.default
     ]

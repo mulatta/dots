@@ -1,0 +1,128 @@
+{
+  "ifmt": [
+    {
+      "name": "cache hit",
+      "unit": "second",
+      "count": 10,
+      "mean": 0.109297175,
+      "stddev": 0.0036924989282720437,
+      "median": 0.1076982085,
+      "min": 0.10529925000000001,
+      "max": 0.115119708
+    },
+    {
+      "name": "tracked file edited",
+      "unit": "second",
+      "count": 10,
+      "mean": 0.8459596040999999,
+      "stddev": 0.023561531563669122,
+      "median": 0.8467816045000001,
+      "min": 0.8141295420000001,
+      "max": 0.8915719580000001
+    },
+    {
+      "name": "tracked file edited and staged",
+      "unit": "second",
+      "count": 10,
+      "mean": 0.8455704665000001,
+      "stddev": 0.022481637532882893,
+      "median": 0.8393209375,
+      "min": 0.8145775000000001,
+      "max": 0.8838864590000001
+    },
+    {
+      "name": "untracked file added",
+      "unit": "second",
+      "count": 10,
+      "mean": 0.1207512293,
+      "stddev": 0.0022037026491116174,
+      "median": 0.1201351665,
+      "min": 0.118090542,
+      "max": 0.124553041
+    }
+  ],
+  "nix fmt": [
+    {
+      "name": "cache hit",
+      "unit": "second",
+      "count": 3,
+      "mean": 0.3929812636666667,
+      "stddev": 0.00729796634489261,
+      "median": 0.389134625,
+      "min": 0.38841129100000005,
+      "max": 0.401397875
+    },
+    {
+      "name": "tracked file edited",
+      "unit": "second",
+      "count": 3,
+      "mean": 4.407202000000001,
+      "stddev": 0.02534968767738315,
+      "median": 4.400675083,
+      "min": 4.385754,
+      "max": 4.435176917
+    },
+    {
+      "name": "tracked file edited and staged",
+      "unit": "second",
+      "count": 3,
+      "mean": 4.524368681,
+      "stddev": 0.11646902359075338,
+      "median": 4.5056642920000005,
+      "min": 4.418383792,
+      "max": 4.649057959
+    },
+    {
+      "name": "untracked file added",
+      "unit": "second",
+      "count": 3,
+      "mean": 0.40117523633333335,
+      "stddev": 0.006268127306975293,
+      "median": 0.40358566700000004,
+      "min": 0.39405970900000004,
+      "max": 0.40588033300000004
+    }
+  ],
+  "hit": [
+    {
+      "name": "`iets eval --raw <ref>.outPath`",
+      "unit": "second",
+      "count": 10,
+      "mean": 0.0524601918,
+      "stddev": 0.0017076683252649119,
+      "median": 0.05271125,
+      "min": 0.049948667,
+      "max": 0.054498000000000005
+    },
+    {
+      "name": "`iets build -o <link> <ref>`",
+      "unit": "second",
+      "count": 10,
+      "mean": 0.23608095,
+      "stddev": 0.00631727871731158,
+      "median": 0.23480481200000003,
+      "min": 0.22834920900000003,
+      "max": 0.25142820800000004
+    },
+    {
+      "name": "formatter on `flake.nix`",
+      "unit": "second",
+      "count": 10,
+      "mean": 0.0224371626,
+      "stddev": 0.0007158482199711213,
+      "median": 0.022395875000000003,
+      "min": 0.021203834,
+      "max": 0.023398084000000003
+    },
+    {
+      "name": "Python start of ifmt",
+      "unit": "second",
+      "count": 10,
+      "mean": 0.012167500100000003,
+      "stddev": 0.0003335566176979556,
+      "median": 0.0121031465,
+      "min": 0.011759333,
+      "max": 0.012780292
+    }
+  ]
+}
