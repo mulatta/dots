@@ -10,7 +10,7 @@ Each directory is a Terragrunt unit that includes `root.hcl`.
 | ---------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
 | vultr      | The cask instance, its Reserved IP and PTR record, the provisioning SSH key, and the firewall group | `VULTR_API`                                                        |
 | cloudflare | `mulatta.io` DNS records and the R2 buckets `cache`, `backup`, `zotero`, and `research`             | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, the R2 access key |
-| rustfs     | The `neko-transfer` bucket on citra's RustFS                                                        | RustFS credentials from the environment                            |
+| rustfs     | The `neko-transfer` bucket on citra's RustFS                                                        | citra's `rustfs` Clan var                                          |
 
 The taps resources in `vultr` are commented out until taps is reprovisioned
 (issue #424).
@@ -142,10 +142,10 @@ they can contain secrets. Only apply a reviewed plan with explicit approval.
 ## RustFS bucket
 
 The `terraform/rustfs` unit manages the `neko-transfer` bucket through the
-RustFS S3 endpoint and stores its state in the shared R2 backend. Supply
-RustFS credentials as `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` for
-this invocation. Use a fresh environment without an AWS session token or
-profile. RustFS users, keys, and IAM policies are managed separately.
+RustFS S3 endpoint and stores its state in the shared R2 backend. It reads
+the RustFS root key from citra's `rustfs` Clan var, so the operator's age key
+must be a recipient of that var. RustFS users, keys, and IAM policies are
+managed separately.
 
 ```sh
 nix develop .#terraform -c terragrunt --working-dir terraform/rustfs plan

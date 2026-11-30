@@ -1,4 +1,6 @@
 provider "aws" {
+  access_key                  = regex("(?m)^RUSTFS_ACCESS_KEY=(.*)$", data.sops_file.rustfs.raw)[0]
+  secret_key                  = regex("(?m)^RUSTFS_SECRET_KEY=(.*)$", data.sops_file.rustfs.raw)[0]
   region                      = "us-east-1"
   s3_use_path_style           = true
   skip_credentials_validation = true
