@@ -1,6 +1,7 @@
 {
   config,
   lib,
+  options,
   pkgs,
   self,
   ...
@@ -20,8 +21,13 @@ let
   stateDir = "/var/lib/agentsview";
   inboxDir = "/var/lib/agentsview-inbox";
   credentialsDir = "/run/credentials/agentsview.service";
+  mcpCredentialsDir = "/run/credentials/agentsview-mcp.service";
+
+  urlHost = host: if lib.hasInfix ":" host then "[${host}]" else host;
 
   sessionDirs = import ./session-dirs.nix;
+  listenType =
+    (options.services.nginx.virtualHosts.type.nestedTypes.elemType.getSubOptions [ ]).listen.type;
 
   hostSources = lib.concatLists (
     lib.mapAttrsToList (
@@ -61,7 +67,36 @@ let
     };
   };
 
-  managedSettings = pkgs.writeText "agentsview-managed.json" (builtins.toJSON cfg.settings);
+  hardening = {
+    CapabilityBoundingSet = "";
+    LockPersonality = true;
+    NoNewPrivileges = true;
+    PrivateDevices = true;
+    PrivateTmp = true;
+    ProtectClock = true;
+    ProtectControlGroups = true;
+    ProtectHome = true;
+    ProtectHostname = true;
+    ProtectKernelLogs = true;
+    ProtectKernelModules = true;
+    ProtectKernelTunables = true;
+    ProtectProc = "invisible";
+    ProtectSystem = "strict";
+    RestrictAddressFamilies = [
+      "AF_INET"
+      "AF_INET6"
+      "AF_UNIX"
+    ];
+    RestrictNamespaces = true;
+    RestrictRealtime = true;
+    RestrictSUIDSGID = true;
+    SystemCallArchitectures = "native";
+    UMask = "0077";
+  };
+
+  managedSettings = pkgs.writeText "agentsview-managed.json" (
+    builtins.toJSON (lib.filterAttrs (_: v: v != null) cfg.settings)
+  );
 
   # agentsview writes config.toml itself (cursor_secret, Settings page), so managed keys
   # are merged over the existing file instead of replacing it.
@@ -139,8 +174,84 @@ in
       '';
     };
 
+    mcp = {
+      enable = mkEnableOption "an MCP server over HTTP in front of the archive";
+
+      port = mkOption {
+        type = types.port;
+        default = 8085;
+        description = "Loopback port the MCP server listens on.";
+      };
+
+      listen = mkOption {
+        type = listenType;
+        default = [ ];
+        example = [
+          {
+            addr = "[fd00::1]";
+            port = 8085;
+          }
+        ];
+        description = ''
+          Addresses an nginx relay in front of the MCP server listens on, for clients on
+          other machines. The MCP server itself stays on loopback.
+        '';
+      };
+
+      allow = mkOption {
+        type = types.listOf types.str;
+        default = [ ];
+        description = "Client addresses the MCP relay serves; it refuses every other.";
+      };
+
+      authTokenFile = mkOption {
+        type = types.path;
+        description = ''
+          File holding the bearer token MCP clients present. It is separate from
+          {option}`services.agentsview.authTokenFile`, so a client holding it reaches only
+          the read-only MCP tools and not the rest of the API.
+        '';
+      };
+    };
+
+    relay = {
+      enable = mkEnableOption ''
+        an nginx relay that adds the API token, for a peer that authenticates users
+        itself, such as an oauth2-proxy
+      '';
+
+      listen = mkOption {
+        type = listenType;
+        description = "Addresses the relay listens on, IPv6 in brackets.";
+      };
+
+      allow = mkOption {
+        type = types.listOf types.str;
+        description = "Peer addresses the relay serves; it refuses every other.";
+      };
+
+      authHeaderFile = mkOption {
+        type = types.path;
+        description = ''
+          nginx include holding `proxy_set_header Authorization "Bearer <token>";` with
+          the token of {option}`services.agentsview.authTokenFile`, readable by nginx.
+        '';
+      };
+    };
+
     settings = mkOption {
-      inherit (format) type;
+      type = types.submodule {
+        freeformType = format.type;
+        options.public_url = mkOption {
+          type = types.nullOr (types.strMatching "https?://[^/]+");
+          default = null;
+          example = "https://agentsview.example.com";
+          description = ''
+            Origin the web UI is served from, with no path or trailing slash. The relay
+            compares it with the browser's Origin header byte for byte.
+          '';
+        };
+      };
       default = { };
       description = ''
         Keys merged into `config.toml` on every start. Keys set here win over Settings
@@ -160,6 +271,14 @@ in
           ]
           || cfg.authTokenFile != null;
         message = "services.agentsview.authTokenFile is required when host is not loopback.";
+      }
+      {
+        assertion = cfg.relay.enable -> cfg.settings.public_url != null;
+        message = "services.agentsview.relay needs settings.public_url, the only origin it lets through.";
+      }
+      {
+        assertion = cfg.mcp.enable -> cfg.authTokenFile != null;
+        message = "services.agentsview.mcp needs services.agentsview.authTokenFile to reach the API.";
       }
     ];
 
@@ -219,32 +338,102 @@ in
         LoadCredential = optional (cfg.authTokenFile != null) "auth-token:${cfg.authTokenFile}";
         Restart = "on-failure";
         RestartSec = 5;
+      }
+      // hardening;
+    };
 
-        CapabilityBoundingSet = "";
-        LockPersonality = true;
-        NoNewPrivileges = true;
-        PrivateDevices = true;
-        PrivateTmp = true;
-        ProtectClock = true;
-        ProtectControlGroups = true;
-        ProtectHome = true;
-        ProtectHostname = true;
-        ProtectKernelLogs = true;
-        ProtectKernelModules = true;
-        ProtectKernelTunables = true;
-        ProtectProc = "invisible";
-        ProtectSystem = "strict";
-        RestrictAddressFamilies = [
-          "AF_INET"
-          "AF_INET6"
-          "AF_UNIX"
-        ];
-        RestrictNamespaces = true;
-        RestrictRealtime = true;
-        RestrictSUIDSGID = true;
-        SystemCallArchitectures = "native";
-        UMask = "0077";
+    services.nginx = lib.mkMerge [
+      # agentsview lets any origin through on a request that carries the token, and the
+      # relay adds it to every request, so the relay checks the origin itself.
+      (mkIf cfg.relay.enable {
+        enable = true;
+        # A request without Origin is not from a browser page and passes.
+        appendHttpConfig = ''
+          map $http_origin $agentsview_foreign_origin {
+            default 1;
+            "" 0;
+            "${cfg.settings.public_url}" 0;
+          }
+        '';
+        virtualHosts.agentsview-relay = {
+          inherit (cfg.relay) listen;
+          extraConfig = ''
+            ${lib.concatMapStringsSep "\n" (a: "allow ${a};") cfg.relay.allow}
+            deny all;
+            if ($agentsview_foreign_origin) {
+              return 403;
+            }
+          '';
+          locations."/" = {
+            proxyPass = "http://${urlHost cfg.host}:${toString cfg.port}";
+            extraConfig = ''
+              include ${cfg.relay.authHeaderFile};
+              proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+              proxy_set_header X-Forwarded-Proto https;
+              proxy_http_version 1.1;
+              proxy_buffering off;
+            '';
+          };
+        };
+      })
+      (mkIf (cfg.mcp.enable && cfg.mcp.listen != [ ]) {
+        enable = true;
+        virtualHosts.agentsview-mcp = {
+          inherit (cfg.mcp) listen;
+          extraConfig = ''
+            ${lib.concatMapStringsSep "\n" (a: "allow ${a};") cfg.mcp.allow}
+            deny all;
+          '';
+          locations."/" = {
+            proxyPass = "http://127.0.0.1:${toString cfg.mcp.port}";
+            # The MCP SDK refuses a non-loopback Host, so the upstream address stays the Host.
+            recommendedProxySettings = false;
+            extraConfig = ''
+              proxy_http_version 1.1;
+              proxy_buffering off;
+              proxy_read_timeout 1h;
+            '';
+          };
+        };
+      })
+    ];
+
+    systemd.services.agentsview-mcp = mkIf cfg.mcp.enable {
+      description = "agentsview MCP server";
+      wantedBy = [ "multi-user.target" ];
+      requires = [ "agentsview.service" ];
+      after = [ "agentsview.service" ];
+      environment = {
+        AGENTSVIEW_DATA_DIR = "/var/lib/agentsview-mcp";
+        HOME = "/var/lib/agentsview-mcp";
+        # Deployment variables, including the token file, are read only in this mode.
+        AGENTSVIEW_MODE = "serve";
+        AGENTSVIEW_REQUIRE_AUTH = "true";
+        AGENTSVIEW_AUTH_TOKEN_FILE = "${mcpCredentialsDir}/mcp-token";
+        AGENTSVIEW_DISABLE_UPDATE_CHECK = "1";
       };
+      serviceConfig = {
+        ExecStart = lib.escapeShellArgs [
+          (lib.getExe cfg.package)
+          "mcp"
+          "--http"
+          "127.0.0.1:${toString cfg.mcp.port}"
+          "--server"
+          "http://${urlHost cfg.host}:${toString cfg.port}"
+          "--server-token-file"
+          "${mcpCredentialsDir}/auth-token"
+        ];
+        DynamicUser = true;
+        StateDirectory = "agentsview-mcp";
+        StateDirectoryMode = "0700";
+        LoadCredential = [
+          "auth-token:${cfg.authTokenFile}"
+          "mcp-token:${cfg.mcp.authTokenFile}"
+        ];
+        Restart = "on-failure";
+        RestartSec = 5;
+      }
+      // hardening;
     };
   };
 }

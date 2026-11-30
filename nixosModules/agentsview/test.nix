@@ -5,6 +5,8 @@
 
 let
   token = "agentsview-test-token";
+  mcpToken = "agentsview-mcp-test-token";
+  publicName = "agentsview.example";
   inbox = "/var/lib/agentsview-inbox";
 
   # agentsview files a session with one user turn as one-shot and hides it from listings.
@@ -69,34 +71,63 @@ pkgs.testers.runNixOSTest {
 
   node.specialArgs = { inherit self; };
 
-  nodes.collector = {
-    imports = [ ./default.nix ];
+  nodes.collector =
+    { nodes, ... }:
+    {
+      imports = [ ./default.nix ];
 
-    services.openssh = {
-      enable = true;
-      hostKeys = [
-        {
-          path = "/etc/ssh/test_host_ed25519_key";
-          type = "ed25519";
-        }
+      services.openssh = {
+        enable = true;
+        hostKeys = [
+          {
+            path = "/etc/ssh/test_host_ed25519_key";
+            type = "ed25519";
+          }
+        ];
+      };
+      environment.etc."ssh/test_host_ed25519_key" = {
+        source = sshKeys.snakeOilEd25519PrivateKey;
+        mode = "0600";
+      };
+      networking.firewall.allowedTCPPorts = [
+        8080
+        9122
+        9123
       ];
-    };
-    environment.etc."ssh/test_host_ed25519_key" = {
-      source = sshKeys.snakeOilEd25519PrivateKey;
-      mode = "0600";
-    };
-    networking.firewall.allowedTCPPorts = [ 8080 ];
 
-    services.agentsview = {
-      enable = true;
-      host = "0.0.0.0";
-      authTokenFile = pkgs.writeText "token" token;
-      hosts = {
-        hosta.publicKey = sshKeys.snakeOilPublicKey;
-        hostb.publicKey = sshKeys.snakeOilEd25519PublicKey;
+      services.agentsview = {
+        enable = true;
+        host = "0.0.0.0";
+        authTokenFile = pkgs.writeText "token" token;
+        mcp = {
+          enable = true;
+          authTokenFile = pkgs.writeText "mcp-token" mcpToken;
+          listen = [
+            {
+              addr = "0.0.0.0";
+              port = 9123;
+            }
+          ];
+          allow = [ nodes.client.networking.primaryIPAddress ];
+        };
+        settings.public_url = "https://${publicName}";
+        relay = {
+          enable = true;
+          listen = [
+            {
+              addr = "0.0.0.0";
+              port = 9122;
+            }
+          ];
+          allow = [ "127.0.0.1" ];
+          authHeaderFile = pkgs.writeText "nginx-auth.conf" "proxy_set_header Authorization \"Bearer ${token}\";";
+        };
+        hosts = {
+          hosta.publicKey = sshKeys.snakeOilPublicKey;
+          hostb.publicKey = sshKeys.snakeOilEd25519PublicKey;
+        };
       };
     };
-  };
 
   nodes.client = {
     users.users.alice.isNormalUser = true;
@@ -112,6 +143,8 @@ pkgs.testers.runNixOSTest {
     collector.wait_for_unit("sshd.service")
     collector.wait_for_unit("agentsview.service")
     collector.wait_for_open_port(8080)
+    collector.wait_for_unit("agentsview-mcp.service")
+    collector.wait_for_open_port(8085)
 
     client.succeed(
         "install -d -m 0700 -o alice /home/alice/.ssh",
@@ -156,6 +189,85 @@ pkgs.testers.runNixOSTest {
         listed = json.loads(collector.succeed(f"{api}/sessions"))["sessions"]
         machine_keys = {s["machine"] for s in listed}
         assert machine_keys == {"${builtins.hashString "md5" "hosta"}"}, listed
+
+    def http_code(*args):
+        return collector.succeed(
+            "curl -s -o /dev/null -w '%{http_code}' " + " ".join(shlex.quote(a) for a in args)
+        ).strip()
+
+    with subtest("the relay adds the token and lets only the public origin write"):
+        relay = "http://127.0.0.1:9122/api/v1"
+        assert http_code(f"{relay}/sessions") == "200"
+        assert http_code("-H", "Origin: https://evil.example", f"{relay}/sessions") == "403"
+
+        def write(origin):
+            return http_code(
+                "-X", "POST", "-H", f"Origin: {origin}", "-H", "Content-Type: application/json",
+                "-d", "{}", f"{relay}/settings/worktree-mappings",
+            )
+
+        assert write("https://evil.example") == "403"
+        assert write("https://${publicName}") != "403"
+
+    with subtest("the relay serves only its allowed peers"):
+        client.fail("curl -sf http://collector:9122/api/v1/sessions")
+
+    mcp_url = "http://127.0.0.1:8085/"
+    initialize = json.dumps({
+        "jsonrpc": "2.0", "id": 1, "method": "initialize",
+        "params": {"protocolVersion": "2025-06-18", "capabilities": {},
+                   "clientInfo": {"name": "test", "version": "0"}},
+    })
+    mcp_headers = ["-H", "Content-Type: application/json",
+                   "-H", "Accept: application/json, text/event-stream"]
+
+    def mcp_call(token, tool, arguments, machine=collector, url=mcp_url):
+        auth = ["-H", f"Authorization: Bearer {token}"]
+        def post(body, session=None):
+            extra = ["-H", f"Mcp-Session-Id: {session}"] if session else []
+            return machine.succeed(
+                "curl -sf -D - " + " ".join(
+                    shlex.quote(a) for a in [*mcp_headers, *auth, *extra, "-d", body, url]
+                )
+            )
+        reply = post(initialize)
+        session = next(
+            line.split(":", 1)[1].strip() for line in reply.splitlines()
+            if line.lower().startswith("mcp-session-id:")
+        )
+        post(json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"}), session)
+        reply = post(json.dumps({
+            "jsonrpc": "2.0", "id": 2, "method": "tools/call",
+            "params": {"name": tool, "arguments": arguments},
+        }), session)
+        data = next(line[len("data:"):] for line in reply.splitlines() if line.startswith("data:"))
+        return json.loads(data)["result"]
+
+    with subtest("the MCP token searches the archive"):
+        result = mcp_call("${mcpToken}", "search_sessions", {"query": "claudemarker"})
+        assert not result.get("isError"), result
+        assert "claudemarker" in json.dumps(result), result
+
+    with subtest("the MCP listener takes only the MCP token"):
+        for headers in [[], ["-H", "Authorization: Bearer ${token}"]]:
+            assert http_code(*mcp_headers, *headers, "-d", initialize, mcp_url) == "401", headers
+
+    with subtest("the MCP token does not open the API"):
+        assert http_code("-H", "Authorization: Bearer ${mcpToken}",
+                      "http://127.0.0.1:8080/api/v1/sessions") == "401"
+
+    with subtest("the MCP server refuses a forwarded public Host"):
+        assert http_code(*mcp_headers, "-H", "Authorization: Bearer ${mcpToken}",
+                      "-H", "Host: citra.x:8085", "-d", initialize, mcp_url) == "403"
+
+    with subtest("an MCP client on another machine searches through the relay"):
+        result = mcp_call("${mcpToken}", "search_sessions", {"query": "claudemarker"},
+                          machine=client, url="http://collector:9123/")
+        assert "claudemarker" in json.dumps(result), result
+
+    with subtest("the MCP relay serves only its allowed clients"):
+        assert http_code(*mcp_headers, "-H", "Authorization: Bearer ${mcpToken}",
+                         "-d", initialize, "http://collector:9123/") == "403"
 
     with subtest("korean text inside a word is searchable"):
         assert search("오류") > 0

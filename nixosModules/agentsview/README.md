@@ -41,4 +41,18 @@ tokens. A token holder can change the terminal command and start it through sess
 resume, which runs as the `agentsview` service user. A non-loopback `host` requires
 `authTokenFile`.
 
+`mcp.enable` adds `agentsview-mcp`, an MCP server over HTTP on `127.0.0.1:<mcp.port>`.
+It checks its own token, `mcp.authTokenFile`, and calls the API with the main token, so a
+client holding the MCP token reaches only the read-only MCP tools. `mcp.listen` adds an
+nginx relay for clients on other machines, serving only the `mcp.allow` addresses. The MCP
+SDK refuses a request whose Host is not loopback, so the relay forwards the upstream
+address as Host.
+
+`relay.enable` adds an nginx virtual host for a peer that authenticates users itself, such
+as an oauth2-proxy. It serves only the `relay.allow` addresses and adds the API token from
+`relay.authHeaderFile` to every request. agentsview lets any origin through on a request
+that carries the token, so the relay refuses a request whose Origin is set and is not
+`settings.public_url`. It also sends `X-Forwarded-For`, which keeps agentsview from
+treating a relayed request as a local one.
+
 The module opens no firewall ports. The machine configuration opens them per interface.
