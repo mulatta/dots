@@ -206,6 +206,7 @@
 
     sofka = {
       url = "github:nklmilojevic/sofka";
+      inputs.crane.follows = "crane";
       inputs.home-manager.follows = "home-manager";
       inputs.nixpkgs.follows = "nixpkgs";
     };
