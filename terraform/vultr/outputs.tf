@@ -1,7 +1,5 @@
-# Re-enable with taps provisioning under issue #424.
-/*
 output "taps" {
-  description = "Taps standby instance and provider-reported network information"
+  description = "Taps monitoring instance and network information"
   value = {
     instance = {
       id       = vultr_instance.taps.id
@@ -16,13 +14,12 @@ output "taps" {
       netmask   = vultr_instance.taps.netmask_v4
     }
     firewall = {
-      id          = vultr_firewall_group.taps_standby.id
-      description = vultr_firewall_group.taps_standby.description
+      id          = vultr_firewall_group.taps.id
+      description = vultr_firewall_group.taps.description
     }
     console_url = "https://my.vultr.com/subs/?id=${vultr_instance.taps.id}"
   }
 }
-*/
 
 output "cask" {
   description = "Cask production instance and network information"

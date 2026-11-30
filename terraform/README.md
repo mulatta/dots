@@ -6,14 +6,14 @@ Infrastructure-as-Code for mulatta.io services.
 
 Each directory is a Terragrunt unit that includes `root.hcl`.
 
-| Unit       | Manages                                                                                             | Credentials                                                        |
-| ---------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| vultr      | The cask instance, its Reserved IP and PTR record, the provisioning SSH key, and the firewall group | `VULTR_API`                                                        |
-| cloudflare | `mulatta.io` DNS records and the R2 buckets `cache`, `backup`, `zotero`, and `research`             | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, the R2 access key |
-| rustfs     | The `neko-transfer` bucket on citra's RustFS                                                        | citra's `rustfs` Clan var                                          |
+| Unit       | Manages                                                                                                                     | Credentials                                                        |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| vultr      | The cask and taps instances, cask's Reserved IP and PTR record, the provisioning SSH key, and a firewall group per instance | `VULTR_API`                                                        |
+| cloudflare | `mulatta.io` DNS records and the R2 buckets `cache`, `backup`, `zotero`, and `research`                                     | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, the R2 access key |
+| rustfs     | The `neko-transfer` bucket on citra's RustFS                                                                                | citra's `rustfs` Clan var                                          |
 
-The taps resources in `vultr` are commented out until taps is reprovisioned
-(issue #424).
+taps is the monitoring instance and admits only SSH and Naru. It has no Reserved
+IP because no DNS or PTR record points at it.
 
 ## Secrets
 

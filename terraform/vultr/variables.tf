@@ -1,9 +1,7 @@
-# Re-enable when reprovisioning taps under issue #424.
-/*
 variable "taps_plan" {
-  description = "Vultr plan ID for the taps standby instance"
+  description = "Vultr plan ID for the taps monitoring instance"
   type        = string
-  default     = "vc2-2c-4gb"
+  default     = "vc2-1c-2gb"
 
   validation {
     condition     = can(regex("^(vc2|vhf|vhp)-", var.taps_plan))
@@ -12,11 +10,10 @@ variable "taps_plan" {
 }
 
 variable "taps_hostname" {
-  description = "NixOS hostname for the taps standby instance"
+  description = "NixOS hostname for the taps monitoring instance"
   type        = string
   default     = "taps"
 }
-*/
 
 variable "cask_plan" {
   description = "Vultr plan ID for the cask production instance"
