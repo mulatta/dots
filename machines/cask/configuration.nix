@@ -18,7 +18,7 @@
     ../../nixosModules/nix-daemon.nix
     ../../nixosModules/postgresql.nix
     ../../nixosModules/users.nix
-    ../../nixosModules/vultr.nix
+    ../../nixosModules/vultr-vm.nix
     ./modules/atuin.nix
     ./modules/bulwark.nix
     ./modules/disko.nix
@@ -42,6 +42,9 @@
     ./modules/vaultwarden.nix
     ./modules/zhost.nix
   ];
+
+  # cloud-init's DHCP-only network file would shadow the Reserved IP and static IPv6 in network.nix.
+  services.cloud-init.enable = false;
 
   networking = {
     hostName = "cask";
