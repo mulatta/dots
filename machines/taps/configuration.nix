@@ -1,7 +1,6 @@
 {
   self,
   pkgs,
-  lib,
   ...
 }:
 {
@@ -10,13 +9,14 @@
     self.inputs.disko.nixosModules.disko
     self.inputs.srvos.nixosModules.server
     ../../nixosModules/auditd.nix
+    ../../nixosModules/disko-vultr-zfs.nix
     ../../nixosModules/kernel-hardening.nix
     ../../nixosModules/users.nix
-    ../../nixosModules/vultr.nix
-    ./modules/disko-vps.nix
+    ../../nixosModules/vultr-vm.nix
   ];
 
-  disko.rootDisk = "/dev/vda";
+  # Keep most of the 2G VM for the monitoring stack.
+  boot.kernelParams = [ "zfs.zfs_arc_max=402653184" ];
 
   networking.hostName = "taps";
 
@@ -25,14 +25,6 @@
   nixpkgs.overlays = [
     self.overlays.default
   ];
-
-  boot.loader.grub = {
-    enable = true;
-    efiSupport = true;
-    efiInstallAsRemovable = true;
-  };
-
-  networking.useDHCP = lib.mkDefault true;
 
   environment.systemPackages = with pkgs; [
     btop

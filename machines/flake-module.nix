@@ -28,7 +28,7 @@
         };
         taps = {
           machineClass = "nixos";
-          tags = [ "retired" ];
+          deploy.targetHost = "root@taps.x";
         };
         cask = {
           machineClass = "nixos";
