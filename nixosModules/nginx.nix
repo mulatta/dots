@@ -99,7 +99,7 @@ in
       log_format paths '$remote_addr - $remote_user [$time_local] '
                        '"$request_method $request_path $server_protocol" $status $body_bytes_sent '
                        '"$referer_path" "$http_user_agent"';
-      access_log syslog:server=unix:/dev/log paths;
+      access_log syslog:server=unix:/dev/log,nohostname paths;
     '';
   };
 }
