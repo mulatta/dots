@@ -742,3 +742,5 @@ zle -N edit-command-line
 bindkey '^[e' edit-command-line
 
 export PATH="$HOME/.local/bin:$PATH"
+
+if command -v wt >/dev/null 2>&1; then eval "$(command wt config shell init zsh)"; fi
