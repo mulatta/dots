@@ -37,7 +37,7 @@
   };
 
   roles.viewer = {
-    description = "Reach the server's log UI over Naru.";
+    description = "Reach the server's metrics, logs, and alerts over Naru.";
     perInstance = _: { };
   };
 }
