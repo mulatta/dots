@@ -4,6 +4,13 @@ let
   publicVhostNames = lib.filter (
     name: name == publicDomain || lib.hasSuffix ".${publicDomain}" name
   ) (builtins.attrNames config.services.nginx.virtualHosts);
+  usesSharedCert =
+    name:
+    let
+      vhost = config.services.nginx.virtualHosts.${name};
+    in
+    vhost.forceSSL && vhost.useACMEHost == publicDomain;
+  withoutSharedCert = lib.filter (name: !usesSharedCert name) publicVhostNames;
 in
 {
   imports = [
@@ -75,6 +82,13 @@ in
   };
 
   config = {
+    assertions = [
+      {
+        assertion = withoutSharedCert == [ ];
+        message = "nginx vhosts ${lib.concatStringsSep ", " withoutSharedCert} are under ${publicDomain} and need forceSSL = true and useACMEHost = \"${publicDomain}\"";
+      }
+    ];
+
     services.nginx = {
       # srvos's nginx mixin without its access_log line, which types.lines cannot drop.
       enable = true;
