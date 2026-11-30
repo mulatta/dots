@@ -11,23 +11,33 @@
     }:
     let
       # Stow commands have no extension; select by interpreter, not filename.
-      scripts = builtins.readDir ../home/bin;
-      scriptsFor =
-        interpreters:
-        lib.mapAttrsToList (name: _: "home/bin/${name}") (
-          lib.filterAttrs (
-            name: type:
-            type == "regular"
-            && builtins.elem (builtins.head (
-              lib.splitString "\n" (builtins.readFile (../home/bin + "/${name}"))
-            )) interpreters
-          ) scripts
-        );
-      pythonScripts = scriptsFor [ "#!/usr/bin/env python3" ];
-      shellScripts = scriptsFor [
+      shebangs = lib.mapAttrs (
+        name: _: builtins.head (lib.splitString "\n" (builtins.readFile (../home/bin + "/${name}")))
+      ) (lib.filterAttrs (_: type: type == "regular") (builtins.readDir ../home/bin));
+      pythonShebangs = [ "#!/usr/bin/env python3" ];
+      shellShebangs = [
         "#!/usr/bin/env bash"
         "#!/bin/sh"
       ];
+      unchecked = lib.attrNames (
+        lib.filterAttrs (_: shebang: !builtins.elem shebang (pythonShebangs ++ shellShebangs)) shebangs
+      );
+      scriptsFor =
+        interpreters:
+        lib.throwIf (unchecked != [ ])
+          ''
+            No formatter or linter would check home/bin/${lib.concatStringsSep ", home/bin/" unchecked}.
+            The first line must be exactly one of: ${
+              lib.concatStringsSep ", " (pythonShebangs ++ shellShebangs)
+            }
+          ''
+          (
+            lib.mapAttrsToList (name: _: "home/bin/${name}") (
+              lib.filterAttrs (_: shebang: builtins.elem shebang interpreters) shebangs
+            )
+          );
+      pythonScripts = scriptsFor pythonShebangs;
+      shellScripts = scriptsFor shellShebangs;
       clan = inputs'.clan-core.packages.clan-cli;
       # ty resolves imports against one interpreter, so it carries every script's dependencies.
       tyPython = pkgs.python3.withPackages (ps: [
