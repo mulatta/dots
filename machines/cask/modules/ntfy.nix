@@ -4,6 +4,7 @@
   ...
 }:
 let
+  addr = "127.0.0.1:2586";
   mkAccountGenerator =
     { username, role }:
     {
@@ -80,7 +81,7 @@ in
     settings = {
       base-url = "https://ntfy.mulatta.io";
       upstream-base-url = "https://ntfy.sh";
-      listen-http = "127.0.0.1:2586";
+      listen-http = addr;
       behind-proxy = true;
       auth-file = "/var/lib/ntfy-sh/user.db";
       auth-default-access = "deny-all";
@@ -101,7 +102,7 @@ in
     forceSSL = true;
     mulatta.securityHeaders = "deny";
     locations."/" = {
-      proxyPass = "http://127.0.0.1:2586";
+      proxyPass = "http://${addr}";
       proxyWebsockets = true;
     };
   };

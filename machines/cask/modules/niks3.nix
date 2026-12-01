@@ -5,6 +5,9 @@
   pkgs,
   ...
 }:
+let
+  addr = "127.0.0.1:5751";
+in
 {
   imports = [ self.inputs.niks3.nixosModules.niks3 ];
 
@@ -61,7 +64,7 @@
 
   services.niks3 = {
     enable = true;
-    httpAddr = "127.0.0.1:5751";
+    httpAddr = addr;
 
     s3 = {
       endpoint = "a36871be6860124304dfb5c3b3eb8c1a.r2.cloudflarestorage.com";
@@ -98,7 +101,7 @@
     "cache.mulatta.io" = {
       useACMEHost = "mulatta.io";
       forceSSL = true;
-      locations."/".proxyPass = "http://127.0.0.1:5751";
+      locations."/".proxyPass = "http://${addr}";
     };
 
     # Large authenticated uploads must stream instead of buffering on cask.

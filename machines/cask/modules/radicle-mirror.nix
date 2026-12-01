@@ -6,6 +6,8 @@
   ...
 }:
 let
+  addr = "127.0.0.1:4128";
+  p2pPort = 8776;
   credentialsDirectory = "/run/credentials/radicle-mirror.service";
   gen = config.clan.core.vars.generators;
 in
@@ -15,14 +17,14 @@ in
   services.radicle-mirror = {
     enable = true;
     package = self.inputs.radicle-mirror.packages.${pkgs.stdenv.hostPlatform.system}.default;
-    addr = "127.0.0.1:4128";
+    inherit addr;
     ghAppId = 4741113;
     allowedOwners = [ "mulatta" ];
     delegates = [ "did:key:z6MkkGbVHDVLst7JZgrH8iTCK6YGg4GJKAuEoPEcrokykNkk" ];
     workers = 1;
 
-    p2pListen = [ "0.0.0.0:8776" ];
-    p2pExternalAddresses = [ "rad.mulatta.io:8776" ];
+    p2pListen = [ "0.0.0.0:${toString p2pPort}" ];
+    p2pExternalAddresses = [ "rad.mulatta.io:${toString p2pPort}" ];
     p2pConnect = [ ];
     explorerUrl = "https://rad.mulatta.io/nodes/rad.mulatta.io/{rid}/commits/{sha}";
 
@@ -72,13 +74,13 @@ in
     };
   };
 
-  networking.firewall.allowedTCPPorts = [ 8776 ];
+  networking.firewall.allowedTCPPorts = [ p2pPort ];
   services.nginx.virtualHosts."radicle-mirror.mulatta.io" = {
     useACMEHost = "mulatta.io";
     forceSSL = true;
     # Signature validation happens in radicle-mirror; expose no admin surface.
     locations."= /github" = {
-      proxyPass = "http://127.0.0.1:4128";
+      proxyPass = "http://${addr}";
       recommendedProxySettings = true;
     };
     locations."/".return = "404";

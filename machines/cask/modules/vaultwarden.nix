@@ -3,6 +3,9 @@
   pkgs,
   ...
 }:
+let
+  port = 8222;
+in
 {
   clan.core.vars.generators.vaultwarden = {
     files.admin-token = {
@@ -37,7 +40,7 @@
       INVITATIONS_ALLOWED = false;
       SHOW_PASSWORD_HINT = false;
       ROCKET_ADDRESS = "127.0.0.1";
-      ROCKET_PORT = 8222;
+      ROCKET_PORT = port;
       IP_HEADER = "X-Real-IP";
       LOG_LEVEL = "warn";
       DATABASE_MAX_CONNS = 3;
@@ -51,12 +54,12 @@
       client_max_body_size 128M;
     '';
     locations."/" = {
-      proxyPass = "http://127.0.0.1:8222";
+      proxyPass = "http://127.0.0.1:${toString port}";
       proxyWebsockets = true;
     };
     # The admin token alone should not face the internet.
     locations."/admin" = {
-      proxyPass = "http://127.0.0.1:8222";
+      proxyPass = "http://127.0.0.1:${toString port}";
       extraConfig = ''
         allow 10.208.0.0/12;
         allow fdec:ca5f::/32;

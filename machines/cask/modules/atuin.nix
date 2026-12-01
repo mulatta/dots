@@ -1,3 +1,4 @@
+{ config, ... }:
 {
   services.atuin = {
     enable = true;
@@ -6,6 +7,6 @@
   services.nginx.virtualHosts."atuin.mulatta.io" = {
     useACMEHost = "mulatta.io";
     forceSSL = true;
-    locations."/".proxyPass = "http://127.0.0.1:8888";
+    locations."/".proxyPass = "http://127.0.0.1:${toString config.services.atuin.port}";
   };
 }
