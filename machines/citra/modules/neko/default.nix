@@ -176,7 +176,7 @@ let
     environment = {
       RCLONE_CONFIG_STAGING_TYPE = "s3";
       RCLONE_CONFIG_STAGING_PROVIDER = "Other";
-      RCLONE_CONFIG_STAGING_ENDPOINT = "http://127.0.0.1:9000";
+      RCLONE_CONFIG_STAGING_ENDPOINT = "http://${config.services.rustfs.settings.RUSTFS_ADDRESS}";
       RCLONE_CONFIG_STAGING_FORCE_PATH_STYLE = "true";
     };
     serviceConfig = {

@@ -22,8 +22,8 @@ let
   };
   loopbackServices = {
     hindsight-api = 8890;
-    searxng = 8888;
-    neko-cdp = 9222;
+    searxng = config.services.searx.settings.server.port;
+    neko-cdp = config.mulatta.reach.neko-cdp.port;
     youtube-mcp = config.services.flakelets.services.youtube-mcp.settings.port;
   };
   url = port: "http://${hostAddress}:${toString port}";

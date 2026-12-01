@@ -10,7 +10,7 @@ let
   issuer = "https://idm.mulatta.io/oauth2/openid/rustfs";
   rootEnv = config.clan.core.vars.generators.rustfs.files.env.path;
   oidcEnv = config.clan.core.vars.generators.kanidm-rustfs-oidc.files.env.path;
-
+  consolePort = 9001;
 in
 {
   clan.core.vars.generators = {
@@ -35,7 +35,7 @@ in
       RUSTFS_VOLUMES = "/var/lib/rustfs";
       RUSTFS_ADDRESS = "127.0.0.1:9000";
       RUSTFS_CONSOLE_ENABLE = "true";
-      RUSTFS_CONSOLE_ADDRESS = "${config.networking.naru.ipv4}:9001";
+      RUSTFS_CONSOLE_ADDRESS = "${config.networking.naru.ipv4}:${toString consolePort}";
       RUSTFS_BROWSER_REDIRECT_URL = consoleUrl;
       RUSTFS_IDENTITY_OPENID_ENABLE_kanidm = "on";
       RUSTFS_IDENTITY_OPENID_CONFIG_URL_kanidm = "${issuer}/.well-known/openid-configuration";
@@ -69,7 +69,7 @@ in
 
   # Cask terminates public TLS; only its Naru address may reach the backend.
   mulatta.reach.rustfs = {
-    port = 9001;
+    port = consolePort;
     from = [ "cask" ];
   };
 }
