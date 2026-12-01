@@ -13,6 +13,7 @@ in
     '';
 
     locations = {
+      "~ ^/\\.well-known/".extraConfig = "return 404;";
       "/" = {
         proxyPass = reach "malt" "home-assistant";
         proxyWebsockets = true;

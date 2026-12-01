@@ -8,12 +8,11 @@ shared HTTP maps. Generic `.n` access policy lives in `nixosModules/nginx.nix`.
 
 ## Layout
 
-| File               | Role                                                                                               |
-| ------------------ | -------------------------------------------------------------------------------------------------- |
-| `default.nix`      | nginx core config, listeners, shared HTTP maps and certificate, catch-all vhost, firewall, imports |
-| `mulatta-io.nix`   | homepage, blog, CV route, and `www` redirect                                                       |
-| `security-txt.nix` | RFC 9116 `security.txt`, WKD stub, and shared well-known locations                                 |
-| `<route>.nix`      | Static, redirect, or cross-host ingress owned by nginx                                             |
+| File             | Role                                                                                               |
+| ---------------- | -------------------------------------------------------------------------------------------------- |
+| `default.nix`    | nginx core config, listeners, shared HTTP maps and certificate, catch-all vhost, firewall, imports |
+| `mulatta-io.nix` | homepage, blog, CV route, `www` redirect, RFC 9116 `security.txt`, and WKD stub                    |
+| `<route>.nix`    | Static, redirect, or cross-host ingress owned by nginx                                             |
 
 Local services declare their routes in the sibling `../<service>.nix` module.
 
@@ -94,8 +93,8 @@ ingress is distinct from the Tribuchet worker port.
 
 ### C. SPA / proxied app with default-deny `.well-known`
 
-Keep service-specific routes in the owner module. `security-txt.nix` adds the
-shared security endpoint and well-known fallback to participating vhosts.
+Keep service-specific routes in the owner module, the well-known fallback of a
+single-page app among them. `default.nix` adds the `security.txt` redirect.
 Security headers stay explicit because applications such as Jellyfin require
 different frame policies.
 
@@ -124,8 +123,9 @@ nginx as well.
 
 ## Gotchas
 
-1. **`locations` merge conflicts.** Shared well-known routes are merged from
-   `security-txt.nix`; do not redefine the same location in a service module.
+1. **`locations` merge conflicts.** `default.nix` defines
+   `= /.well-known/security.txt` and `= /robots.txt` on public vhosts; do not
+   redefine the same location in a service module.
 2. **Location match precedence.** `= /path` (exact) > `^~ /prefix/`
    (non-regex prefix) > `~ regex` / `~* regex` > `/prefix` (prefix
    fallback). Use `^~` when a prefix block must shadow a later regex
@@ -144,8 +144,8 @@ nginx as well.
 6. **Shared certificate.** Every public vhost name becomes an HTTP-01 SAN on
    `mulatta.io`. After Knot becomes public authority, replace this with its
    RFC2136 wildcard certificate.
-7. **`$block_dotted` already allow-lists `/.well-known/`.** Add shared
-   well-known fallbacks in `security-txt.nix` for SPA vhosts.
+7. **`$block_dotted` already allow-lists `/.well-known/`.** A single-page app
+   needs its own well-known fallback, as `home-assistant.nix` has.
 8. **Nix-store secret leaks.** Never inline a secret into
    `services.nginx.virtualHosts.<h>.extraConfig` — it lands in the
    world-readable store. Use `alias` to a path produced by a
@@ -153,7 +153,7 @@ nginx as well.
 
 ## Renewal points
 
-| What                   | When                  | Where                                                                                                                  |
-| ---------------------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `security.txt` Expires | Before `2027-04-22`   | `security-txt.nix` (`expires` binding). Bump, redeploy, update the Vikunja reminder.                                   |
-| WKD key publication    | When a PGP key exists | Drop the binary into `openpgpkeyDir`'s `hu/<z-base32-sha1(localpart)>`, then bump `Encryption:` in `security-txt.nix`. |
+| What                   | When                  | Where                                                                                                                |
+| ---------------------- | --------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `security.txt` Expires | Before `2027-04-22`   | `mulatta-io.nix` (`expires` binding). Bump and redeploy.                                                             |
+| WKD key publication    | When a PGP key exists | Drop the binary into `openpgpkeyDir`'s `hu/<z-base32-sha1(localpart)>`, then bump `Encryption:` in `mulatta-io.nix`. |

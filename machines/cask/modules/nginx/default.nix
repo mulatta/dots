@@ -50,7 +50,6 @@ in
     ./paperless.nix
     ./reach.nix
     ./rustfs.nix
-    ./security-txt.nix
     ./sparkyfitness.nix
     ./trek.nix
   ];
