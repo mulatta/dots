@@ -1,6 +1,77 @@
-{ self, ... }:
+{
+  config,
+  lib,
+  self,
+  ...
+}:
+let
+  inherit (config.networking) hostName;
+
+  # What each other machine opens to this host.
+  backends = lib.mapAttrsToList (
+    name: machine:
+    let
+      inherit (machine.config.networking) naru;
+      hosts = [
+        "${name}.n"
+        naru.ipv4
+        "[${naru.ipv6}]"
+      ];
+      admitted = lib.filter (
+        reach: reach.proto == "tcp" && (reach.from == "mesh" || lib.elem hostName reach.from)
+      ) (lib.attrValues machine.config.mulatta.reach);
+    in
+    {
+      inherit hosts;
+      open = lib.concatMap (reach: map (host: "${host}:${toString reach.port}") hosts) admitted;
+    }
+  ) (removeAttrs self.nixosConfigurations [ hostName ]);
+
+  # Where each proxyPass points.
+  upstreams = lib.concatLists (
+    lib.mapAttrsToList (
+      vhost:
+      { locations, ... }:
+      lib.concatLists (
+        lib.mapAttrsToList (
+          location:
+          { proxyPass, ... }:
+          let
+            found = builtins.match "[a-z]+://([^/]+).*" (toString proxyPass);
+          in
+          lib.optional (found != null) {
+            inherit vhost location;
+            authority = lib.head found;
+          }
+        ) locations
+      )
+    ) config.services.nginx.virtualHosts
+  );
+
+  # Upstreams aimed at a port the other machine keeps closed.
+  closed = lib.filter (
+    { authority, ... }:
+    lib.any (
+      backend:
+      lib.any (host: authority == host || lib.hasPrefix "${host}:" authority) backend.hosts
+      && !lib.elem authority backend.open
+    ) backends
+  ) upstreams;
+in
 {
   _module.args.reach =
     host: name:
     "http://${host}.n:${toString self.nixosConfigurations.${host}.config.mulatta.reach.${name}.port}";
+
+  assertions = map (
+    {
+      vhost,
+      location,
+      authority,
+    }:
+    {
+      assertion = false;
+      message = "${vhost} ${location} proxies to ${authority}, which that machine does not open to ${hostName}. Declare the port there with mulatta.reach.";
+    }
+  ) closed;
 }

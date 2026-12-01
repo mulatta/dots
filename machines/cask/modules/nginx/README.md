@@ -84,8 +84,9 @@ missing:
 
 Where a vhost needs another URL shape, read
 `self.nixosConfigurations.<host>.config.mulatta.reach.<name>.port` directly, as
-`rustfs.nix` does. Do not open backend ports with interface-wide
-`allowedTCPPorts` or hand-written `extraInputRules`. An evaluation assertion
+`rustfs.nix` does. Evaluation fails when a `proxyPass` names a port on another
+machine that the machine does not open to cask. Do not open backend ports with
+interface-wide `allowedTCPPorts` or hand-written `extraInputRules`. An evaluation assertion
 rejects a port opened on the whole mesh interface without a declaration; a
 hand-written rule is not checked yet. Direct-client services keep
 their separate policies with `from = "mesh"`; in particular, nixbot HTTP
