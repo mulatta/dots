@@ -1,73 +1,73 @@
-# cask nginx vhosts
+# cask nginx
 
-Public-facing reverse-proxy and static-site vhosts on `cask`. This
-directory contains shared edge policy and routes owned by nginx itself.
-Service modules keep their own vhosts beside service lifecycle configuration.
-`default.nix` owns cask listeners, the shared public certificate, firewall, and
-shared HTTP maps. Generic `.n` access policy lives in `nixosModules/nginx.nix`.
+The public vhosts of `cask`. This directory holds the rules that apply to every
+vhost, and the vhosts that nginx serves itself or passes to another machine. A
+service that runs on cask keeps its vhost in its own module, `../<service>.nix`.
 
-## Layout
+## Files
 
-| File             | Role                                                                                               |
-| ---------------- | -------------------------------------------------------------------------------------------------- |
-| `default.nix`    | nginx core config, listeners, shared HTTP maps and certificate, catch-all vhost, firewall, imports |
-| `mulatta-io.nix` | homepage, blog, CV route, `www` redirect, RFC 9116 `security.txt`, and WKD stub                    |
-| `<route>.nix`    | Static, redirect, or cross-host ingress owned by nginx                                             |
+| File             | Contents                                                                                  |
+| ---------------- | ----------------------------------------------------------------------------------------- |
+| `default.nix`    | Listeners, the defaults of every vhost, the shared certificate, the firewall, and imports |
+| `reach.nix`      | The `reach` argument that reads a port of another machine, and the check on those ports   |
+| `mulatta-io.nix` | Homepage, blog, CV, `www` redirect, `security.txt`, and the WKD stub                      |
+| `<service>.nix`  | The vhost of one service that runs on another machine                                     |
 
-Local services declare their routes in the sibling `../<service>.nix` module.
+## What every vhost gets
 
-## Shared HTTP map (`default.nix` `appendHttpConfig`)
+`default.nix` and `nixosModules/nginx.nix` set these. A vhost does not repeat
+them.
 
-Vhosts opt in explicitly:
+- nginx listens on ports 80 and 443 of every IPv4 address. `ca.x` and the status
+  page listen on loopback only. The `_` vhost answers a name that no vhost owns,
+  and closes the connection.
+- A name under `mulatta.io` redirects `/.well-known/security.txt` to the file on
+  the apex. Do not define that location in a service module.
+- A name under `mulatta.io` answers with `X-Robots-Tag: noindex` and a
+  `robots.txt` that disallows everything. `mulatta.indexed = true` turns both
+  off.
+- Every response carries `Strict-Transport-Security`. Do not use `add_header`
+  in a location of a vhost that sets security headers. The gixy check of the
+  build rejects it.
+- The access log records the path. It does not record the query string or the
+  referer.
 
-| Variable        | Truthy when…                                | How to opt in                        |
-| --------------- | ------------------------------------------- | ------------------------------------ |
-| `$block_dotted` | URI starts with `/.` except `/.well-known/` | `if ($block_dotted) { return 404; }` |
+## Vhost of a service on cask
 
-## Adding a new vhost
-
-### A. Simple localhost proxy
-
-For services that bind to `127.0.0.1`, put the vhost in the sibling service
-module beside its lifecycle configuration. Examples: `../atuin.nix`,
-`../ntfy.nix`, `../vaultwarden.nix`.
+Put the vhost in the service module, and write the address once. `../ntfy.nix`
+and `../atuin.nix` are examples.
 
 ```nix
+let
+  addr = "127.0.0.1:1234";
+in
 {
+  services.foo.listen = addr;
+
   services.nginx.virtualHosts."foo.mulatta.io" = {
     useACMEHost = "mulatta.io";
     forceSSL = true;
-
-    locations."/" = {
-      proxyPass = "http://127.0.0.1:1234";
-      proxyWebsockets = true;   # only if needed
-    };
+    locations."/".proxyPass = "http://${addr}";
   };
 }
 ```
 
-### B. Naru-proxied app (on another machine)
+## Vhost of a service on another machine
 
-For services that run on `malt` (or any non-gateway peer) and cask
-fronts them over Naru. Example: `nextcloud.nix`.
-
-The backend's service module declares the port once with `mulatta.reach`
-(`nixosModules/firewall.nix`). `from = [ "cask" ]` generates the input rules
-for cask's Naru IPv4 and IPv6 addresses:
+The service module declares the port with `mulatta.reach`
+(`nixosModules/firewall.nix`). The declaration generates the firewall rules that
+admit the Naru addresses of cask and no other source.
 
 ```nix
 # machines/malt/modules/foo.nix
-{
-  mulatta.reach.foo = {
-    port = 1234;
-    from = [ "cask" ];
-  };
-}
+mulatta.reach.foo = {
+  inherit port;
+  from = [ "cask" ];
+};
 ```
 
-The vhost reads the port through the `reach` module argument that
-`reach.nix` defines, so cask fails to evaluate when the declaration is
-missing:
+Put the vhost in this directory as `<service>.nix`, and add the file to the
+imports of `default.nix`. Read the port with `reach`. `trek.nix` is an example.
 
 ```nix
 { reach, ... }:
@@ -75,85 +75,71 @@ missing:
   services.nginx.virtualHosts."foo.mulatta.io" = {
     useACMEHost = "mulatta.io";
     forceSSL = true;
-
     locations."/".proxyPass = reach "malt" "foo";
   };
 }
 ```
 
-Where a vhost needs another URL shape, read
-`self.nixosConfigurations.<host>.config.mulatta.reach.<name>.port` directly, as
-`rustfs.nix` does. Evaluation fails when a `proxyPass` names a port on another
-machine that the machine does not open to cask. Do not open backend ports with
-interface-wide `allowedTCPPorts` or hand-written `extraInputRules`. An evaluation assertion
-rejects a port opened on the whole mesh interface without a declaration; a
-hand-written rule is not checked yet. Direct-client services keep
-their separate policies with `from = "mesh"`; in particular, nixbot HTTP
-ingress is distinct from the Tribuchet worker port.
+`reach` returns `http://<machine>.n:<port>`. For another URL shape, read
+`self.nixosConfigurations.<machine>.config.mulatta.reach.<name>.port`, as
+`rustfs.nix` does.
 
-### C. SPA / proxied app with default-deny `.well-known`
+A port that clients reach without cask takes `from = "mesh"`, which admits every
+peer of the interface. On Naru that includes machines of other owners.
 
-Keep service-specific routes in the owner module, the well-known fallback of a
-single-page app among them. `default.nix` adds the `security.txt` redirect.
-Security headers stay explicit because applications such as Jellyfin require
-different frame policies.
+## Opt-in settings
 
-```nix
-{ reach, ... }:
-{
-  services.nginx.virtualHosts."foo.mulatta.io" = {
-    useACMEHost = "mulatta.io";
-    forceSSL = true;
+| Setting                                               | Effect                                                              | Use it for                                    |
+| ----------------------------------------------------- | ------------------------------------------------------------------- | --------------------------------------------- |
+| `mulatta.securityHeaders = "deny"` or `"sameorigin"`  | Adds `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy` | `"sameorigin"` for an app that frames itself  |
+| `mulatta.indexed = true`                              | Turns off `noindex` and the default `robots.txt`                    | A site that search engines list               |
+| `if ($block_dotted) { return 404; }` in `extraConfig` | Rejects a path that starts with `/.`, except `/.well-known/`        | A static site or a single-page app            |
+| A `"~ ^/\\.well-known/"` location that returns 404    | Stops the app from answering an unknown well-known path with HTML   | A single-page app, as in `home-assistant.nix` |
 
-    extraConfig = ''
-      add_header X-Frame-Options "DENY" always;
-      if ($block_dotted) { return 404; }
-    '';
-    locations."/" = {
-      proxyPass = reach "malt" "foo";
-      proxyWebsockets = true;
-    };
-  };
-}
-```
+nginx matches an exact location (`=`) and a `^~` prefix before a regular
+expression. The 404 location in the table does not hide the ACME challenge or
+`security.txt`.
 
-Add nginx-owned route files to `default.nix`. Sibling service modules are
-already imported by `machines/cask/configuration.nix`; do not import them from
-nginx as well.
+## Certificate
 
-## Gotchas
+Every vhost name under `mulatta.io` is a subject alternative name of one
+certificate. `default.nix` builds the list from the vhost names, and Let's
+Encrypt validates each name over HTTP-01.
 
-1. **`locations` merge conflicts.** `default.nix` defines
-   `= /.well-known/security.txt` and `= /robots.txt` on public vhosts; do not
-   redefine the same location in a service module.
-2. **Location match precedence.** `= /path` (exact) > `^~ /prefix/`
-   (non-regex prefix) > `~ regex` / `~* regex` > `/prefix` (prefix
-   fallback). Use `^~` when a prefix block must shadow a later regex
-   (e.g. WKD dir vs. `.well-known` default-deny).
-3. **Ingress policy.** `default.nix` gives every vhost the IPv4 wildcard
-   listener. `ca.x` and the status vhost listen on loopback only, and `_` is
-   the default server that closes a request for a name no vhost owns. Each
-   public owner must explicitly set `useACMEHost = "mulatta.io"` and
-   `forceSSL = true`. Generic `.n` vhosts allow only Naru source ranges
-   through `nixosModules/nginx.nix`.
-4. **Crawlers and reports.** A public vhost redirects
-   `/.well-known/security.txt` to the apex. It also answers with `noindex` and
-   a deny-all `robots.txt` unless it sets `mulatta.indexed = true`.
-5. **QUIC firewall parity.** HTTP/3 needs UDP 443 in both the NixOS firewall and
-   the Vultr firewall. Keep those rules with the shared nginx policy.
-6. **Shared certificate.** Every public vhost name becomes an HTTP-01 SAN on
-   `mulatta.io`. After Knot becomes public authority, replace this with its
-   RFC2136 wildcard certificate.
-7. **`$block_dotted` already allow-lists `/.well-known/`.** A single-page app
-   needs its own well-known fallback, as `home-assistant.nix` has.
-8. **Nix-store secret leaks.** Never inline a secret into
-   `services.nginx.virtualHosts.<h>.extraConfig` — it lands in the
-   world-readable store. Use `alias` to a path produced by a
-   secret-aware derivation, or fetch at runtime via `LoadCredential`.
+Issuance fails for every name when one name does not resolve in public DNS.
+Publish the DNS record of a new name before you deploy its vhost. To remove a
+name, deploy without the vhost before you delete the record.
 
-## Renewal points
+When Knot replaces Cloudflare as the public authority, a wildcard certificate
+issued over RFC 2136 replaces this one, and the order no longer matters.
 
-| What                   | When                  | Where                                                                                                                |
-| ---------------------- | --------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `security.txt` Expires | Before `2027-04-22`   | `mulatta-io.nix` (`expires` binding). Bump and redeploy.                                                             |
-| WKD key publication    | When a PGP key exists | Drop the binary into `openpgpkeyDir`'s `hu/<z-base32-sha1(localpart)>`, then bump `Encryption:` in `mulatta-io.nix`. |
+## What evaluation rejects
+
+These mistakes fail `nix eval`, before any build. Each failure names the vhost
+or the port.
+
+- A vhost under `mulatta.io` without `forceSSL` or `useACMEHost`.
+- `reach` names a declaration that does not exist.
+- A `proxyPass` to another machine names a port that the machine does not open
+  to cask.
+- A port open to a whole mesh interface without a declaration.
+- A port open on every interface of a machine other than cask.
+- A second `= /robots.txt` location on a vhost that is not indexed.
+
+## What evaluation does not check
+
+The build passes, and the fault appears later.
+
+- A vhost that deploys before its DNS record. See [Certificate](#certificate).
+- A vhost file that `default.nix` does not import creates no vhost.
+- A hand-written `extraInputRules` line opens a port that no declaration names.
+- A secret in `extraConfig` lands in the Nix store, which every user can read.
+  Point `alias` at a file that holds the secret, or read the secret at run time
+  with `LoadCredential`.
+
+## Dated maintenance
+
+| What                  | When                  | Where                                                                                |
+| --------------------- | --------------------- | ------------------------------------------------------------------------------------ |
+| `security.txt` expiry | Before 2027-04-22     | `expires` in `mulatta-io.nix`. Raise the date and deploy.                            |
+| WKD key               | When a PGP key exists | Put the key under `hu/` in `openpgpkeyDir`, and add `Encryption:` to `security.txt`. |
