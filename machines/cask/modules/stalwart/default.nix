@@ -181,7 +181,7 @@ in
 
       directory.kanidm = {
         type = "ldap";
-        url = "ldaps://127.0.0.1:3636";
+        url = "ldaps://${config.services.kanidm.server.settings.ldapbindaddress}";
         timeout = "15s";
         tls = {
           enable = true;
