@@ -21,6 +21,24 @@ let
     Disallow: /
   '';
 
+  identityHeaders = [
+    "Remote-Email"
+    "Remote-User"
+    "X-Access-Token"
+    "X-Auth-Request-Access-Token"
+    "X-Auth-Request-Email"
+    "X-Auth-Request-Groups"
+    "X-Auth-Request-Preferred-Username"
+    "X-Auth-Request-User"
+    "X-Email"
+    "X-Forwarded-Access-Token"
+    "X-Forwarded-Email"
+    "X-Forwarded-Groups"
+    "X-Forwarded-Preferred-Username"
+    "X-Forwarded-User"
+  ];
+  clearIdentity = lib.concatMapStrings (header: "proxy_set_header ${header} \"\";\n") identityHeaders;
+
   loopback = [
     "127.0.0.1"
     "[::1]"
@@ -67,6 +85,17 @@ in
             type = lib.types.bool;
             default = false;
             description = "Whether search engines may list this vhost.";
+          };
+
+          options.locations = lib.mkOption {
+            type = lib.types.attrsOf (
+              lib.types.submodule (
+                { config, ... }:
+                {
+                  config.extraConfig = lib.mkIf (config.proxyPass != null) (lib.mkBefore clearIdentity);
+                }
+              )
+            );
           };
 
           config = {

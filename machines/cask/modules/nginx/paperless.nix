@@ -44,14 +44,6 @@ in
       proxyPass = reach "malt" "paperless";
       proxyWebsockets = true;
       extraConfig = ''
-        # SECURITY: prevent auth header injection from sibling SSO setups.
-        proxy_set_header X-Email "";
-        proxy_set_header X-Auth-Request-Email "";
-        proxy_set_header X-Auth-Request-User "";
-        proxy_set_header X-Access-Token "";
-        proxy_set_header Remote-User "";
-        proxy_set_header Remote-Email "";
-
         proxy_read_timeout 3600s;
         proxy_send_timeout 3600s;
       '';
