@@ -103,6 +103,7 @@ in
         }
       '';
       commonHttpConfig = ''
+        add_header_inherit merge;
         add_header Strict-Transport-Security 'max-age=31536000; includeSubDomains; preload' always;
       '';
     };

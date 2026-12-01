@@ -23,11 +23,7 @@
           alias = "/var/lib/gitea-publications/cv/current/cv.pdf";
           extraConfig = ''
             default_type application/pdf;
-            add_header Cache-Control "public, max-age=300" always;
-            add_header Referrer-Policy "strict-origin-when-cross-origin" always;
-            add_header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload" always;
-            add_header X-Content-Type-Options "nosniff" always;
-            add_header X-Frame-Options "DENY" always;
+            expires 300s;
           '';
         };
         "/".tryFiles = "$uri $uri/ =404";
