@@ -8,7 +8,7 @@ let
   baseDomain = "mulatta.io";
   domain = "mail.${baseDomain}";
   stalwartDomain = "stalwart.${baseDomain}";
-  stalwartProxyPass = "http://127.0.0.1:8080";
+  stalwartProxyPass = "http://${lib.head config.services.stalwart.settings.server.listener.http.bind}";
   stalwartProxyExtraConfig = ''
     proxy_set_header Host ${stalwartDomain};
     proxy_set_header X-Real-IP $remote_addr;

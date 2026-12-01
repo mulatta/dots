@@ -2,12 +2,9 @@
   config,
   lib,
   pkgs,
-  self,
   ...
 }:
 let
-  malt = self.nixosConfigurations.malt.config.networking.naru;
-  rhesus = self.darwinConfigurations.rhesus.config.networking.naru;
   ports = {
     ui = {
       host = 8082;
@@ -179,7 +176,7 @@ let
     environment = {
       RCLONE_CONFIG_STAGING_TYPE = "s3";
       RCLONE_CONFIG_STAGING_PROVIDER = "Other";
-      RCLONE_CONFIG_STAGING_ENDPOINT = "http://127.0.0.1:9000";
+      RCLONE_CONFIG_STAGING_ENDPOINT = "http://${config.services.rustfs.settings.RUSTFS_ADDRESS}";
       RCLONE_CONFIG_STAGING_FORCE_PATH_STYLE = "true";
     };
     serviceConfig = {
@@ -286,20 +283,31 @@ in
 
   environment.etc."containers/networks/${network.name}.json".source = podmanNetworkConfig;
 
-  networking.firewall.interfaces."tinc.naru" = {
-    allowedTCPPorts = [
-      ports.ui.host
-      ports.media
-    ];
-    allowedUDPPorts = [ ports.media ];
+  mulatta.reach = {
+    neko-ui = {
+      port = ports.ui.host;
+      from = "mesh";
+    };
+    neko-media = {
+      port = ports.media;
+      from = "mesh";
+    };
+    neko-media-udp = {
+      port = ports.media;
+      proto = "udp";
+      from = "mesh";
+    };
   };
 
   # CDP trusts the source host; malt additionally restricts access to job-01.
   # A host relay, unlike a published port, passes through the input firewall.
-  networking.firewall.extraInputRules = ''
-    iifname "tinc.naru" ip saddr ${malt.ipv4} tcp dport ${toString ports.cdp.host} accept
-    iifname "tinc.naru" ip saddr ${rhesus.ipv4} tcp dport ${toString ports.cdp.host} accept
-  '';
+  mulatta.reach.neko-cdp = {
+    port = ports.cdp.host;
+    from = [
+      "malt"
+      "rhesus"
+    ];
+  };
   systemd.sockets.neko-cdp-naru = {
     wantedBy = [ "sockets.target" ];
     listenStreams = [ "${config.networking.naru.ipv4}:${toString ports.cdp.host}" ];

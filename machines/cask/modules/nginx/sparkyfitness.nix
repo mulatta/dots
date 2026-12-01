@@ -1,4 +1,4 @@
-{ ... }:
+{ reach, ... }:
 let
   domain = "fitness.mulatta.io";
 in
@@ -9,7 +9,7 @@ in
     mulatta.securityHeaders = "deny";
 
     locations."/" = {
-      proxyPass = "http://malt.n";
+      proxyPass = reach "malt" "sparkyfitness";
       proxyWebsockets = true;
       extraConfig = ''
         client_max_body_size 10M;

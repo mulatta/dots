@@ -1,4 +1,4 @@
-{ ... }:
+{ reach, ... }:
 {
   services.nginx.virtualHosts."hermes.mulatta.io" = {
     useACMEHost = "mulatta.io";
@@ -6,7 +6,7 @@
     mulatta.securityHeaders = "deny";
 
     locations."/" = {
-      proxyPass = "http://citra.n:9120";
+      proxyPass = reach "citra" "hermes-dashboard";
       proxyWebsockets = true;
       extraConfig = ''
         proxy_buffering off;

@@ -114,5 +114,8 @@ in
     unitConfig.RequiresMountsFor = [ "/var/lib/hass" ];
   };
 
-  networking.firewall.interfaces."tinc.naru".allowedTCPPorts = [ port ];
+  mulatta.reach.home-assistant = {
+    inherit port;
+    from = [ "cask" ];
+  };
 }

@@ -4,6 +4,7 @@
   ...
 }:
 let
+  httpAddr = "127.0.0.1:8080";
   baseDomain = "mulatta.io";
   mailDomain = "mail.${baseDomain}";
   publicDomain = "stalwart.${baseDomain}";
@@ -126,7 +127,7 @@ in
           };
 
           http = {
-            bind = [ "127.0.0.1:8080" ];
+            bind = [ httpAddr ];
             protocol = "http";
             tls.implicit = false;
           };
@@ -180,7 +181,7 @@ in
 
       directory.kanidm = {
         type = "ldap";
-        url = "ldaps://127.0.0.1:3636";
+        url = "ldaps://${config.services.kanidm.server.settings.ldapbindaddress}";
         timeout = "15s";
         tls = {
           enable = true;
@@ -390,7 +391,7 @@ in
     forceSSL = true;
     mulatta.securityHeaders = "deny";
     locations."/" = {
-      proxyPass = "http://127.0.0.1:8080";
+      proxyPass = "http://${httpAddr}";
       proxyWebsockets = true;
       extraConfig = ''
         proxy_set_header Host $host;

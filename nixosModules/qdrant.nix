@@ -5,6 +5,8 @@
 }:
 let
   cfg = config.services.qdrant;
+  httpPort = 6333;
+  grpcPort = 6334;
 in
 {
   config = lib.mkIf cfg.enable {
@@ -34,8 +36,8 @@ in
         service = {
           # Reachability is restricted by the Naru interface firewall below.
           host = "::";
-          http_port = 6333;
-          grpc_port = 6334;
+          http_port = httpPort;
+          grpc_port = grpcPort;
           # Performance settings
           max_workers = 2; # Conservative for N100
           enable_cors = true;
@@ -71,9 +73,15 @@ in
       "Z /var/lib/qdrant 0750 qdrant qdrant -"
     ];
 
-    networking.firewall.interfaces."tinc.naru".allowedTCPPorts = [
-      6333 # HTTP API
-      6334 # gRPC API
-    ];
+    mulatta.reach = {
+      qdrant-http = {
+        port = httpPort;
+        from = "mesh";
+      };
+      qdrant-grpc = {
+        port = grpcPort;
+        from = "mesh";
+      };
+    };
   };
 }

@@ -1,7 +1,6 @@
-{ ... }:
+{ reach, ... }:
 let
   domain = "trek.mulatta.io";
-  port = 3010;
 in
 {
   # TREK speaks OIDC to Kanidm itself; nginx stays a plain reverse proxy.
@@ -17,7 +16,7 @@ in
     '';
 
     locations."/" = {
-      proxyPass = "http://malt.n:${toString port}";
+      proxyPass = reach "malt" "trek";
       proxyWebsockets = true;
       extraConfig = ''
         proxy_read_timeout 300s;
@@ -28,7 +27,7 @@ in
     # MCP streams tool results over SSE, and TREK sends no
     # X-Accel-Buffering header, so buffering would hold events back.
     locations."/mcp" = {
-      proxyPass = "http://malt.n:${toString port}";
+      proxyPass = reach "malt" "trek";
       extraConfig = ''
         proxy_buffering off;
         proxy_read_timeout 3600s;

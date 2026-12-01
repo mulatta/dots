@@ -7,6 +7,7 @@ let
   mediaDir = "/srv/media/job-01";
   vars = config.clan.core.vars.generators;
   citra = self.nixosConfigurations.citra.config.networking.naru;
+  cdpPort = self.nixosConfigurations.citra.config.mulatta.reach.neko-cdp.port;
   # Gitea is served by cask's sshd, so its host key is cask's.
   giteaKnownHosts = builtins.toFile "gitea-known-hosts" ''
     git.mulatta.io ${builtins.readFile ../../../vars/per-machine/cask/openssh/ssh.id_ed25519.pub/value}
@@ -59,11 +60,11 @@ in
     content = ''
       chain output {
         type filter hook output priority filter; policy accept;
-        ip daddr ${citra.ipv4} tcp dport 9222 meta skuid != ${toString config.users.users.job-01.uid} reject with tcp reset
+        ip daddr ${citra.ipv4} tcp dport ${toString cdpPort} meta skuid != ${toString config.users.users.job-01.uid} reject with tcp reset
       }
       chain forward {
         type filter hook forward priority filter; policy accept;
-        ip daddr ${citra.ipv4} tcp dport 9222 reject with tcp reset
+        ip daddr ${citra.ipv4} tcp dport ${toString cdpPort} reject with tcp reset
       }
     '';
   };
@@ -81,7 +82,7 @@ in
       settings = {
         inherit mediaDir;
         # Neko runs on citra; Chromium only answers DevTools requests addressed by IP.
-        cdpUrl = "http://${citra.ipv4}:9222";
+        cdpUrl = "http://${citra.ipv4}:${toString cdpPort}";
         triggerUrl = "https://ntfy.mulatta.io/job-01";
         reportUrl = "https://ntfy.mulatta.io/automation";
         ntfyCredentialFile = vars.ntfy-job-01.files.credential.path;

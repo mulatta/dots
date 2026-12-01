@@ -157,6 +157,7 @@ in
   services.nginx.virtualHosts.${domain} = {
     useACMEHost = "mulatta.io";
     forceSSL = true;
+    mulatta.indexed = true;
     mulatta.securityHeaders = "sameorigin";
     extraConfig = ''
       client_max_body_size 512M;

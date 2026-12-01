@@ -5,6 +5,8 @@
 }:
 let
   cfg = config.services.neo4j;
+  boltPort = 7687;
+  httpPort = 7474;
 in
 {
   config = lib.mkIf cfg.enable {
@@ -50,14 +52,14 @@ in
       # Bolt protocol (for drivers)
       bolt = {
         enable = true;
-        listenAddress = "[::]:7687";
+        listenAddress = "[::]:${toString boltPort}";
         tlsLevel = "DISABLED"; # Internal network, TLS not needed
       };
 
       # HTTP API
       http = {
         enable = true;
-        listenAddress = "[::]:7474";
+        listenAddress = "[::]:${toString httpPort}";
       };
 
       # Disable HTTPS (internal network)
@@ -69,9 +71,15 @@ in
       "Z /var/lib/neo4j 0750 neo4j neo4j -"
     ];
 
-    networking.firewall.interfaces."tinc.naru".allowedTCPPorts = [
-      7474 # HTTP
-      7687 # Bolt
-    ];
+    mulatta.reach = {
+      neo4j-http = {
+        port = httpPort;
+        from = "mesh";
+      };
+      neo4j-bolt = {
+        port = boltPort;
+        from = "mesh";
+      };
+    };
   };
 }

@@ -1,7 +1,6 @@
-{ ... }:
+{ reach, ... }:
 let
   domain = "video.mulatta.io";
-  port = 8096;
 
 in
 {
@@ -17,7 +16,7 @@ in
     '';
 
     locations."/" = {
-      proxyPass = "http://malt.n:${toString port}";
+      proxyPass = reach "malt" "jellyfin";
       proxyWebsockets = true;
       extraConfig = ''
         proxy_buffering off;

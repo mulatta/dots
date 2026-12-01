@@ -1,8 +1,7 @@
-{ ... }:
+{ reach, ... }:
 let
   uiDomain = "paperless.mulatta.io";
   apiDomain = "paperless-api.mulatta.io";
-  port = 28981;
 in
 {
   # Paperless uses native OIDC against Kanidm. Keep nginx as a plain reverse
@@ -19,7 +18,7 @@ in
     '';
 
     locations."/" = {
-      proxyPass = "http://malt.n:${toString port}";
+      proxyPass = reach "malt" "paperless";
       proxyWebsockets = true;
       extraConfig = ''
         proxy_read_timeout 3600s;
@@ -42,7 +41,7 @@ in
     '';
 
     locations."~ ^/api/" = {
-      proxyPass = "http://malt.n:${toString port}";
+      proxyPass = reach "malt" "paperless";
       proxyWebsockets = true;
       extraConfig = ''
         # SECURITY: prevent auth header injection from sibling SSO setups.

@@ -6,6 +6,7 @@
   ...
 }:
 let
+  addr = "127.0.0.1:8889";
   meiliUrl = "http://127.0.0.1:${toString config.services.meilisearch.listenPort}";
   mirrorStateDirectory = "/var/lib/radicle-mirror";
   sharedServiceConfig = {
@@ -67,7 +68,7 @@ in
     wantedBy = [ "multi-user.target" ];
     after = [ "radicle-mirror.service" ];
     serviceConfig = sharedServiceConfig // {
-      ExecStart = "${pkgs.radicle-httpd}/bin/radicle-httpd --listen 127.0.0.1:8889";
+      ExecStart = "${pkgs.radicle-httpd}/bin/radicle-httpd --listen ${addr}";
       Environment = [
         "RAD_HOME=${mirrorStateDirectory}/rad"
         "RADICLE_SEARCH_URL=${meiliUrl}"
@@ -96,7 +97,7 @@ in
     };
 
     locations."/api/" = {
-      proxyPass = "http://127.0.0.1:8889";
+      proxyPass = "http://${addr}";
       proxyWebsockets = true;
     };
   };

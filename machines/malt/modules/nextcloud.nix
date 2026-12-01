@@ -264,9 +264,8 @@ in
     timerConfig.OnCalendar = "hourly";
   };
 
-  # Allow access from WireGuard interface
-  networking.firewall.extraInputRules = ''
-    iifname "tinc.naru" ip saddr ${cask.ipv4} tcp dport 80 accept
-    iifname "tinc.naru" ip6 saddr ${cask.ipv6} tcp dport 80 accept
-  '';
+  mulatta.reach.nextcloud = {
+    port = 80;
+    from = [ "cask" ];
+  };
 }

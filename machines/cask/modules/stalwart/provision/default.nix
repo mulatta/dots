@@ -1,10 +1,11 @@
 {
   config,
+  lib,
   pkgs,
   ...
 }:
 let
-  baseUrl = "http://127.0.0.1:8080";
+  baseUrl = "http://${lib.head config.services.stalwart.settings.server.listener.http.bind}";
   adminPasswordFile = config.clan.core.vars.generators.stalwart-admin.files."password".path;
 
   scripts = pkgs.runCommand "stalwart-provision-scripts" { } ''

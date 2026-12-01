@@ -3,9 +3,10 @@
   imports = [ ./radicle-node.nix ];
 
   # Personal nodes accept peers over Naru, not the public or management networks.
-  networking.firewall.interfaces."tinc.naru".allowedTCPPorts =
-    lib.mkIf config.services.radicle.enable
-      [ config.services.radicle.node.listenPort ];
+  mulatta.reach.radicle = lib.mkIf config.services.radicle.enable {
+    port = config.services.radicle.node.listenPort;
+    from = "mesh";
+  };
 
   services.radicle = {
     node.openFirewall = false;

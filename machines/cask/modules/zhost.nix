@@ -9,7 +9,9 @@ let
   domain = "zotero.mulatta.io";
   kanidmDomain = "idm.mulatta.io";
   # zhost's internal listen address (kept off the public interface; nginx fronts it).
-  zhostUpstream = "http://127.0.0.1:8189";
+  addr = "127.0.0.1:8189";
+  oauth2Addr = "127.0.0.1:4182";
+  zhostUpstream = "http://${addr}";
 
   # A dedicated oauth2-proxy instance fronts ONLY zhost's /login path (see
   # nginx/zotero.nix). zhost is public for sync; enrollment is the one action
@@ -39,7 +41,7 @@ let
     "--cookie-refresh=1h"
     "--cookie-expire=72h"
     "--upstream=${zhostUpstream}"
-    "--http-address=127.0.0.1:4182"
+    "--http-address=${oauth2Addr}"
   ];
 in
 {
@@ -109,7 +111,7 @@ in
 
   services.zhost = {
     enable = true;
-    bind = "127.0.0.1:8189";
+    bind = addr;
     publicUrl = "https://${domain}";
     # Local PostgreSQL over the peer socket; createLocalDatabase (default true)
     # provisions the zhost database and role on cask's postgres.
@@ -163,10 +165,10 @@ in
     mulatta.securityHeaders = "deny";
     locations = {
       "/login" = {
-        proxyPass = "http://127.0.0.1:4182";
+        proxyPass = "http://${oauth2Addr}";
         proxyWebsockets = true;
       };
-      "/oauth2/".proxyPass = "http://127.0.0.1:4182";
+      "/oauth2/".proxyPass = "http://${oauth2Addr}";
       "/" = {
         proxyPass = zhostUpstream;
         proxyWebsockets = true;

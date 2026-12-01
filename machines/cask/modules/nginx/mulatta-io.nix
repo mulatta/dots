@@ -1,8 +1,26 @@
+{ pkgs, ... }:
+let
+  # RFC 9116 treats a security.txt past this date as stale.
+  expires = "2027-04-22T00:00:00Z";
+  securityTxt = pkgs.writeText "security.txt" ''
+    Contact: mailto:security@mulatta.io
+    Expires: ${expires}
+    Preferred-Languages: en, ko
+    Canonical: https://mulatta.io/.well-known/security.txt
+  '';
+
+  # An empty Web Key Directory, so gpg's WKD lookups get a 404 here.
+  openpgpkeyDir = pkgs.runCommand "openpgpkey" { } ''
+    mkdir -p $out/hu
+    touch $out/policy
+  '';
+in
 {
   services.nginx.virtualHosts = {
     "blog.mulatta.io" = {
       useACMEHost = "mulatta.io";
       forceSSL = true;
+      mulatta.indexed = true;
       root = "/var/lib/gitea-publications/blog/current";
       mulatta.securityHeaders = "deny";
       extraConfig = ''
@@ -13,6 +31,7 @@
     "mulatta.io" = {
       useACMEHost = "mulatta.io";
       forceSSL = true;
+      mulatta.indexed = true;
       root = "/var/lib/gitea-publications/homepage/current";
       mulatta.securityHeaders = "deny";
       extraConfig = ''
@@ -23,11 +42,19 @@
           alias = "/var/lib/gitea-publications/cv/current/cv.pdf";
           extraConfig = ''
             default_type application/pdf;
-            add_header Cache-Control "public, max-age=300" always;
-            add_header Referrer-Policy "strict-origin-when-cross-origin" always;
-            add_header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload" always;
-            add_header X-Content-Type-Options "nosniff" always;
-            add_header X-Frame-Options "DENY" always;
+            expires 300s;
+          '';
+        };
+        "= /.well-known/security.txt" = {
+          alias = securityTxt;
+          extraConfig = ''
+            default_type "text/plain; charset=utf-8";
+          '';
+        };
+        "^~ /.well-known/openpgpkey/" = {
+          alias = "${openpgpkeyDir}/";
+          extraConfig = ''
+            default_type "application/octet-stream";
           '';
         };
         "/".tryFiles = "$uri $uri/ =404";

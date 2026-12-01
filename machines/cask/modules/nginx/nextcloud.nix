@@ -1,4 +1,4 @@
-{ ... }:
+{ reach, ... }:
 {
   # Separates cask latency from malt upstream time.
   # Must precede the vhosts, which appendHttpConfig does not.
@@ -23,7 +23,7 @@
     '';
 
     locations."/" = {
-      proxyPass = "http://malt.n:80";
+      proxyPass = reach "malt" "nextcloud";
       proxyWebsockets = true;
       extraConfig = ''
         proxy_buffering off;
