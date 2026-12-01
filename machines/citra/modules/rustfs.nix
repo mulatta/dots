@@ -2,14 +2,12 @@
   config,
   lib,
   pkgs,
-  self,
   ...
 }:
 let
   consoleHost = "s3.mulatta.io";
   consoleUrl = "https://${consoleHost}";
   issuer = "https://idm.mulatta.io/oauth2/openid/rustfs";
-  cask = self.nixosConfigurations.cask.config.networking.naru;
   rootEnv = config.clan.core.vars.generators.rustfs.files.env.path;
   oidcEnv = config.clan.core.vars.generators.kanidm-rustfs-oidc.files.env.path;
 
@@ -70,7 +68,8 @@ in
   systemd.tmpfiles.settings."10-rustfs"."/var/lib/rustfs".d.mode = "0700";
 
   # Cask terminates public TLS; only its Naru address may reach the backend.
-  networking.firewall.extraInputRules = ''
-    iifname "tinc.naru" ip saddr ${cask.ipv4} tcp dport 9001 accept
-  '';
+  mulatta.reach.rustfs = {
+    port = 9001;
+    from = [ "cask" ];
+  };
 }

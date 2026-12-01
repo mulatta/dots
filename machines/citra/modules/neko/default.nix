@@ -2,12 +2,9 @@
   config,
   lib,
   pkgs,
-  self,
   ...
 }:
 let
-  malt = self.nixosConfigurations.malt.config.networking.naru;
-  rhesus = self.darwinConfigurations.rhesus.config.networking.naru;
   ports = {
     ui = {
       host = 8082;
@@ -296,10 +293,13 @@ in
 
   # CDP trusts the source host; malt additionally restricts access to job-01.
   # A host relay, unlike a published port, passes through the input firewall.
-  networking.firewall.extraInputRules = ''
-    iifname "tinc.naru" ip saddr ${malt.ipv4} tcp dport ${toString ports.cdp.host} accept
-    iifname "tinc.naru" ip saddr ${rhesus.ipv4} tcp dport ${toString ports.cdp.host} accept
-  '';
+  mulatta.reach.neko-cdp = {
+    port = ports.cdp.host;
+    from = [
+      "malt"
+      "rhesus"
+    ];
+  };
   systemd.sockets.neko-cdp-naru = {
     wantedBy = [ "sockets.target" ];
     listenStreams = [ "${config.networking.naru.ipv4}:${toString ports.cdp.host}" ];
