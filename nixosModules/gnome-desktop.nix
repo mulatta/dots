@@ -6,6 +6,7 @@
   ...
 }:
 let
+  port = 3389;
   rhesus = self.darwinConfigurations.rhesus.config;
   sources = {
     wireguard = map (address: lib.head (lib.splitString "/" address)) (
@@ -62,7 +63,7 @@ in
   environment.etc."gnome-remote-desktop/grd.conf".text = ''
     [RDP]
     enabled=true
-    port=3389
+    port=${toString port}
     tls-cert=${gen.files."tls.crt".path}
     tls-key=${gen.files."tls.key".path}
   '';
@@ -101,7 +102,7 @@ in
         in
         lib.concatMapStringsSep "\n"
           (protocol: ''
-            iifname "${interface}" ${family} saddr ${address} ${protocol} dport 3389 accept
+            iifname "${interface}" ${family} saddr ${address} ${protocol} dport ${toString port} accept
           '')
           [
             "tcp"
