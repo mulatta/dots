@@ -774,11 +774,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795124859,
-        "narHash": "sha256-/tcj72EuHMVCXR3qIP9okZn2WLYPR8AyTTEUSkld4JM=",
+        "lastModified": 1795729680,
+        "narHash": "sha256-nLwSlGIdN6hoSArWwWryuK7rjy9qZSv4+eacTGVFvjs=",
         "owner": "mulatta",
         "repo": "rhwp-nextcloud",
-        "rev": "cbdac980f8ba90a50d6d9bbb618eeef3be6314db",
+        "rev": "ce031307bc1b44dad8f3207966731a19c643afa8",
         "type": "github"
       },
       "original": {
