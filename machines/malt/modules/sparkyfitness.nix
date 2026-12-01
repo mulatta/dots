@@ -61,5 +61,9 @@ in
     environmentFile = config.clan.core.vars.generators.sparkyfitness.files.env.path;
     nginx.virtualHost = domain;
     port = 3011;
+    extraEnvironment = {
+      SPARKY_FITNESS_DISABLE_EMAIL_LOGIN = "true";
+      SPARKY_FITNESS_DISABLE_SIGNUP = "true";
+    };
   };
 }
