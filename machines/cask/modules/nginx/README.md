@@ -6,12 +6,13 @@ service that runs on cask keeps its vhost in its own module, `../<service>.nix`.
 
 ## Files
 
-| File             | Contents                                                                                  |
-| ---------------- | ----------------------------------------------------------------------------------------- |
-| `default.nix`    | Listeners, the defaults of every vhost, the shared certificate, the firewall, and imports |
-| `reach.nix`      | The `reach` argument that reads a port of another machine, and the check on those ports   |
-| `mulatta-io.nix` | Homepage, blog, CV, `www` redirect, `security.txt`, and the WKD stub                      |
-| `<service>.nix`  | The vhost of one service that runs on another machine                                     |
+| File                  | Contents                                                                                  |
+| --------------------- | ----------------------------------------------------------------------------------------- |
+| `default.nix`         | Listeners, the defaults of every vhost, the shared certificate, the firewall, and imports |
+| `reach.nix`           | The `reach` argument that reads a port of another machine, and the check on those ports   |
+| `mulatta-io.nix`      | Homepage, blog, CV, `www` redirect, `security.txt`, and the WKD stub                      |
+| `<service>.nix`       | The vhost of one service that runs on another machine                                     |
+| `../oauth2-proxy.nix` | The `mulatta.oauth2Proxy` option. Its Kanidm clients are in `../kanidm/oauth2.nix`        |
 
 ## What every vhost gets
 
@@ -29,6 +30,10 @@ them.
 - Every response carries `Strict-Transport-Security`. Do not use `add_header`
   in a location of a vhost that sets security headers. The gixy check of the
   build rejects it.
+- A location with a `proxyPass` sends `Remote-User`, `X-Auth-Request-*`, and
+  the other identity headers of `identityHeaders` empty. A backend never sees
+  one that a client wrote. A location that writes `proxy_pass` in
+  `extraConfig` does not get this.
 - The access log records the path. It does not record the query string or the
   referer.
 
@@ -92,6 +97,7 @@ peer of the interface. On Naru that includes machines of other owners.
 | Setting                                               | Effect                                                              | Use it for                                    |
 | ----------------------------------------------------- | ------------------------------------------------------------------- | --------------------------------------------- |
 | `mulatta.securityHeaders = "deny"` or `"sameorigin"`  | Adds `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy` | `"sameorigin"` for an app that frames itself  |
+| `mulatta.oauth2Proxy.<name>`                          | Puts the vhost, or its `paths`, behind a Kanidm login               | An app with no login, as in `hindsight.nix`   |
 | `mulatta.indexed = true`                              | Turns off `noindex` and the default `robots.txt`                    | A site that search engines list               |
 | `if ($block_dotted) { return 404; }` in `extraConfig` | Rejects a path that starts with `/.`, except `/.well-known/`        | A static site or a single-page app            |
 | A `"~ ^/\\.well-known/"` location that returns 404    | Stops the app from answering an unknown well-known path with HTML   | A single-page app, as in `home-assistant.nix` |
@@ -120,8 +126,10 @@ or the port.
 
 - A vhost under `mulatta.io` without `forceSSL` or `useACMEHost`.
 - `reach` names a declaration that does not exist.
-- A `proxyPass` to another machine names a port that the machine does not open
-  to cask.
+- A `proxyPass` or an oauth2-proxy `upstream` to another machine names a port
+  that the machine does not open to cask.
+- A `mulatta.oauth2Proxy.<name>` without a public Kanidm client of that name
+  whose `originUrl` lists the proxy's callback.
 - A port open to a whole mesh interface without a declaration.
 - A port open on every interface of a machine other than cask.
 - A second `= /robots.txt` location on a vhost that is not indexed.
