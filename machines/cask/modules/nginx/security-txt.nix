@@ -1,13 +1,9 @@
 { pkgs, ... }:
 let
-  # RFC 9116 security.txt. Must be refreshed before the Expires date —
-  # bump this string and redeploy before it expires.
+  # RFC 9116 treats a security.txt past this date as stale.
   expires = "2027-04-22T00:00:00Z";
 
-  # WKD (Web Key Directory, RFC 7929) stub directory. Serves a minimal
-  # policy file today so `gpg --auto-key-locate wkd` queries do not
-  # land on SPA fallbacks; when a real key is published, drop the
-  # armored binary at openpgpkey/hu/<z-base32-sha1-of-localpart>.
+  # An empty Web Key Directory, so gpg's WKD lookups get a 404 here.
   openpgpkeyDir = pkgs.runCommand "openpgpkey" { } ''
     mkdir -p $out/hu
     touch $out/policy
@@ -23,7 +19,7 @@ in
   services.nginx.virtualHosts = {
     "home.mulatta.io".locations = {
       "= /.well-known/security.txt".return = "308 https://mulatta.io/.well-known/security.txt";
-      "~ ^/\.well-known/".extraConfig = "return 404;";
+      "~ ^/\\.well-known/".extraConfig = "return 404;";
     };
     "mulatta.io".locations = {
       "= /.well-known/security.txt" = {
