@@ -1,9 +1,6 @@
-{
-  ...
-}:
+{ reach, ... }:
 let
   domain = "home.mulatta.io";
-  port = 8123;
 in
 {
   services.nginx.virtualHosts.${domain} = {
@@ -17,7 +14,7 @@ in
 
     locations = {
       "/" = {
-        proxyPass = "http://malt.n:${toString port}";
+        proxyPass = reach "malt" "home-assistant";
         proxyWebsockets = true;
         extraConfig = ''
           proxy_buffering off;

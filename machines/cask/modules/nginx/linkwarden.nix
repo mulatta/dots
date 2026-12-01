@@ -1,7 +1,6 @@
-{ ... }:
+{ reach, ... }:
 let
   domain = "links.mulatta.io";
-  port = 3000;
 in
 {
   services.nginx.virtualHosts.${domain} = {
@@ -15,7 +14,7 @@ in
     '';
 
     locations."/" = {
-      proxyPass = "http://malt.n:${toString port}";
+      proxyPass = reach "malt" "linkwarden";
       proxyWebsockets = true;
       extraConfig = ''
         proxy_read_timeout 300s;

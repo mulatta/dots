@@ -1,4 +1,4 @@
-{ ... }:
+{ reach, ... }:
 let
   domain = "nixbot.mulatta.io";
 in
@@ -8,7 +8,7 @@ in
     forceSSL = true;
 
     locations."/" = {
-      proxyPass = "http://citra.n";
+      proxyPass = reach "citra" "nixbot";
       extraConfig = ''
         # GitHub caps webhook payloads at 25 MB.
         client_max_body_size 25m;

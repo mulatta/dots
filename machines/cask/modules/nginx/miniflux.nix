@@ -1,7 +1,6 @@
-{ ... }:
+{ reach, ... }:
 let
   domain = "rss.mulatta.io";
-  port = 8080;
 in
 {
   services.nginx.virtualHosts.${domain} = {
@@ -15,7 +14,7 @@ in
     '';
 
     locations."/" = {
-      proxyPass = "http://malt.n:${toString port}";
+      proxyPass = reach "malt" "miniflux";
       proxyWebsockets = true;
       extraConfig = ''
         proxy_hide_header Strict-Transport-Security;

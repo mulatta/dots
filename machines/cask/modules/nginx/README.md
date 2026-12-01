@@ -52,22 +52,44 @@ module beside its lifecycle configuration. Examples: `../atuin.nix`,
 For services that run on `malt` (or any non-gateway peer) and cask
 fronts them over Naru. Example: `nextcloud.nix`.
 
+The backend's service module declares the port once with `mulatta.reach`
+(`nixosModules/firewall.nix`). `from = [ "cask" ]` generates the input rules
+for cask's Naru IPv4 and IPv6 addresses:
+
 ```nix
+# machines/malt/modules/foo.nix
+{
+  mulatta.reach.foo = {
+    port = 1234;
+    from = [ "cask" ];
+  };
+}
+```
+
+The vhost reads the port through the `reach` module argument that
+`reach.nix` defines, so cask fails to evaluate when the declaration is
+missing:
+
+```nix
+{ reach, ... }:
 {
   services.nginx.virtualHosts."foo.mulatta.io" = {
     useACMEHost = "mulatta.io";
     forceSSL = true;
 
-    locations."/".proxyPass = "http://malt.n:1234";
+    locations."/".proxyPass = reach "malt" "foo";
   };
 }
 ```
 
-Backend-only ports accept cask's Naru IPv4 and IPv6 addresses through
-`networking.firewall.extraInputRules` in the backend's service module. Do not
-also add those ports to interface-wide `allowedTCPPorts`: that would bypass
-the source restriction. Direct-client services keep their separate policies;
-in particular, nixbot HTTP ingress is distinct from the Tribuchet worker port.
+Where a vhost needs another URL shape, read
+`self.nixosConfigurations.<host>.config.mulatta.reach.<name>.port` directly, as
+`rustfs.nix` does. Do not open backend ports with interface-wide
+`allowedTCPPorts` or hand-written `extraInputRules`. An evaluation assertion
+rejects a port opened on the whole mesh interface without a declaration; a
+hand-written rule is not checked yet. Direct-client services keep
+their separate policies with `from = "mesh"`; in particular, nixbot HTTP
+ingress is distinct from the Tribuchet worker port.
 
 ### C. SPA / proxied app with default-deny `.well-known`
 
@@ -77,6 +99,7 @@ Security headers stay explicit because applications such as Jellyfin require
 different frame policies.
 
 ```nix
+{ reach, ... }:
 {
   services.nginx.virtualHosts."foo.mulatta.io" = {
     useACMEHost = "mulatta.io";
@@ -87,7 +110,7 @@ different frame policies.
       if ($block_dotted) { return 404; }
     '';
     locations."/" = {
-      proxyPass = "http://malt.n:1234";
+      proxyPass = reach "malt" "foo";
       proxyWebsockets = true;
     };
   };

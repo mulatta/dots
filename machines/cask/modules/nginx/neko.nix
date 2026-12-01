@@ -1,4 +1,4 @@
-{ ... }:
+{ reach, ... }:
 {
   # UI/signalling only. Media stays on Naru; Chromium CDP stays off the public proxy.
   services.nginx.virtualHosts."neko.mulatta.io" = {
@@ -9,7 +9,7 @@
       if ($block_dotted) { return 404; }
     '';
     locations."/" = {
-      proxyPass = "http://citra.n:8082";
+      proxyPass = reach "citra" "neko-ui";
       proxyWebsockets = true;
       extraConfig = ''
         proxy_buffering off;

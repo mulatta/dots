@@ -2,6 +2,7 @@
   config,
   lib,
   pkgs,
+  reach,
   ...
 }:
 let
@@ -29,7 +30,7 @@ let
     "--cookie-httponly=true"
     "--cookie-refresh=1h"
     "--cookie-expire=12h"
-    "--upstream=http://citra.n:9121"
+    "--upstream=${reach "citra" "hindsight"}"
     "--http-address=127.0.0.1:${toString oauth2Port}"
   ];
 in

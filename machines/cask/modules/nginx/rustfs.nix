@@ -21,7 +21,7 @@ in
     '';
     # A URI-less proxyPass preserves signed S3 paths, including repeated slashes.
     locations."/" = {
-      proxyPass = "http://${citra.ipv4}:9001";
+      proxyPass = "http://${citra.ipv4}:${toString self.nixosConfigurations.citra.config.mulatta.reach.rustfs.port}";
       proxyWebsockets = true;
       recommendedProxySettings = false;
       extraConfig = ''

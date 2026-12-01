@@ -1,4 +1,8 @@
-{ config, lib, ... }:
+{
+  config,
+  lib,
+  ...
+}:
 let
   publicDomain = "mulatta.io";
   publicVhostNames = lib.filter (
@@ -25,6 +29,7 @@ in
     ./nixbot.nix
     ./nextcloud.nix
     ./paperless.nix
+    ./reach.nix
     ./rustfs.nix
     ./security-txt.nix
     ./sparkyfitness.nix
