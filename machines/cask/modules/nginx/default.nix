@@ -5,9 +5,8 @@
 }:
 let
   publicDomain = "mulatta.io";
-  publicVhostNames = lib.filter (
-    name: name == publicDomain || lib.hasSuffix ".${publicDomain}" name
-  ) (builtins.attrNames config.services.nginx.virtualHosts);
+  isPublic = name: name == publicDomain || lib.hasSuffix ".${publicDomain}" name;
+  publicVhostNames = lib.filter isPublic (builtins.attrNames config.services.nginx.virtualHosts);
   usesSharedCert =
     name:
     let
@@ -52,12 +51,23 @@ in
 
   options.services.nginx.virtualHosts = lib.mkOption {
     type = lib.types.attrsOf (
-      lib.types.submodule {
-        config.listen = lib.mkDefault [
-          (plain "0.0.0.0")
-          (tls "0.0.0.0")
-        ];
-      }
+      lib.types.submodule (
+        { name, config, ... }:
+        let
+          served = isPublic name && config.globalRedirect == null;
+        in
+        {
+          config = {
+            listen = lib.mkDefault [
+              (plain "0.0.0.0")
+              (tls "0.0.0.0")
+            ];
+            locations = lib.mkIf (served && name != publicDomain) {
+              "= /.well-known/security.txt".return = "308 https://${publicDomain}/.well-known/security.txt";
+            };
+          };
+        }
+      )
     );
   };
 

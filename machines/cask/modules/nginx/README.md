@@ -136,14 +136,16 @@ nginx as well.
    public owner must explicitly set `useACMEHost = "mulatta.io"` and
    `forceSSL = true`. Generic `.n` vhosts allow only Naru source ranges
    through `nixosModules/nginx.nix`.
-4. **QUIC firewall parity.** HTTP/3 needs UDP 443 in both the NixOS firewall and
+4. **Crawlers and reports.** A public vhost redirects
+   `/.well-known/security.txt` to the apex.
+5. **QUIC firewall parity.** HTTP/3 needs UDP 443 in both the NixOS firewall and
    the Vultr firewall. Keep those rules with the shared nginx policy.
-5. **Shared certificate.** Every public vhost name becomes an HTTP-01 SAN on
+6. **Shared certificate.** Every public vhost name becomes an HTTP-01 SAN on
    `mulatta.io`. After Knot becomes public authority, replace this with its
    RFC2136 wildcard certificate.
-6. **`$block_dotted` already allow-lists `/.well-known/`.** Add shared
+7. **`$block_dotted` already allow-lists `/.well-known/`.** Add shared
    well-known fallbacks in `security-txt.nix` for SPA vhosts.
-7. **Nix-store secret leaks.** Never inline a secret into
+8. **Nix-store secret leaks.** Never inline a secret into
    `services.nginx.virtualHosts.<h>.extraConfig` — it lands in the
    world-readable store. Use `alias` to a path produced by a
    secret-aware derivation, or fetch at runtime via `LoadCredential`.
