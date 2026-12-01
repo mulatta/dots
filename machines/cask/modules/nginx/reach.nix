@@ -27,26 +27,43 @@ let
     }
   ) (removeAttrs self.nixosConfigurations [ hostName ]);
 
-  # Where each proxyPass points.
-  upstreams = lib.concatLists (
-    lib.mapAttrsToList (
-      vhost:
-      { locations, ... }:
-      lib.concatLists (
-        lib.mapAttrsToList (
-          location:
-          { proxyPass, ... }:
-          let
-            found = builtins.match "[a-z]+://([^/]+).*" (toString proxyPass);
-          in
-          lib.optional (found != null) {
-            inherit vhost location;
-            authority = lib.head found;
-          }
-        ) locations
-      )
-    ) config.services.nginx.virtualHosts
-  );
+  # Where each proxyPass and each oauth2-proxy upstream points.
+  targets =
+    lib.concatLists (
+      lib.mapAttrsToList (
+        vhost:
+        { locations, ... }:
+        lib.mapAttrsToList (location: { proxyPass, ... }: { inherit vhost location proxyPass; }) locations
+      ) config.services.nginx.virtualHosts
+    )
+    ++ lib.concatMap (
+      {
+        domain,
+        paths,
+        upstream,
+        ...
+      }:
+      map (location: {
+        vhost = domain;
+        inherit location;
+        proxyPass = upstream;
+      }) paths
+    ) (lib.attrValues config.mulatta.oauth2Proxy);
+
+  upstreams = lib.concatMap (
+    {
+      vhost,
+      location,
+      proxyPass,
+    }:
+    let
+      found = builtins.match "[a-z]+://([^/]+).*" (toString proxyPass);
+    in
+    lib.optional (found != null) {
+      inherit vhost location;
+      authority = lib.head found;
+    }
+  ) targets;
 
   # Upstreams aimed at a port the other machine keeps closed.
   closed = lib.filter (
