@@ -8,6 +8,7 @@ let
   cask = self.nixosConfigurations.cask.config.networking.naru;
   domain = "rss.mulatta.io";
   port = 8080;
+  rsshub = "http://127.0.0.1:${toString config.services.rsshub.settings.PORT}";
 in
 {
   clan.core.vars.generators.kanidm-miniflux-oidc = {
@@ -80,25 +81,25 @@ in
 
           githubTrendingRust = {
             title = "GitHub Trend - Rust";
-            url = "http://127.0.0.1:1200/github/trending-readme/daily/rust?limit=20";
+            url = "${rsshub}/github/trending-readme/daily/rust?limit=20";
             category = "GitHub Trending";
           };
 
           githubTrendingPython = {
             title = "GitHub Trend - Python";
-            url = "http://127.0.0.1:1200/github/trending-readme/daily/python?limit=20";
+            url = "${rsshub}/github/trending-readme/daily/python?limit=20";
             category = "GitHub Trending";
           };
 
           githubTrendingGo = {
             title = "GitHub Trend - Go";
-            url = "http://127.0.0.1:1200/github/trending-readme/daily/go?limit=20";
+            url = "${rsshub}/github/trending-readme/daily/go?limit=20";
             category = "GitHub Trending";
           };
 
           githubTrendingTypescript = {
             title = "GitHub Trend - Typescript";
-            url = "http://127.0.0.1:1200/github/trending-readme/daily/typescript?limit=20";
+            url = "${rsshub}/github/trending-readme/daily/typescript?limit=20";
             category = "GitHub Trending";
           };
         };
