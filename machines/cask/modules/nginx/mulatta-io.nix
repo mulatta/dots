@@ -3,6 +3,7 @@
     "blog.mulatta.io" = {
       useACMEHost = "mulatta.io";
       forceSSL = true;
+      mulatta.indexed = true;
       root = "/var/lib/gitea-publications/blog/current";
       mulatta.securityHeaders = "deny";
       extraConfig = ''
@@ -13,6 +14,7 @@
     "mulatta.io" = {
       useACMEHost = "mulatta.io";
       forceSSL = true;
+      mulatta.indexed = true;
       root = "/var/lib/gitea-publications/homepage/current";
       mulatta.securityHeaders = "deny";
       extraConfig = ''

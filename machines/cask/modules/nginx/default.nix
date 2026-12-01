@@ -1,6 +1,7 @@
 {
   config,
   lib,
+  pkgs,
   ...
 }:
 let
@@ -14,6 +15,11 @@ let
     in
     vhost.forceSSL && vhost.useACMEHost == publicDomain;
   withoutSharedCert = lib.filter (name: !usesSharedCert name) publicVhostNames;
+
+  noRobots = pkgs.writeText "robots.txt" ''
+    User-agent: *
+    Disallow: /
+  '';
 
   loopback = [
     "127.0.0.1"
@@ -55,16 +61,29 @@ in
         { name, config, ... }:
         let
           served = isPublic name && config.globalRedirect == null;
+          hidden = served && !config.mulatta.indexed;
         in
         {
+          options.mulatta.indexed = lib.mkOption {
+            type = lib.types.bool;
+            default = false;
+            description = "Whether search engines may list this vhost.";
+          };
+
           config = {
             listen = lib.mkDefault [
               (plain "0.0.0.0")
               (tls "0.0.0.0")
             ];
-            locations = lib.mkIf (served && name != publicDomain) {
-              "= /.well-known/security.txt".return = "308 https://${publicDomain}/.well-known/security.txt";
-            };
+            locations = lib.mkMerge [
+              (lib.mkIf (served && name != publicDomain) {
+                "= /.well-known/security.txt".return = "308 https://${publicDomain}/.well-known/security.txt";
+              })
+              (lib.mkIf hidden { "= /robots.txt".alias = noRobots; })
+            ];
+            extraConfig = lib.mkIf hidden ''
+              add_header X-Robots-Tag "noindex, nofollow" always;
+            '';
           };
         }
       )

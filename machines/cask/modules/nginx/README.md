@@ -137,7 +137,8 @@ nginx as well.
    `forceSSL = true`. Generic `.n` vhosts allow only Naru source ranges
    through `nixosModules/nginx.nix`.
 4. **Crawlers and reports.** A public vhost redirects
-   `/.well-known/security.txt` to the apex.
+   `/.well-known/security.txt` to the apex. It also answers with `noindex` and
+   a deny-all `robots.txt` unless it sets `mulatta.indexed = true`.
 5. **QUIC firewall parity.** HTTP/3 needs UDP 443 in both the NixOS firewall and
    the Vultr firewall. Keep those rules with the shared nginx policy.
 6. **Shared certificate.** Every public vhost name becomes an HTTP-01 SAN on
