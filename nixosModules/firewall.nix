@@ -23,6 +23,7 @@ let
     ++ map (range: "tcp ${toString range.from}-${toString range.to}") firewall.allowedTCPPortRanges
     ++ map (range: "udp ${toString range.from}-${toString range.to}") firewall.allowedUDPPortRanges;
 
+  meshInterfaces = [ "tinc.naru" ];
   machines = self.nixosConfigurations // self.darwinConfigurations;
   reaches = lib.attrValues config.mulatta.reach;
   rules =
@@ -38,6 +39,22 @@ let
       ]
     ) (lib.remove hostName reach.from);
   namedRules = lib.unique (lib.concatMap rules (lib.filter (reach: reach.from != "mesh") reaches));
+  undeclared =
+    via:
+    let
+      opened = firewall.interfaces.${via} or { };
+      declared =
+        proto:
+        map (reach: reach.port) (
+          lib.filter (reach: reach.via == via && reach.from == "mesh" && reach.proto == proto) reaches
+        );
+    in
+    map (port: "tcp ${toString port}") (
+      lib.subtractLists (declared "tcp") (lib.unique (opened.allowedTCPPorts or [ ]))
+    )
+    ++ map (port: "udp ${toString port}") (
+      lib.subtractLists (declared "udp") (lib.unique (opened.allowedUDPPorts or [ ]))
+    );
 in
 {
   options.mulatta.reach = lib.mkOption {
@@ -59,7 +76,7 @@ in
             description = "Transport protocol of the port.";
           };
           via = lib.mkOption {
-            type = lib.types.enum [ "tinc.naru" ];
+            type = lib.types.enum meshInterfaces;
             default = "tinc.naru";
             description = "Mesh interface the peers arrive on.";
           };
@@ -83,9 +100,13 @@ in
     assertions = [
       {
         assertion = hostName == "cask" || open == [ ];
-        message = "${hostName} opens ${lib.concatStringsSep ", " open} on every interface, and only cask is public. Open the port on the interface that carries it, with networking.firewall.interfaces or extraInputRules.";
+        message = "${hostName} opens ${lib.concatStringsSep ", " open} on every interface, and only cask is public. Declare a port other machines reach over the mesh with mulatta.reach, or open it on the interface that carries it.";
       }
-    ];
+    ]
+    ++ map (via: {
+      assertion = undeclared via == [ ];
+      message = "${hostName} opens ${lib.concatStringsSep ", " (undeclared via)} on ${via} without a declaration. Declare the port with mulatta.reach, from = \"mesh\" for every peer of ${via}.";
+    }) meshInterfaces;
 
     networking.firewall.extraInputRules = lib.mkIf (namedRules != [ ]) (lib.concatLines namedRules);
     networking.firewall.interfaces = lib.mkMerge (

@@ -69,9 +69,15 @@ in
       "Z /var/lib/neo4j 0750 neo4j neo4j -"
     ];
 
-    networking.firewall.interfaces."tinc.naru".allowedTCPPorts = [
-      7474 # HTTP
-      7687 # Bolt
-    ];
+    mulatta.reach = {
+      neo4j-http = {
+        port = 7474;
+        from = "mesh";
+      };
+      neo4j-bolt = {
+        port = 7687;
+        from = "mesh";
+      };
+    };
   };
 }

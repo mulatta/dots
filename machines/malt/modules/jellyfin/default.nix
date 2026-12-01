@@ -168,5 +168,8 @@ in
     ];
   };
 
-  networking.firewall.interfaces."tinc.naru".allowedTCPPorts = [ port ];
+  mulatta.reach.jellyfin = {
+    inherit port;
+    from = "mesh";
+  };
 }

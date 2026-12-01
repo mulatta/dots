@@ -62,7 +62,10 @@ in
     nixPackage = pkgs.nixVersions.nix_2_35;
   };
 
-  networking.firewall.interfaces."tinc.naru".allowedTCPPorts = [ hubPort ];
+  mulatta.reach.tribuchet-hub = {
+    port = hubPort;
+    from = "mesh";
+  };
 
   # Each external build holds a uid slot.
   nix.settings.id-count = config.services.tribuchet-hub.externalBuilders.maxJobsCap * 65536;

@@ -71,9 +71,15 @@ in
       "Z /var/lib/qdrant 0750 qdrant qdrant -"
     ];
 
-    networking.firewall.interfaces."tinc.naru".allowedTCPPorts = [
-      6333 # HTTP API
-      6334 # gRPC API
-    ];
+    mulatta.reach = {
+      qdrant-http = {
+        port = 6333;
+        from = "mesh";
+      };
+      qdrant-grpc = {
+        port = 6334;
+        from = "mesh";
+      };
+    };
   };
 }

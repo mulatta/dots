@@ -283,12 +283,20 @@ in
 
   environment.etc."containers/networks/${network.name}.json".source = podmanNetworkConfig;
 
-  networking.firewall.interfaces."tinc.naru" = {
-    allowedTCPPorts = [
-      ports.ui.host
-      ports.media
-    ];
-    allowedUDPPorts = [ ports.media ];
+  mulatta.reach = {
+    neko-ui = {
+      port = ports.ui.host;
+      from = "mesh";
+    };
+    neko-media = {
+      port = ports.media;
+      from = "mesh";
+    };
+    neko-media-udp = {
+      port = ports.media;
+      proto = "udp";
+      from = "mesh";
+    };
   };
 
   # CDP trusts the source host; malt additionally restricts access to job-01.
