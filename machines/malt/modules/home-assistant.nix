@@ -116,6 +116,6 @@ in
 
   mulatta.reach.home-assistant = {
     inherit port;
-    from = "mesh";
+    from = [ "cask" ];
   };
 }

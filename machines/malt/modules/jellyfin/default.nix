@@ -170,6 +170,6 @@ in
 
   mulatta.reach.jellyfin = {
     inherit port;
-    from = "mesh";
+    from = [ "cask" ];
   };
 }
