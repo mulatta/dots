@@ -130,10 +130,11 @@ nginx as well.
    (non-regex prefix) > `~ regex` / `~* regex` > `/prefix` (prefix
    fallback). Use `^~` when a prefix block must shadow a later regex
    (e.g. WKD dir vs. `.well-known` default-deny).
-3. **Ingress policy.** `default.nix` gives every vhost loopback, Naru, and
-   public listeners plus HTTP/3. Each public owner must explicitly set
-   `useACMEHost = "mulatta.io"` and `forceSSL = true`; `_` and `ca.x` keep
-   explicit TLS behavior. Generic `.n` vhosts allow only Naru source ranges
+3. **Ingress policy.** `default.nix` gives every vhost the IPv4 wildcard
+   listener. `ca.x` and the status vhost listen on loopback only, and `_` is
+   the default server that closes a request for a name no vhost owns. Each
+   public owner must explicitly set `useACMEHost = "mulatta.io"` and
+   `forceSSL = true`. Generic `.n` vhosts allow only Naru source ranges
    through `nixosModules/nginx.nix`.
 4. **QUIC firewall parity.** HTTP/3 needs UDP 443 in both the NixOS firewall and
    the Vultr firewall. Keep those rules with the shared nginx policy.

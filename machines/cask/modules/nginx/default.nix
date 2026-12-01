@@ -15,6 +15,20 @@ let
     in
     vhost.forceSSL && vhost.useACMEHost == publicDomain;
   withoutSharedCert = lib.filter (name: !usesSharedCert name) publicVhostNames;
+
+  loopback = [
+    "127.0.0.1"
+    "[::1]"
+  ];
+  plain = addr: {
+    inherit addr;
+    port = 80;
+  };
+  tls = addr: {
+    inherit addr;
+    port = 443;
+    ssl = true;
+  };
 in
 {
   imports = [
@@ -40,47 +54,8 @@ in
     type = lib.types.attrsOf (
       lib.types.submodule {
         config.listen = lib.mkDefault [
-          {
-            addr = "[::1]";
-            port = 443;
-            ssl = true;
-          }
-          {
-            addr = config.networking.naru.ipv4;
-            port = 80;
-          }
-          {
-            addr = config.networking.naru.ipv4;
-            port = 443;
-            ssl = true;
-          }
-          {
-            addr = "[${config.networking.naru.ipv6}]";
-            port = 80;
-          }
-          {
-            addr = "[${config.networking.naru.ipv6}]";
-            port = 443;
-            ssl = true;
-          }
-          {
-            addr = "[${config.networking.cask.ipv6.address}]";
-            port = 80;
-          }
-          {
-            addr = "[${config.networking.cask.ipv6.address}]";
-            port = 443;
-            ssl = true;
-          }
-          {
-            addr = "0.0.0.0";
-            port = 80;
-          }
-          {
-            addr = "0.0.0.0";
-            port = 443;
-            ssl = true;
-          }
+          (plain "0.0.0.0")
+          (tls "0.0.0.0")
         ];
       }
     );
@@ -93,6 +68,16 @@ in
         message = "nginx vhosts ${lib.concatStringsSep ", " withoutSharedCert} are under ${publicDomain} and need forceSSL = true and useACMEHost = \"${publicDomain}\"";
       }
     ];
+
+    services.nginx.virtualHosts = {
+      "_" = {
+        default = true;
+        rejectSSL = true;
+        locations."/".return = "444";
+      };
+      "ca.x".listen = map plain loopback ++ map tls loopback;
+      localhost.listen = map plain loopback;
+    };
 
     services.nginx = {
       # srvos's nginx mixin without its access_log line, which types.lines cannot drop.
