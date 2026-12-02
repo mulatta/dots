@@ -97,9 +97,9 @@ in
             }
             {
               alert = "LogIngestStalled";
-              expr = "_time:15m | stats by (host) count() as total, count() if (_time:5m) as recent | filter total:>0 recent:=0 | fields host, recent";
+              expr = ''_time:1d {unit="fluent-bit-heartbeat"} | stats by (host) count() as total, count() if (_time:5m) as recent | filter total:>0 recent:=0 | fields host, recent'';
               for = "5m";
-              annotations.description = "{{ $labels.host }} shipped logs in the last 15 minutes but none in the last 5.";
+              annotations.description = "{{ $labels.host }} has shipped no fluent-bit heartbeat for 5 minutes.";
             }
           ];
         }

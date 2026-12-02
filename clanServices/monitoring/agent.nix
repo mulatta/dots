@@ -1,5 +1,6 @@
 { servers }:
 {
+  config,
   lib,
   pkgs,
   self,
@@ -48,6 +49,16 @@ in
             strip_underscores = "off";
             "storage.type" = "filesystem";
           }
+          {
+            name = "dummy";
+            tag = "heartbeat";
+            dummy = builtins.toJSON {
+              MESSAGE = "heartbeat";
+              host = config.networking.hostName;
+              unit = "fluent-bit-heartbeat";
+            };
+            interval_sec = 60;
+          }
         ];
         filters = [
           {
@@ -60,7 +71,7 @@ in
         outputs = [
           {
             name = "http";
-            match = "journal";
+            match = "*";
             host = "${lib.head servers}.n";
             port = 443;
             tls = "on";
