@@ -3,6 +3,9 @@
   pkgs,
   ...
 }:
+let
+  domain = "ca.n";
+in
 {
   clan.core.vars.generators = {
     # Root CA generator
@@ -97,7 +100,7 @@
       root = config.clan.core.vars.generators.step-ca.files."ca.crt".path;
       crt = config.clan.core.vars.generators.step-intermediate-cert.files."intermediate.crt".path;
       key = config.clan.core.vars.generators.step-intermediate-key.files."intermediate.key".path;
-      dnsNames = [ "ca.x" ];
+      dnsNames = [ domain ];
       logger.format = "text";
       db = {
         type = "postgresql";
@@ -128,14 +131,19 @@
       };
     };
   };
-  security.acme.certs."ca.x".server =
-    "https://ca.x:${toString config.services.step-ca.port}/acme/acme/directory";
-  # Clan host entries cover machines only; cask is the sole client of ca.x.
-  networking.hosts."127.0.0.1" = [ "ca.x" ];
+  security.acme.certs.${domain}.server =
+    "https://${domain}:${toString config.services.step-ca.port}/acme/acme/directory";
+  # Until dure lists ca.n as an alias of cask, only this entry resolves it.
+  networking.hosts."127.0.0.1" = [ domain ];
 
-  services.nginx.virtualHosts."ca.x" = {
+  services.nginx.virtualHosts.${domain} = {
     addSSL = true;
     enableACME = true;
+    # nixosModules/nginx.nix admits only Naru sources to a .n vhost; step-ca validates over loopback.
+    extraConfig = ''
+      allow 127.0.0.1;
+      allow ::1;
+    '';
     locations."/".proxyPass = "https://localhost:${toString config.services.step-ca.port}";
     locations."= /ca.crt".alias =
       config.clan.core.vars.generators.step-intermediate-cert.files."intermediate.crt".path;

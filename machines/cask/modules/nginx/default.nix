@@ -43,6 +43,10 @@ let
     "127.0.0.1"
     "[::1]"
   ];
+  naru = [
+    config.networking.naru.ipv4
+    "[${config.networking.naru.ipv6}]"
+  ];
   plain = addr: {
     inherit addr;
     port = 80;
@@ -52,6 +56,7 @@ let
     port = 443;
     ssl = true;
   };
+  both = addrs: map plain addrs ++ map tls addrs;
 in
 {
   imports = [
@@ -99,10 +104,8 @@ in
           };
 
           config = {
-            listen = lib.mkDefault [
-              (plain "0.0.0.0")
-              (tls "0.0.0.0")
-            ];
+            # The wildcard covers the Naru IPv4 address, but a vhost that names it would hide every vhost that does not.
+            listen = lib.mkDefault (both ([ "0.0.0.0" ] ++ naru));
             locations = lib.mkMerge [
               (lib.mkIf (served && name != publicDomain) {
                 "= /.well-known/security.txt".return = "308 https://${publicDomain}/.well-known/security.txt";
@@ -138,7 +141,7 @@ in
         rejectSSL = true;
         locations."/".return = "444";
       };
-      "ca.x".listen = map plain loopback ++ map tls loopback;
+      "ca.n".listen = both (loopback ++ naru);
       localhost.listen = map plain loopback;
     };
 

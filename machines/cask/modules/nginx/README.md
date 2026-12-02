@@ -19,9 +19,15 @@ service that runs on cask keeps its vhost in its own module, `../<service>.nix`.
 `default.nix` and `nixosModules/nginx.nix` set these. A vhost does not repeat
 them.
 
-- nginx listens on ports 80 and 443 of every IPv4 address. `ca.x` and the status
-  page listen on loopback only. The `_` vhost answers a name that no vhost owns,
-  and closes the connection.
+- nginx listens on ports 80 and 443 of every IPv4 address and of both Naru
+  addresses. The status page listens on loopback only. The `_` vhost answers a
+  name that no vhost owns, and closes the connection.
+- The Naru CA, `ca.n`, listens on loopback and the Naru addresses only, and
+  admits loopback and Naru sources. Other Naru members request certificates
+  there.
+- A vhost that sets `listen` names the Naru IPv4 address too. Requests to an
+  address go only to the vhosts that name it, so a vhost that leaves it out
+  disappears there.
 - A name under `mulatta.io` redirects `/.well-known/security.txt` to the file on
   the apex. Do not define that location in a service module.
 - A name under `mulatta.io` answers with `X-Robots-Tag: noindex` and a
