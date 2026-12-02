@@ -71,7 +71,7 @@ in
       };
       DureIntermediateExpiring = {
         expr = ''x509_cert_expiry{common_name="dure intermediate ca"} < 90 * 86400'';
-        annotations.description = "The dure intermediate certificate expires in {{ $value | humanizeDuration }}. Re-sign it with `clan vars generate cask --generator step-intermediate-cert --regenerate` from a checkout that can decrypt the root key, publish it in dure, and update the dure input.";
+        annotations.description = "The dure intermediate certificate expires in {{ $value | humanizeDuration }}. Run `inv renew-intermediate` from a dots checkout that can decrypt the root key.";
       };
       RusticBackupNeverReported = {
         expr = ''count by (host) (up{job="telegraf"}) unless count by (host) (task_last_run{name="${backupJob}"})'';
