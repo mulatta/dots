@@ -21,9 +21,31 @@ let
     Disallow: /
   '';
 
+  identityHeaders = [
+    "Remote-Email"
+    "Remote-User"
+    "X-Access-Token"
+    "X-Auth-Request-Access-Token"
+    "X-Auth-Request-Email"
+    "X-Auth-Request-Groups"
+    "X-Auth-Request-Preferred-Username"
+    "X-Auth-Request-User"
+    "X-Email"
+    "X-Forwarded-Access-Token"
+    "X-Forwarded-Email"
+    "X-Forwarded-Groups"
+    "X-Forwarded-Preferred-Username"
+    "X-Forwarded-User"
+  ];
+  clearIdentity = lib.concatMapStrings (header: "proxy_set_header ${header} \"\";\n") identityHeaders;
+
   loopback = [
     "127.0.0.1"
     "[::1]"
+  ];
+  naru = [
+    config.networking.naru.ipv4
+    "[${config.networking.naru.ipv6}]"
   ];
   plain = addr: {
     inherit addr;
@@ -34,6 +56,7 @@ let
     port = 443;
     ssl = true;
   };
+  both = addrs: map plain addrs ++ map tls addrs;
 in
 {
   imports = [
@@ -69,11 +92,20 @@ in
             description = "Whether search engines may list this vhost.";
           };
 
+          options.locations = lib.mkOption {
+            type = lib.types.attrsOf (
+              lib.types.submodule (
+                { config, ... }:
+                {
+                  config.extraConfig = lib.mkIf (config.proxyPass != null) (lib.mkBefore clearIdentity);
+                }
+              )
+            );
+          };
+
           config = {
-            listen = lib.mkDefault [
-              (plain "0.0.0.0")
-              (tls "0.0.0.0")
-            ];
+            # The wildcard covers the Naru IPv4 address, but a vhost that names it would hide every vhost that does not.
+            listen = lib.mkDefault (both ([ "0.0.0.0" ] ++ naru));
             locations = lib.mkMerge [
               (lib.mkIf (served && name != publicDomain) {
                 "= /.well-known/security.txt".return = "308 https://${publicDomain}/.well-known/security.txt";
@@ -109,7 +141,7 @@ in
         rejectSSL = true;
         locations."/".return = "444";
       };
-      "ca.x".listen = map plain loopback ++ map tls loopback;
+      "ca.n".listen = both (loopback ++ naru);
       localhost.listen = map plain loopback;
     };
 

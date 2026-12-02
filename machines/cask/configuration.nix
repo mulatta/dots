@@ -31,6 +31,7 @@
     ./modules/nginx
     ./modules/niks3.nix
     ./modules/ntfy.nix
+    ./modules/oauth2-proxy.nix
     ./modules/postgresql.nix
     ./modules/radicle.nix
     # Radicle node transport leaks private repos until the next major release.
