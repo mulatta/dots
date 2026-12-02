@@ -106,7 +106,10 @@
           module.input = "self";
           roles.server.machines.taps = { };
           roles.agent.tags.monitored = { };
-          roles.viewer.machines.rhesus = { };
+          roles.viewer.machines = {
+            cask = { };
+            rhesus = { };
+          };
         };
 
         # SSH certificate-based authentication

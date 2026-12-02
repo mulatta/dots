@@ -194,6 +194,22 @@ in
       ];
     };
 
+    metrics = {
+      displayName = "Metrics";
+      originUrl = [
+        "https://metrics.${baseDomain}"
+        "https://metrics.${baseDomain}/oauth2/callback"
+      ];
+      originLanding = "https://metrics.${baseDomain}";
+      public = true;
+      enableLocalhostRedirects = false;
+      scopeMaps.monitoring_users = [
+        "openid"
+        "email"
+        "profile"
+      ];
+    };
+
     # Nextcloud - public client with PKCE
     nextcloud = {
       displayName = "Nextcloud";
