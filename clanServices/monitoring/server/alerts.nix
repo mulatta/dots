@@ -1,4 +1,3 @@
-{ viewers }:
 {
   config,
   self,
@@ -7,7 +6,7 @@
 let
   inherit (config.networking) hostName;
   alertmanagerPort = 9093;
-  alertmanager = "http://127.0.0.1:${toString alertmanagerPort}";
+  alertmanager = "http://127.0.0.1:${toString alertmanagerPort}/alertmanager";
   metrics = "http://127.0.0.1:8428";
   logs = "http://127.0.0.1:9428";
   backupJob = "rustic-backup-files-system";
@@ -66,7 +65,7 @@ in
         "remoteRead.url" = metrics;
         "notifier.url" = [ alertmanager ];
         httpListenAddr = "127.0.0.1:8880";
-        "external.url" = "http://${hostName}.n:8428/vmui";
+        "external.url" = "http://${hostName}.n/vmui";
         "external.alert.source" = "vmui/#/?g0.expr={{.Expr|queryEscape}}";
         rule = config.services.prometheus.ruleFiles;
       };
@@ -81,7 +80,7 @@ in
         "notifier.url" = [ alertmanager ];
         httpListenAddr = "127.0.0.1:8881";
         "rule.defaultRuleType" = "vlogs";
-        "external.url" = "http://${hostName}.n:9428/select/vmui";
+        "external.url" = "http://${hostName}.n/select/vmui";
       };
       rules.groups = [
         {
@@ -109,8 +108,9 @@ in
 
   services.prometheus.alertmanager = {
     enable = true;
+    listenAddress = "127.0.0.1";
     port = alertmanagerPort;
-    webExternalUrl = "http://${hostName}.n:${toString alertmanagerPort}";
+    webExternalUrl = "http://${hostName}.n/alertmanager/";
     # A single Alertmanager has no peers; the gossip port listens on every address by default.
     extraFlags = [ "--cluster.listen-address=" ];
     configuration = {
@@ -125,11 +125,6 @@ in
     };
   };
 
-  mulatta.reach.alertmanager = {
-    port = alertmanagerPort;
-    from = viewers;
-  };
-
   services.victoriametrics.prometheusConfig.scrape_configs = [
     {
       job_name = "monitoring";
@@ -139,8 +134,21 @@ in
           targets = [
             "127.0.0.1:8880"
             "127.0.0.1:8881"
-            "127.0.0.1:${toString alertmanagerPort}"
           ];
+          labels = {
+            host = hostName;
+            org = "dots";
+          };
+        }
+      ];
+    }
+    {
+      job_name = "alertmanager";
+      scrape_interval = "60s";
+      metrics_path = "/alertmanager/metrics";
+      static_configs = [
+        {
+          targets = [ "127.0.0.1:${toString alertmanagerPort}" ];
           labels = {
             host = hostName;
             org = "dots";

@@ -63,7 +63,7 @@ in
             name = "http";
             match = "journal";
             host = server.ipv4;
-            port = 9428;
+            port = 80;
             uri = "/insert/jsonline?_stream_fields=host,unit&_msg_field=MESSAGE&_time_field=date";
             format = "json_lines";
             json_date_key = "date";
