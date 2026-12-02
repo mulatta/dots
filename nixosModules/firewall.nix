@@ -1,6 +1,7 @@
 {
   config,
   lib,
+  options,
   self,
   ...
 }:
@@ -56,6 +57,9 @@ let
       ) (peerAddresses.${reach.via} machines.${peer}.config)
     ) (lib.remove hostName reach.from);
   namedRules = lib.unique (lib.concatMap rules (lib.filter (reach: reach.from != "mesh") reaches));
+  ruleWriters = lib.unique (
+    map (def: def.file) options.networking.firewall.extraInputRules.definitionsWithLocations
+  );
   undeclared =
     via:
     let
@@ -119,13 +123,17 @@ in
         assertion = hostName == "cask" || open == [ ];
         message = "${hostName} opens ${lib.concatStringsSep ", " open} on every interface, and only cask is public. Declare a port other machines reach over the mesh with mulatta.reach, or open it on the interface that carries it.";
       }
+      {
+        assertion = ruleWriters == [ (toString ./firewall.nix) ];
+        message = "${hostName} sets networking.firewall.extraInputRules in ${lib.concatStringsSep ", " (lib.remove (toString ./firewall.nix) ruleWriters)}. Declare the port with mulatta.reach, or open it with networking.firewall.interfaces.";
+      }
     ]
     ++ map (via: {
       assertion = undeclared via == [ ];
       message = "${hostName} opens ${lib.concatStringsSep ", " (undeclared via)} on ${via} without a declaration. Declare the port with mulatta.reach, from = \"mesh\" for every peer of ${via}.";
     }) meshInterfaces;
 
-    networking.firewall.extraInputRules = lib.mkIf (namedRules != [ ]) (lib.concatLines namedRules);
+    networking.firewall.extraInputRules = lib.concatLines namedRules;
     networking.firewall.interfaces = lib.mkMerge (
       map (reach: {
         ${reach.via}.${if reach.proto == "tcp" then "allowedTCPPorts" else "allowedUDPPorts"} = [
