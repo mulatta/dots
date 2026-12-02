@@ -9,8 +9,10 @@
       tags =
         { config, ... }:
         {
+          retired = [ "pint" ];
           backup = builtins.filter (name: name != "pint") config.nixos;
           wireguard-peers = builtins.filter (name: name != "cask") config.nixos;
+          monitored = builtins.filter (name: !builtins.elem name config.retired) config.nixos;
         };
 
       machines = {
@@ -28,7 +30,7 @@
         };
         taps = {
           machineClass = "nixos";
-          tags = [ "retired" ];
+          deploy.targetHost = "root@taps.x";
         };
         cask = {
           machineClass = "nixos";
@@ -37,7 +39,6 @@
         pint = {
           machineClass = "nixos";
           deploy.targetHost = "root@pint.x";
-          tags = [ "retired" ];
         };
       };
 
@@ -98,6 +99,14 @@
           roles.client.settings.bucket = "backup";
           roles.client.tags.backup = { };
           roles.client.extraModules = [ ../nixosModules/rustic ];
+        };
+
+        monitoring = {
+          module.name = "monitoring";
+          module.input = "self";
+          roles.server.machines.taps = { };
+          roles.agent.tags.monitored = { };
+          roles.viewer.machines.rhesus = { };
         };
 
         # SSH certificate-based authentication

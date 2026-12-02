@@ -208,6 +208,17 @@
               };
             };
 
+            # telegraf's file input turns this line into task_last_run and task_exit_status for the monitoring server.
+            systemd.services.${systemBackup.unitName}.serviceConfig.ExecStopPost = [
+              "+${pkgs.writeShellScript "rustic-report-${systemBackup.unitName}" ''
+                status=1
+                if [ "$SERVICE_RESULT" = success ]; then status=0; fi
+                mkdir -p /var/log/telegraf
+                printf 'task last_run=%si,exit_status=%si\n' "$(date +%s)" "$status" \
+                  > /var/log/telegraf/${systemBackup.unitName}
+              ''}"
+            ];
+
             services.rustic = {
               enable = true;
               environmentFile = backendEnvironmentFile;

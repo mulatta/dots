@@ -2,14 +2,12 @@ resource "vultr_firewall_group" "cask" {
   description = "Production firewall rules for cask"
 }
 
-# Re-enable with the taps instance after issue #424 gains srvos ZFS support.
-/*
-resource "vultr_firewall_group" "taps_standby" {
-  description = "Standby firewall rules for taps"
+resource "vultr_firewall_group" "taps" {
+  description = "Monitoring firewall rules for taps"
 }
 
 resource "vultr_firewall_rule" "taps_ssh" {
-  firewall_group_id = vultr_firewall_group.taps_standby.id
+  firewall_group_id = vultr_firewall_group.taps.id
   protocol          = "tcp"
   ip_type           = "v4"
   subnet            = "0.0.0.0"
@@ -21,7 +19,7 @@ resource "vultr_firewall_rule" "taps_ssh" {
 }
 
 resource "vultr_firewall_rule" "taps_naru_tcp" {
-  firewall_group_id = vultr_firewall_group.taps_standby.id
+  firewall_group_id = vultr_firewall_group.taps.id
   protocol          = "tcp"
   ip_type           = "v4"
   subnet            = "0.0.0.0"
@@ -33,7 +31,7 @@ resource "vultr_firewall_rule" "taps_naru_tcp" {
 }
 
 resource "vultr_firewall_rule" "taps_naru_udp" {
-  firewall_group_id = vultr_firewall_group.taps_standby.id
+  firewall_group_id = vultr_firewall_group.taps.id
   protocol          = "udp"
   ip_type           = "v4"
   subnet            = "0.0.0.0"
@@ -43,7 +41,6 @@ resource "vultr_firewall_rule" "taps_naru_udp" {
   notes = "Naru mesh"
   lifecycle { ignore_changes = [source] }
 }
-*/
 
 resource "vultr_firewall_rule" "ssh" {
   firewall_group_id = vultr_firewall_group.cask.id

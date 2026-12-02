@@ -1,0 +1,148 @@
+{ viewers }:
+{
+  config,
+  self,
+  ...
+}:
+let
+  inherit (config.networking) hostName;
+  alertmanagerPort = 9093;
+  alertmanager = "http://127.0.0.1:${toString alertmanagerPort}";
+  metrics = "http://127.0.0.1:8428";
+  logs = "http://127.0.0.1:9428";
+  backupJob = "rustic-backup-files-system";
+in
+{
+  imports = [ self.inputs.srvos.nixosModules.roles-prometheus ];
+
+  services.prometheus.enable = false;
+
+  srvos.prometheus.ruleGroups = {
+    srvosAlerts.alertRules = {
+      PrometheusNotConnectedToAlertmanager.enable = false;
+      PrometheusRuleEvaluationFailures.enable = false;
+      PrometheusTemplateExpansionFailures.enable = false;
+      # srvos derives the host from the instance address, which is a Naru IP here.
+      TelegrafDown.enable = false;
+    };
+
+    dots.alertRules = {
+      Watchdog = {
+        expr = "vector(1)";
+        for = "0m";
+        annotations.description = "Always firing; its absence means the alerting pipeline is broken.";
+      };
+      HostDown = {
+        expr = ''up{job="telegraf"} == 0'';
+        for = "5m";
+        annotations.description = "{{ $labels.host }} has not answered a scrape for 5 minutes.";
+      };
+      RusticBackupFailed = {
+        expr = ''task_exit_status{name="${backupJob}"} != 0'';
+        annotations.description = "The last Rustic backup on {{ $labels.host }} failed.";
+      };
+      RusticBackupStale = {
+        expr = ''time() - task_last_run{name="${backupJob}"} > 36 * 3600'';
+        annotations.description = "Rustic on {{ $labels.host }} has not finished a backup for 36 hours.";
+      };
+      RusticBackupNeverReported = {
+        expr = ''count by (host) (up{job="telegraf"}) unless count by (host) (task_last_run{name="${backupJob}"})'';
+        for = "36h";
+        annotations.description = "{{ $labels.host }} has reported no Rustic backup for 36 hours.";
+      };
+    };
+  };
+
+  services.vmalert.instances = {
+    metrics = {
+      enable = true;
+      settings = {
+        "datasource.url" = metrics;
+        "remoteWrite.url" = metrics;
+        "remoteRead.url" = metrics;
+        "notifier.url" = [ alertmanager ];
+        httpListenAddr = "127.0.0.1:8880";
+        "external.url" = "http://${hostName}.n:8428/vmui";
+        "external.alert.source" = "vmui/#/?g0.expr={{.Expr|queryEscape}}";
+        rule = config.services.prometheus.ruleFiles;
+      };
+    };
+
+    logs = {
+      enable = true;
+      settings = {
+        "datasource.url" = logs;
+        "remoteWrite.url" = metrics;
+        "remoteRead.url" = metrics;
+        "notifier.url" = [ alertmanager ];
+        httpListenAddr = "127.0.0.1:8881";
+        "rule.defaultRuleType" = "vlogs";
+        "external.url" = "http://${hostName}.n:9428/select/vmui";
+      };
+      rules.groups = [
+        {
+          name = "logs";
+          type = "vlogs";
+          interval = "1m";
+          rules = [
+            {
+              alert = "Coredumps";
+              # Nix build sandboxes crash on purpose in test suites.
+              expr = ''_time:10m unit:="systemd-coredump@.service" "core dumped" !"/build/" | stats by (host) count() as coredumps | filter coredumps:>0'';
+              annotations.description = "{{ $labels.host }} dumped core {{ $value }} times in 10 minutes.";
+            }
+            {
+              alert = "LogIngestStalled";
+              expr = "_time:15m | stats by (host) count() as total, count() if (_time:5m) as recent | filter total:>0 recent:=0 | fields host, recent";
+              for = "5m";
+              annotations.description = "{{ $labels.host }} shipped logs in the last 15 minutes but none in the last 5.";
+            }
+          ];
+        }
+      ];
+    };
+  };
+
+  services.prometheus.alertmanager = {
+    enable = true;
+    port = alertmanagerPort;
+    webExternalUrl = "http://${hostName}.n:${toString alertmanagerPort}";
+    # A single Alertmanager has no peers; the gossip port listens on every address by default.
+    extraFlags = [ "--cluster.listen-address=" ];
+    configuration = {
+      route = {
+        receiver = "none";
+        group_by = [
+          "alertname"
+          "host"
+        ];
+      };
+      receivers = [ { name = "none"; } ];
+    };
+  };
+
+  mulatta.reach.alertmanager = {
+    port = alertmanagerPort;
+    from = viewers;
+  };
+
+  services.victoriametrics.prometheusConfig.scrape_configs = [
+    {
+      job_name = "monitoring";
+      scrape_interval = "60s";
+      static_configs = [
+        {
+          targets = [
+            "127.0.0.1:8880"
+            "127.0.0.1:8881"
+            "127.0.0.1:${toString alertmanagerPort}"
+          ];
+          labels = {
+            host = hostName;
+            org = "dots";
+          };
+        }
+      ];
+    }
+  ];
+}

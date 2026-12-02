@@ -1,20 +1,10 @@
 { reach, ... }:
 {
-  # Separates cask latency from malt upstream time.
-  # Must precede the vhosts, which appendHttpConfig does not.
-  services.nginx.commonHttpConfig = ''
-    log_format cloud_timing '$remote_addr "$request_method $request_path $server_protocol" $status $body_bytes_sent '
-                            'req=$request_length "$http_user_agent" '
-                            'rt=$request_time uct=$upstream_connect_time '
-                            'uht=$upstream_header_time urt=$upstream_response_time';
-  '';
-
   services.nginx.virtualHosts."cloud.mulatta.io" = {
     useACMEHost = "mulatta.io";
     forceSSL = true;
 
     extraConfig = ''
-      access_log syslog:server=unix:/dev/log,tag=nginx_cloud cloud_timing;
       client_max_body_size 16G;
       client_body_timeout 3600s;
       proxy_connect_timeout 3600s;

@@ -80,9 +80,15 @@ in
               })
               (lib.mkIf hidden { "= /robots.txt".alias = noRobots; })
             ];
-            extraConfig = lib.mkIf hidden ''
-              add_header X-Robots-Tag "noindex, nofollow" always;
-            '';
+            extraConfig = lib.mkMerge [
+              # Overrides the shared http-level access_log; forceSSL redirect servers have no hook and keep it.
+              ''
+                access_log syslog:server=unix:/dev/log,nohostname json;
+              ''
+              (lib.mkIf hidden ''
+                add_header X-Robots-Tag "noindex, nofollow" always;
+              '')
+            ];
           };
         }
       )
@@ -133,6 +139,22 @@ in
       commonHttpConfig = ''
         add_header_inherit merge;
         add_header Strict-Transport-Security 'max-age=31536000; includeSubDomains; preload' always;
+
+        log_format json escape=json '{'
+          '"time":"$time_iso8601",'
+          '"vhost":"$host",'
+          '"remote_addr":"$remote_addr",'
+          '"method":"$request_method",'
+          '"uri":"$uri",'
+          '"status":"$status",'
+          '"body_bytes_sent":"$body_bytes_sent",'
+          '"request_length":"$request_length",'
+          '"request_time":"$request_time",'
+          '"upstream_connect_time":"$upstream_connect_time",'
+          '"upstream_header_time":"$upstream_header_time",'
+          '"upstream_response_time":"$upstream_response_time",'
+          '"http_user_agent":"$http_user_agent"'
+        '}';
       '';
     };
 
