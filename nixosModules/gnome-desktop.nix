@@ -1,22 +1,11 @@
 {
   config,
-  self,
   lib,
   pkgs,
   ...
 }:
 let
   port = 3389;
-  rhesus = self.darwinConfigurations.rhesus.config;
-  sources = {
-    wireguard = map (address: lib.head (lib.splitString "/" address)) (
-      lib.filter (lib.hasInfix ":") rhesus.networking.wg-quick.interfaces.wireguard.address
-    );
-    "tinc.naru" = [
-      rhesus.networking.naru.ipv4
-      rhesus.networking.naru.ipv6
-    ];
-  };
   grd = pkgs.gnome-remote-desktop;
   gen = config.clan.core.vars.generators.gnome-remote-desktop;
 in
@@ -92,23 +81,15 @@ in
   };
 
   # Naru is direct on the LAN; WireGuard is steadier from outside.
-  networking.firewall.extraInputRules = lib.concatStringsSep "\n" (
-    lib.mapAttrsToList (
-      interface: addresses:
-      lib.concatMapStringsSep "\n" (
-        address:
-        let
-          family = if lib.hasInfix ":" address then "ip6" else "ip";
-        in
-        lib.concatMapStringsSep "\n"
-          (protocol: ''
-            iifname "${interface}" ${family} saddr ${address} ${protocol} dport ${toString port} accept
-          '')
-          [
-            "tcp"
-            "udp"
-          ]
-      ) addresses
-    ) sources
+  mulatta.reach = lib.genAttrs' [ "tcp" "udp" ] (
+    proto:
+    lib.nameValuePair "rdp-${proto}" {
+      inherit port proto;
+      via = [
+        "tinc.naru"
+        "wireguard"
+      ];
+      from = [ "rhesus" ];
+    }
   );
 }
