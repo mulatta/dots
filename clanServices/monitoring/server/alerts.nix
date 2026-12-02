@@ -166,10 +166,26 @@ in
     alertmanager-healthchecks = prompted "healthchecks.io ping URL of taps-alertmanager-watchdog" "ping-url";
   };
 
-  systemd.services.alertmanager.serviceConfig.LoadCredential = [
-    "discord-webhook-url:${vars.alertmanager-discord.files.webhook-url.path}"
-    "healthchecks-ping-url:${vars.alertmanager-healthchecks.files.ping-url.path}"
-  ];
+  systemd.services = {
+    alertmanager.serviceConfig.LoadCredential = [
+      "discord-webhook-url:${vars.alertmanager-discord.files.webhook-url.path}"
+      "healthchecks-ping-url:${vars.alertmanager-healthchecks.files.ping-url.path}"
+    ];
+    vmalert-metrics = {
+      after = [ "victoriametrics.service" ];
+      wants = [ "victoriametrics.service" ];
+    };
+    vmalert-logs = {
+      after = [
+        "victorialogs.service"
+        "victoriametrics.service"
+      ];
+      wants = [
+        "victorialogs.service"
+        "victoriametrics.service"
+      ];
+    };
+  };
 
   services.victoriametrics.prometheusConfig.scrape_configs = [
     {
