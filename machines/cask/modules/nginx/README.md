@@ -22,9 +22,9 @@ them.
 - nginx listens on ports 80 and 443 of every IPv4 address and of both Naru
   addresses. The status page listens on loopback only. The `_` vhost answers a
   name that no vhost owns, and closes the connection.
-- The Naru CA, `ca.n`, listens on loopback and the Naru addresses only, and
-  admits loopback and Naru sources. Other Naru members request certificates
-  there.
+- The Naru CA, `ca.n`, listens on the Naru addresses only, and admits Naru
+  sources only. Other Naru members, and cask itself, reach it there through the
+  alias dure publishes.
 - A vhost that sets `listen` names the Naru IPv4 address too. Requests to an
   address go only to the vhosts that name it, so a vhost that leaves it out
   disappears there.

@@ -144,17 +144,10 @@ in
   };
   security.acme.certs.${domain}.server =
     "https://${domain}:${toString config.services.step-ca.port}/acme/acme/directory";
-  # Until dure lists ca.n as an alias of cask, only this entry resolves it.
-  networking.hosts."127.0.0.1" = [ domain ];
 
   services.nginx.virtualHosts.${domain} = {
     addSSL = true;
     enableACME = true;
-    # nixosModules/nginx.nix admits only Naru sources to a .n vhost; step-ca validates over loopback.
-    extraConfig = ''
-      allow 127.0.0.1;
-      allow ::1;
-    '';
     locations."/".proxyPass = "https://localhost:${toString config.services.step-ca.port}";
     locations."= /ca.crt".alias =
       config.clan.core.vars.generators.step-intermediate-cert.files."intermediate.crt".path;

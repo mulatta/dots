@@ -141,7 +141,7 @@ in
         rejectSSL = true;
         locations."/".return = "444";
       };
-      "ca.n".listen = both (loopback ++ naru);
+      "ca.n".listen = both naru;
       localhost.listen = map plain loopback;
     };
 
