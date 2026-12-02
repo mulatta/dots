@@ -35,6 +35,9 @@ in
       PrometheusTemplateExpansionFailures.enable = false;
       # srvos derives the host from the instance address, which is a Naru IP here.
       TelegrafDown.enable = false;
+      # Swap fills with pages pushed out long ago, and zram keeps them compressed
+      # in memory, so its share says nothing about pressure now.
+      SwapUsing30Percent.enable = false;
     };
 
     dots.alertRules = {
@@ -55,6 +58,16 @@ in
       RusticBackupStale = {
         expr = ''time() - task_last_run{name="${backupJob}"} > 36 * 3600'';
         annotations.description = "Rustic on {{ $labels.host }} has not finished a backup for 36 hours.";
+      };
+      MemoryPressure = {
+        expr = ''pressure_avg300{resource="memory", type="full"} > 10'';
+        for = "10m";
+        annotations.description = "Every task on {{ $labels.host }} waited for memory {{ $value | printf \"%.0f\" }}% of the last five minutes.";
+      };
+      SwapAlmostFull = {
+        expr = "mem_swap_total - (mem_swap_cached + mem_swap_free) > mem_swap_total * 0.9";
+        for = "15m";
+        annotations.description = "{{ $labels.host }} has used 90% of its swap for 15 minutes; the next allocation that does not fit ends in the OOM killer.";
       };
       DureIntermediateExpiring = {
         expr = ''x509_cert_expiry{common_name="dure intermediate ca"} < 90 * 86400'';

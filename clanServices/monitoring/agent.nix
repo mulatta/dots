@@ -21,6 +21,8 @@ in
     from = servers;
   };
 
+  services.telegraf.extraConfig.inputs.kernel.collect = [ "psi" ];
+
   services.telegraf.extraConfig.inputs.prometheus = [
     { urls = [ "http://127.0.0.1:${toString statusPort}/api/v2/metrics/prometheus" ]; }
   ];
