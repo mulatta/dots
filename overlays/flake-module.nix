@@ -4,6 +4,7 @@
 }:
 {
   flake.overlays.default = inputs.nixpkgs.lib.composeManyExtensions [
+    (import ./dbus-broker)
     (import ./miniflux)
     (import ./gitea)
     (import ./radicle-httpd)
