@@ -65,7 +65,7 @@ in
         "remoteRead.url" = metrics;
         "notifier.url" = [ alertmanager ];
         httpListenAddr = "127.0.0.1:8880";
-        "external.url" = "http://${hostName}.n/vmui";
+        "external.url" = "https://${hostName}.n";
         "external.alert.source" = "vmui/#/?g0.expr={{.Expr|queryEscape}}";
         rule = config.services.prometheus.ruleFiles;
       };
@@ -80,7 +80,8 @@ in
         "notifier.url" = [ alertmanager ];
         httpListenAddr = "127.0.0.1:8881";
         "rule.defaultRuleType" = "vlogs";
-        "external.url" = "http://${hostName}.n/select/vmui";
+        "external.url" = "https://${hostName}.n";
+        "external.alert.source" = "select/vmui/#/?query={{.Expr|queryEscape}}";
       };
       rules.groups = [
         {
@@ -110,7 +111,7 @@ in
     enable = true;
     listenAddress = "127.0.0.1";
     port = alertmanagerPort;
-    webExternalUrl = "http://${hostName}.n/alertmanager/";
+    webExternalUrl = "https://${hostName}.n/alertmanager/";
     # A single Alertmanager has no peers; the gossip port listens on every address by default.
     extraFlags = [ "--cluster.listen-address=" ];
     configuration = {

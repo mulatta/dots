@@ -22,12 +22,15 @@ let
     extraConfig = allow names + extra;
   };
   refuse.return = "403";
+  name = "${config.networking.hostName}.n";
 in
 {
   services.nginx = {
     enable = true;
-    virtualHosts."${config.networking.hostName}.n" = {
+    virtualHosts.${name} = {
       default = true;
+      forceSSL = true;
+      enableACME = true;
       locations = {
         "/".return = "404";
         # fluent-bit flushes every second from every agent; logging each push would ship the log back.
@@ -47,8 +50,17 @@ in
     };
   };
 
-  mulatta.reach.nginx = {
-    port = 80;
-    from = agents ++ viewers;
+  security.acme.certs.${name}.server = config.dure.ca.acmeURL;
+
+  mulatta.reach = {
+    nginx = {
+      port = 443;
+      from = agents ++ viewers;
+    };
+    # cask serves ca.n, whose ACME server fetches the HTTP-01 challenge.
+    acme-challenge = {
+      port = 80;
+      from = [ "cask" ];
+    };
   };
 }

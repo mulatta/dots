@@ -2,11 +2,11 @@
 
 Collects host metrics and journals over Naru. Each agent runs the srvos telegraf mixin and exposes Prometheus metrics on port 9273, accepted only from the server's Naru addresses. The server runs VictoriaMetrics, scrapes every agent once a minute, labels each target with `host` and `org = "dots"`, and keeps 30 days of samples.
 
-Each agent's fluent-bit reads the journal, collapses generated unit instances such as `session-42.scope` and `user@1000.service`, and posts JSON lines to VictoriaLogs on the server with `host` and `unit` as stream fields. A disk buffer of up to 256M holds logs while the server is unreachable. VictoriaLogs keeps 30 days within 15GiB.
+Each agent's fluent-bit reads the journal, collapses generated unit instances such as `session-42.scope` and `user@1000.service`, and posts JSON lines over HTTPS to VictoriaLogs on the server with `host` and `unit` as stream fields. A disk buffer of up to 256M holds logs while the server is unreachable. VictoriaLogs keeps 30 days within 15GiB.
 
 vmalert evaluates srvos's alert rules, the dots rules for unreachable hosts and Rustic backups, and log rules for coredumps and stalled log shipping, and sends alerts to a local Alertmanager. Alertmanager has no receiver yet, so alerts stay on the server; a `Watchdog` alert is always firing.
 
-VictoriaMetrics, VictoriaLogs, and Alertmanager listen on loopback. nginx on the server answers on port 80 over Naru and opens each path to one role: agents may only post to `/insert/`, and viewers read `/select/`, `/vmui/`, `/vmalert/`, `/api/v1/`, and `/alertmanager/`. `/api/v1/admin/`, `/api/v1/import`, and `/api/v1/write` are refused to everyone, and any other path returns 404. Viewers open `http://<server>.n/vmui/` for metrics, `http://<server>.n/select/vmui/` for logs, `http://<server>.n/vmalert/` for rule state, and `http://<server>.n/alertmanager/` for alerts.
+VictoriaMetrics, VictoriaLogs, and Alertmanager listen on loopback. nginx on the server answers HTTPS on port 443 over Naru, with a certificate for `<server>.n` from the Naru CA, and opens each path to one role: agents may only post to `/insert/`, and viewers read `/select/`, `/vmui/`, `/vmalert/`, `/api/v1/`, and `/alertmanager/`. `/api/v1/admin/`, `/api/v1/import`, and `/api/v1/write` are refused to everyone, and any other path returns 404. Port 80 is open only to cask, whose CA fetches the ACME challenge there. Viewers open `https://<server>.n/vmui/` for metrics, `https://<server>.n/select/vmui/` for logs, `https://<server>.n/vmalert/` for rule state, and `https://<server>.n/alertmanager/` for alerts.
 
 ```nix
 monitoring = {

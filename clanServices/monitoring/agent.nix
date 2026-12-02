@@ -6,7 +6,6 @@
   ...
 }:
 let
-  server = self.nixosConfigurations.${lib.head servers}.config.networking.naru;
   statusPort = 2020;
   journalFilter = pkgs.runCommand "journal.lua" { nativeBuildInputs = [ pkgs.luajit ]; } ''
     luajit ${./journal_test.lua} ${./journal.lua}
@@ -62,8 +61,11 @@ in
           {
             name = "http";
             match = "journal";
-            host = server.ipv4;
-            port = 80;
+            host = "${lib.head servers}.n";
+            port = 443;
+            tls = "on";
+            "tls.verify" = "on";
+            "tls.ca_file" = "/etc/ssl/certs/ca-certificates.crt";
             uri = "/insert/jsonline?_stream_fields=host,unit&_msg_field=MESSAGE&_time_field=date";
             format = "json_lines";
             json_date_key = "date";
