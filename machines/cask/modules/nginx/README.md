@@ -138,6 +138,7 @@ or the port.
   whose `originUrl` lists the proxy's callback.
 - A port open to a whole mesh interface without a declaration.
 - A port open on every interface of a machine other than cask.
+- An `extraInputRules` definition outside `nixosModules/firewall.nix`.
 - A second `= /robots.txt` location on a vhost that is not indexed.
 
 ## What evaluation does not check
@@ -146,7 +147,6 @@ The build passes, and the fault appears later.
 
 - A vhost that deploys before its DNS record. See [Certificate](#certificate).
 - A vhost file that `default.nix` does not import creates no vhost.
-- A hand-written `extraInputRules` line opens a port that no declaration names.
 - A secret in `extraConfig` lands in the Nix store, which every user can read.
   Point `alias` at a file that holds the secret, or read the secret at run time
   with `LoadCredential`.
