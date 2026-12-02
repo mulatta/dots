@@ -23,20 +23,37 @@ let
     ++ map (range: "tcp ${toString range.from}-${toString range.to}") firewall.allowedTCPPortRanges
     ++ map (range: "udp ${toString range.from}-${toString range.to}") firewall.allowedUDPPortRanges;
 
-  meshInterfaces = [ "tinc.naru" ];
+  peerAddresses = {
+    "tinc.naru" = peer: [
+      peer.networking.naru.ipv4
+      peer.networking.naru.ipv6
+    ];
+    # The SBEE admin network shares the interface, and its IPv4 addresses are not ours to trust.
+    wireguard =
+      peer:
+      map (address: lib.head (lib.splitString "/" address)) (
+        lib.filter (lib.hasInfix ":") (
+          peer.networking.wireguard.interfaces.wireguard.ips
+            or peer.networking.wg-quick.interfaces.wireguard.address
+        )
+      );
+  };
+  meshInterfaces = lib.attrNames peerAddresses;
   machines = self.nixosConfigurations // self.darwinConfigurations;
-  reaches = lib.attrValues config.mulatta.reach;
+  reaches = lib.concatMap (reach: map (via: reach // { inherit via; }) reach.via) (
+    lib.attrValues config.mulatta.reach
+  );
   rules =
     reach:
     lib.concatMap (
       peer:
-      let
-        naru = machines.${peer}.config.networking.naru;
-      in
-      [
-        ''iifname "${reach.via}" ip saddr ${naru.ipv4} ${reach.proto} dport ${toString reach.port} accept''
-        ''iifname "${reach.via}" ip6 saddr ${naru.ipv6} ${reach.proto} dport ${toString reach.port} accept''
-      ]
+      map (
+        address:
+        let
+          family = if lib.hasInfix ":" address then "ip6" else "ip";
+        in
+        ''iifname "${reach.via}" ${family} saddr ${address} ${reach.proto} dport ${toString reach.port} accept''
+      ) (peerAddresses.${reach.via} machines.${peer}.config)
     ) (lib.remove hostName reach.from);
   namedRules = lib.unique (lib.concatMap rules (lib.filter (reach: reach.from != "mesh") reaches));
   undeclared =
@@ -76,9 +93,9 @@ in
             description = "Transport protocol of the port.";
           };
           via = lib.mkOption {
-            type = lib.types.enum meshInterfaces;
-            default = "tinc.naru";
-            description = "Mesh interface the peers arrive on.";
+            type = lib.types.nonEmptyListOf (lib.types.enum meshInterfaces);
+            default = [ "tinc.naru" ];
+            description = "Mesh interfaces the peers arrive on.";
           };
           from = lib.mkOption {
             type = lib.types.either (lib.types.enum [ "mesh" ]) (
