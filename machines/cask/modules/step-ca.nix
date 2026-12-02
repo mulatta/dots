@@ -1,5 +1,6 @@
 {
   config,
+  lib,
   pkgs,
   ...
 }:
@@ -7,6 +8,16 @@ let
   domain = "ca.n";
 in
 {
+  # Naru members trust dure's copy of the intermediate, not the one cask signs with.
+  assertions = [
+    {
+      assertion =
+        lib.trim config.clan.core.vars.generators.step-intermediate-cert.files."intermediate.crt".value
+        == lib.trim config.dure.ca.intermediateCA;
+      message = "cask signs with an intermediate that differs from modules/ca/intermediate-ca.crt in dure. Publish cask's intermediate in dure, then update the dure input.";
+    }
+  ];
+
   clan.core.vars.generators = {
     # Root CA generator
     "step-ca" = {
