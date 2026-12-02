@@ -45,6 +45,10 @@ in
         expr = ''time() - task_last_run{name="${backupJob}"} > 36 * 3600'';
         annotations.description = "Rustic on {{ $labels.host }} has not finished a backup for 36 hours.";
       };
+      DureIntermediateExpiring = {
+        expr = ''x509_cert_expiry{common_name="dure intermediate ca"} < 90 * 86400'';
+        annotations.description = "The dure intermediate certificate expires in {{ $value | humanizeDuration }}. Re-sign it with `clan vars generate cask --generator step-intermediate-cert --regenerate` from a checkout that can decrypt the root key, publish it in dure, and update the dure input.";
+      };
       RusticBackupNeverReported = {
         expr = ''count by (host) (up{job="telegraf"}) unless count by (host) (task_last_run{name="${backupJob}"})'';
         for = "36h";

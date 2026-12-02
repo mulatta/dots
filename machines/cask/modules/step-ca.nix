@@ -102,6 +102,12 @@ in
 
   systemd.services.step-ca.after = [ "postgresql.service" ];
 
+  services.telegraf.extraConfig.inputs.x509_cert = [
+    {
+      sources = [ config.clan.core.vars.generators.step-intermediate-cert.files."intermediate.crt".path ];
+    }
+  ];
+
   services.step-ca = {
     enable = true;
     intermediatePasswordFile = "/dev/null";
