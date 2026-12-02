@@ -126,6 +126,9 @@ in
         hindsight_users = {
           members = [ "seungwon" ];
         };
+        monitoring_users = {
+          members = [ "seungwon" ];
+        };
         chat_users = {
           members = [ "seungwon" ];
         };

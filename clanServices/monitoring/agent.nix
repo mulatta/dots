@@ -1,12 +1,12 @@
 { servers }:
 {
+  config,
   lib,
   pkgs,
   self,
   ...
 }:
 let
-  server = self.nixosConfigurations.${lib.head servers}.config.networking.naru;
   statusPort = 2020;
   journalFilter = pkgs.runCommand "journal.lua" { nativeBuildInputs = [ pkgs.luajit ]; } ''
     luajit ${./journal_test.lua} ${./journal.lua}
@@ -20,6 +20,8 @@ in
     port = 9273;
     from = servers;
   };
+
+  services.telegraf.extraConfig.inputs.kernel.collect = [ "psi" ];
 
   services.telegraf.extraConfig.inputs.prometheus = [
     { urls = [ "http://127.0.0.1:${toString statusPort}/api/v2/metrics/prometheus" ]; }
@@ -49,6 +51,16 @@ in
             strip_underscores = "off";
             "storage.type" = "filesystem";
           }
+          {
+            name = "dummy";
+            tag = "heartbeat";
+            dummy = builtins.toJSON {
+              MESSAGE = "heartbeat";
+              host = config.networking.hostName;
+              unit = "fluent-bit-heartbeat";
+            };
+            interval_sec = 60;
+          }
         ];
         filters = [
           {
@@ -61,9 +73,12 @@ in
         outputs = [
           {
             name = "http";
-            match = "journal";
-            host = server.ipv4;
-            port = 9428;
+            match = "*";
+            host = "${lib.head servers}.n";
+            port = 443;
+            tls = "on";
+            "tls.verify" = "on";
+            "tls.ca_file" = "/etc/ssl/certs/ca-certificates.crt";
             uri = "/insert/jsonline?_stream_fields=host,unit&_msg_field=MESSAGE&_time_field=date";
             format = "json_lines";
             json_date_key = "date";

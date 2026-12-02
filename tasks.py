@@ -2,6 +2,7 @@ import base64
 import json
 import logging
 import re
+import shutil
 import subprocess
 import tempfile
 import time
@@ -1144,4 +1145,51 @@ def rollback(_: Context, machine: str, to: int = 0) -> None:
         target,
         system,
         f"`inv rollback {machine} --to {current.number}` returns",
+    )
+
+
+CA_VARS = ROOT / "vars/per-machine/cask"
+ROOT_CERT = CA_VARS / "step-ca/ca.crt/value"
+INTERMEDIATE_CERT = CA_VARS / "step-intermediate-cert/intermediate.crt/value"
+DURE_INTERMEDIATE = Path("modules/ca/intermediate-ca.crt")
+
+
+def _x509(path: Path, *fields: str) -> str:
+    return _output(["openssl", "x509", "-in", str(path), "-noout", *fields]).strip()
+
+
+@task
+def renew_intermediate(_: Context, dure: str = "~/git/dure") -> None:
+    """Re-sign the dure intermediate with the root key and copy it into a dure checkout."""
+    checkout = Path(dure).expanduser()
+    published = checkout / DURE_INTERMEDIATE
+    if not published.is_file():
+        _fail(f"{checkout} is not a dure checkout")
+    if _output(["git", "status", "--porcelain"], cwd=checkout).strip():
+        _fail(f"{checkout} has uncommitted changes")
+    if published.read_text().strip() != INTERMEDIATE_CERT.read_text().strip():
+        _fail(f"{published} differs from cask's intermediate; publish that one first")
+    key = _x509(INTERMEDIATE_CERT, "-pubkey")
+    expiry = _x509(INTERMEDIATE_CERT, "-enddate")
+    _local(
+        [
+            "clan",
+            "vars",
+            "generate",
+            "cask",
+            "--generator",
+            "step-intermediate-cert",
+            "--regenerate",
+        ]
+    )
+    if _x509(INTERMEDIATE_CERT, "-pubkey") != key:
+        _fail(
+            "the new intermediate has another key, so issued certificates would not chain"
+        )
+    _output(["openssl", "verify", "-CAfile", str(ROOT_CERT), str(INTERMEDIATE_CERT)])
+    shutil.copyfile(INTERMEDIATE_CERT, published)
+    print(f"intermediate {expiry} -> {_x509(INTERMEDIATE_CERT, '-enddate')}")
+    print(f"next: open a dure pull request with {published}, merge it,")
+    print(
+        "then `nix flake update dure` here, open a pull request, and deploy cask first"
     )

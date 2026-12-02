@@ -6,20 +6,22 @@
 }:
 let
   domain = "ca.n";
+  published = generator: file: copy: {
+    assertion =
+      lib.trim config.clan.core.vars.generators.${generator}.files.${file}.value == lib.trim copy;
+    message = "cask's ${file} differs from the one in dure. Publish it in dure, then update the dure input.";
+  };
 in
 {
-  # Naru members trust dure's copy of the intermediate, not the one cask signs with.
+  # Naru members trust dure's copies of the root and intermediate, not the ones cask holds.
   assertions = [
-    {
-      assertion =
-        lib.trim config.clan.core.vars.generators.step-intermediate-cert.files."intermediate.crt".value
-        == lib.trim config.dure.ca.intermediateCA;
-      message = "cask signs with an intermediate that differs from modules/ca/intermediate-ca.crt in dure. Publish cask's intermediate in dure, then update the dure input.";
-    }
+    (published "step-ca" "ca.crt" config.dure.ca.rootCA)
+    (published "step-intermediate-cert" "intermediate.crt" config.dure.ca.intermediateCA)
   ];
 
   clan.core.vars.generators = {
-    # Root CA generator
+    # Root CA generator. Its key stays off every machine; regenerate the
+    # intermediate from a checkout that can decrypt it.
     "step-ca" = {
       files."ca.key" = {
         secret = true;
@@ -36,9 +38,13 @@ in
             "basicConstraints": {
               "isCA": true,
               "maxPathLen": 1
+            },
+            "nameConstraints": {
+              "critical": true,
+              "permittedDNSDomains": ["n"]
             }
           }
-        ''} "dure root ca" $out/ca.crt $out/ca.key \
+        ''} "dure naru root ca" $out/ca.crt $out/ca.key \
           --kty EC --curve P-256 \
           --not-after 87600h \
           --no-password --insecure
@@ -80,27 +86,15 @@ in
           $out/intermediate.crt
       '';
     };
-
-    # Hercules-style effect secret for scheduled intermediate renewal.
-    "dure-ca-renew-effect-secrets" = {
-      files.secrets.secret = true;
-      dependencies = [
-        "step-ca"
-        "step-intermediate-key"
-      ];
-      runtimeInputs = [ pkgs.jq ];
-      script = ''
-        jq -n \
-          --rawfile ca_crt $in/step-ca/ca.crt \
-          --rawfile ca_key $in/step-ca/ca.key \
-          --rawfile intermediate_key $in/step-intermediate-key/intermediate.key \
-          '{ "dure-ca": { data: { "ca.crt": $ca_crt, "ca.key": $ca_key, "intermediate.key": $intermediate_key }, condition: "isDefaultBranch" } }' \
-          > $out/secrets
-      '';
-    };
   };
 
   systemd.services.step-ca.after = [ "postgresql.service" ];
+
+  services.telegraf.extraConfig.inputs.x509_cert = [
+    {
+      sources = [ config.clan.core.vars.generators.step-intermediate-cert.files."intermediate.crt".path ];
+    }
+  ];
 
   services.step-ca = {
     enable = true;

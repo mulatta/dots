@@ -65,6 +65,7 @@ in
     ./home-assistant.nix
     ./jellyfin.nix
     ./linkwarden.nix
+    ./metrics.nix
     ./miniflux.nix
     ./mulatta-io.nix
     ./neko.nix

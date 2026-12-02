@@ -17,6 +17,7 @@
             ps.pyyaml
             (ps.toPythonModule clan)
           ]))
+          pkgs.openssl
           pkgs.sops
           pkgs.ssh-to-age
           pkgs.age

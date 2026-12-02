@@ -1,25 +1,16 @@
-{ agents, viewers }:
-{
-  config,
-  ...
-}:
+{ config, ... }:
 let
   port = 9428;
 in
 {
   services.victorialogs = {
     enable = true;
-    listenAddress = ":${toString port}";
+    listenAddress = "127.0.0.1:${toString port}";
     extraOptions = [
       "-retentionPeriod=30d"
       "-retention.maxDiskSpaceUsageBytes=15GiB"
       "-loggerLevel=WARN"
     ];
-  };
-
-  mulatta.reach.victorialogs = {
-    inherit port;
-    from = agents ++ viewers;
   };
 
   services.victoriametrics.prometheusConfig.scrape_configs = [
