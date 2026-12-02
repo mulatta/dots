@@ -39,14 +39,24 @@ in
           client_max_body_size 32m;
         '';
         "/select/" = to 9428 viewers "";
-        "/vmui/" = to 8428 viewers "";
         "/vmalert/" = to 8428 viewers "";
-        "/api/v1/" = to 8428 viewers "";
-        "/api/v1/admin/" = refuse;
-        "/api/v1/import" = refuse;
-        "/api/v1/write" = refuse;
         "/alertmanager/" = to 9093 viewers "";
-      };
+      }
+      # vmui sends its queries under /prometheus/, which VictoriaMetrics serves like the bare paths.
+      // lib.mergeAttrsList (
+        map
+          (prefix: {
+            "${prefix}/vmui/" = to 8428 viewers "";
+            "${prefix}/api/v1/" = to 8428 viewers "";
+            "${prefix}/api/v1/admin/" = refuse;
+            "${prefix}/api/v1/import" = refuse;
+            "${prefix}/api/v1/write" = refuse;
+          })
+          [
+            ""
+            "/prometheus"
+          ]
+      );
     };
   };
 
