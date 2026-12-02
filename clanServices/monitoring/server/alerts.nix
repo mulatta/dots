@@ -10,6 +10,18 @@ let
   metrics = "http://127.0.0.1:8428";
   logs = "http://127.0.0.1:9428";
   backupJob = "rustic-backup-files-system";
+  credential = name: "/run/credentials/alertmanager.service/${name}";
+  prompted = description: file: {
+    prompts.${file} = {
+      inherit description;
+      type = "hidden";
+    };
+    files.${file}.secret = true;
+    script = ''
+      cp "$prompts/${file}" "$out/${file}"
+    '';
+  };
+  vars = config.clan.core.vars.generators;
 in
 {
   imports = [ self.inputs.srvos.nixosModules.roles-prometheus ];
@@ -116,15 +128,48 @@ in
     extraFlags = [ "--cluster.listen-address=" ];
     configuration = {
       route = {
-        receiver = "none";
+        receiver = "discord";
         group_by = [
           "alertname"
           "host"
         ];
+        routes = [
+          {
+            matchers = [ ''alertname="Watchdog"'' ];
+            receiver = "healthchecks";
+            group_wait = "0s";
+            group_interval = "5m";
+            repeat_interval = "5m";
+          }
+        ];
       };
-      receivers = [ { name = "none"; } ];
+      receivers = [
+        {
+          name = "discord";
+          discord_configs = [ { webhook_url_file = credential "discord-webhook-url"; } ];
+        }
+        {
+          name = "healthchecks";
+          webhook_configs = [
+            {
+              url_file = credential "healthchecks-ping-url";
+              send_resolved = false;
+            }
+          ];
+        }
+      ];
     };
   };
+
+  clan.core.vars.generators = {
+    alertmanager-discord = prompted "Discord webhook URL of the alert channel" "webhook-url";
+    alertmanager-healthchecks = prompted "healthchecks.io ping URL of taps-alertmanager-watchdog" "ping-url";
+  };
+
+  systemd.services.alertmanager.serviceConfig.LoadCredential = [
+    "discord-webhook-url:${vars.alertmanager-discord.files.webhook-url.path}"
+    "healthchecks-ping-url:${vars.alertmanager-healthchecks.files.ping-url.path}"
+  ];
 
   services.victoriametrics.prometheusConfig.scrape_configs = [
     {
