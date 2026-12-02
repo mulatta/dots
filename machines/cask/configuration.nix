@@ -24,6 +24,7 @@
     ./modules/bulwark.nix
     ./modules/gitea
     ./modules/gitea-mq.nix
+    ./modules/grafana
     ./modules/headscale.nix
     ./modules/kanidm
     ./modules/knot

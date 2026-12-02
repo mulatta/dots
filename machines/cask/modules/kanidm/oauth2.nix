@@ -194,6 +194,26 @@ in
       ];
     };
 
+    # Grafana is a confidential client and sends S256 PKCE.
+    grafana = {
+      displayName = "Grafana";
+      originUrl = "https://grafana.${baseDomain}/login/generic_oauth";
+      originLanding = "https://grafana.${baseDomain}";
+      public = false;
+      enableLocalhostRedirects = false;
+      preferShortUsername = true;
+      basicSecretFile = config.clan.core.vars.generators.kanidm-grafana-oidc.files.kanidm-secret.path;
+      scopeMaps.monitoring_users = [
+        "openid"
+        "email"
+        "profile"
+      ];
+      claimMaps.grafana_role = {
+        joinType = "array";
+        valuesByGroup.admins = [ "Admin" ];
+      };
+    };
+
     metrics = {
       displayName = "Metrics";
       originUrl = [
@@ -447,6 +467,22 @@ in
       script = ''
         openssl rand -hex 32 | tr -d '\n' > "$out/kanidm-secret"
         cp "$out/kanidm-secret" "$out/headscale-secret"
+      '';
+    };
+
+    kanidm-grafana-oidc = {
+      files.kanidm-secret = {
+        secret = true;
+        owner = "kanidm";
+      };
+      files.grafana-secret = {
+        secret = true;
+        owner = "grafana";
+      };
+      runtimeInputs = [ pkgs.openssl ];
+      script = ''
+        openssl rand -hex 32 | tr -d '\n' > "$out/kanidm-secret"
+        cp "$out/kanidm-secret" "$out/grafana-secret"
       '';
     };
 

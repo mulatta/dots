@@ -166,6 +166,16 @@ resource "cloudflare_dns_record" "hermes_a" {
   comment = "Hermes dashboard cask ingress"
 }
 
+resource "cloudflare_dns_record" "grafana_a" {
+  zone_id = local.zone_id
+  name    = "grafana"
+  content = local.service_ip
+  type    = "A"
+  ttl     = 300
+  proxied = false
+  comment = "Grafana on cask"
+}
+
 resource "cloudflare_dns_record" "hindsight_a" {
   zone_id = local.zone_id
   name    = "hindsight"
