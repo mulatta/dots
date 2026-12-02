@@ -71,18 +71,28 @@ def program(link: str) -> str:
 
 def main() -> int:
     args = sys.argv[1:]
+    optional = args[:1] == ["--if-present"]
+    if optional:
+        args = args[1:]
     if args[:1] == ["--"]:
         args = args[1:]
     cwd = os.getcwd()
     root = flake_root()
     if root is None:
         print("ifmt: no flake.nix up to the repository root", file=sys.stderr)
-        return 1
+        return 0 if optional else 1
     link = link_path(root)
     os.makedirs(os.path.dirname(link), exist_ok=True)
     ref = f".#formatter.{current_system()}"
     os.chdir(root)
-    status, path, log = iets(link, "eval", "--raw", ref + ".outPath")
+    attribute = ref[2:] + ".outPath"
+    status, path, log = iets(link, "eval", "--raw", ".#" + attribute)
+    if status == 1 and any(
+        "does not provide attribute" in line and line.endswith(f"'{attribute}'")
+        for line in log.splitlines()
+    ):
+        print(f"ifmt: no formatter defined in {root}", file=sys.stderr)
+        return 0 if optional else NO_FORMATTER
     if status == 0 and os.path.islink(link) and os.path.exists(path):
         point(link, path)
     elif status == 0:
@@ -91,9 +101,6 @@ def main() -> int:
     if status == 0:
         exe = program(link)
         os.execv(exe, [os.path.basename(exe), *args])
-    if "does not provide attribute" in log:
-        print(f"ifmt: no formatter defined in {root}", file=sys.stderr)
-        return NO_FORMATTER
     sys.stderr.write(log)
     if status > 0 and status not in FALLBACK:
         return status

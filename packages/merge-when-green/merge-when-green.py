@@ -631,9 +631,11 @@ def prepare_repository(default_branch: str) -> int:
     run(["git", "submodule", "update", "--init", "--recursive"], check=False)
 
     print_header("Checking code formatting...")
-    result = run(["ifmt"], check=False)
+    result = run(["ifmt", "--if-present"], check=False)
     if result.returncode != 0:
-        print_warning("Formatting issues found. Attempting to fix...")
+        print_error(f"ifmt failed with exit status {result.returncode}.")
+        if run(["git", "diff", "--quiet", "HEAD"], check=False).returncode != 1:
+            return 1
         run(
             [
                 "git",
@@ -645,7 +647,7 @@ def prepare_repository(default_branch: str) -> int:
             ],
             check=False,
         )
-        if sys.stdin.isatty() and sys.stdout.isatty():
+        if sys.stdin.isatty() and sys.stdout.isatty() and shutil.which("lazygit"):
             run(["lazygit"], check=False)
         else:
             print_error("Formatting check failed. Please run 'ifmt' manually.")

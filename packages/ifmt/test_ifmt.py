@@ -17,7 +17,8 @@ with open(os.environ["FAKE_LOG"], "a") as f:
 mode = os.environ["FAKE_IETS"]
 print("warning: setting 'plugin-files' is ignored", file=sys.stderr)
 if mode == "nofmt":
-    print("error: flake 'x' does not provide attribute 'formatter.s'", file=sys.stderr)
+    attribute = sys.argv[-1].removeprefix(".#")
+    print(f"error: flake 'x' does not provide attribute '{attribute}'", file=sys.stderr)
     sys.exit(1)
 if mode == "fail":
     print("error: iets cannot evaluate this", file=sys.stderr)
@@ -229,6 +230,22 @@ class IfmtTest(unittest.TestCase):
         self.assertEqual(result.returncode, 100)
         self.assertIn("builder for 'fmt.drv' failed", result.stderr)
         self.assertEqual(self.commands(), [["iets", "eval"], ["iets", "build"]])
+
+    def test_if_present_skips_missing_formatter_or_flake(self) -> None:
+        result = self.run_ifmt("--if-present", iets="nofmt")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.commands(), [["iets", "eval"]])
+
+        (self.root / "flake.nix").unlink()
+        result = self.run_ifmt("--if-present")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.calls(), [])
+
+    def test_if_present_propagates_formatter_failure(self) -> None:
+        self.tool(self.formatter / "bin/treefmt", FAKE_TOOL + "sys.exit(3)")
+        result = self.run_ifmt("--if-present", "--", "a.nix")
+        self.assertEqual(result.returncode, 3)
+        self.assertEqual(self.commands()[-1], ["treefmt", "a.nix"])
 
     def test_reports_a_flake_without_formatter(self) -> None:
         result = self.run_ifmt("a.nix", iets="nofmt")

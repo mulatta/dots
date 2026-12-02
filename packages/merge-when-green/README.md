@@ -13,8 +13,8 @@ merge-when-green -m "title"   # PR title/body from argument instead of $EDITOR
 
 ## Workflow
 
-1. Rebases onto the default branch and runs `ifmt`. Formatting fixes are
-   folded into your commits with `git-absorb`; if that fails, `lazygit` opens.
+1. Rebases onto the default branch and runs the flake formatter if present. A formatter failure stops the merge.
+   If tracked changes exist, it tries `git absorb` and opens `lazygit` when available in a terminal.
 2. Pushes the branch (on the default branch, a `merge-when-green-$USER` branch
    is created) and creates a PR, or reuses an existing open one. The PR
    description is taken from your commit messages, editable via `$EDITOR`.

@@ -12,8 +12,34 @@ import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
+from unittest.mock import patch
 
 SCRIPT = Path(__file__).with_name("merge-when-green.py")
+
+
+class PrepareRepositoryTest(unittest.TestCase):
+    def test_requests_optional_formatter(self) -> None:
+        prepare = runpy.run_path(str(SCRIPT))["prepare_repository"]
+
+        def run(cmd: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
+            if cmd[0] == "ifmt":
+                self.assertEqual(cmd, ["ifmt", "--if-present"])
+            return subprocess.CompletedProcess(cmd, int(cmd[:2] == ["git", "diff"]))
+
+        with patch.dict(prepare.__globals__, run=run):
+            self.assertEqual(prepare("main"), 0)
+
+    def test_formatter_failure_without_changes_stops_before_recovery(self) -> None:
+        prepare = runpy.run_path(str(SCRIPT))["prepare_repository"]
+        commands = []
+
+        def run(cmd: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
+            commands.append(cmd)
+            return subprocess.CompletedProcess(cmd, 3 if cmd[0] == "ifmt" else 0)
+
+        with patch.dict(prepare.__globals__, run=run):
+            self.assertEqual(prepare("main"), 1)
+        self.assertFalse(any(cmd[:2] == ["git", "absorb"] for cmd in commands))
 
 
 class CheckStatesTest(unittest.TestCase):

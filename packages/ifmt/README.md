@@ -9,7 +9,7 @@ ifmt                  # format the whole tree
 ifmt -- a.nix b.py    # format the named files
 ```
 
-`ifmt` passes every argument to the formatter. It drops a leading `--`.
+`ifmt` passes formatter arguments through. A leading `--if-present` lets callers skip repositories without a flake or a formatter. Formatter failures keep their exit status. Use `--` before arguments meant for the formatter.
 
 ## How a run works
 
