@@ -57,11 +57,22 @@ let
       proxyPass,
     }:
     let
-      found = builtins.match "[a-z]+://([^/]+).*" (toString proxyPass);
+      found = builtins.match "([a-z]+)://([^/:]+|\\[[^]]+])(:[0-9]+)?.*" (toString proxyPass);
+      scheme = lib.elemAt found 0;
+      port = lib.elemAt found 2;
     in
     lib.optional (found != null) {
       inherit vhost location;
-      authority = lib.head found;
+      authority =
+        lib.elemAt found 1
+        + (
+          if port != null then
+            port
+          else if scheme == "https" then
+            ":443"
+          else
+            ":80"
+        );
     }
   ) targets;
 
