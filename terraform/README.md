@@ -6,11 +6,12 @@ Infrastructure-as-Code for mulatta.io services.
 
 Each directory is a Terragrunt unit that includes `root.hcl`.
 
-| Unit       | Manages                                                                                                                     | Credentials                                                        |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| vultr      | The cask and taps instances, cask's Reserved IP and PTR record, the provisioning SSH key, and a firewall group per instance | `VULTR_API`                                                        |
-| cloudflare | `mulatta.io` DNS records and the R2 buckets `cache`, `backup`, `zotero`, and `research`                                     | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, the R2 access key |
-| rustfs     | The `neko-transfer` bucket on citra's RustFS                                                                                | citra's `rustfs` Clan var                                          |
+| Unit           | Manages                                                                                                                     | Credentials                                                        |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| vultr          | The cask and taps instances, cask's Reserved IP and PTR record, the provisioning SSH key, and a firewall group per instance | `VULTR_API`                                                        |
+| cloudflare     | `mulatta.io` DNS records and the R2 buckets `cache`, `backup`, `zotero`, and `research`                                     | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, the R2 access key |
+| rustfs         | The `neko-transfer` bucket on citra's RustFS                                                                                | citra's `rustfs` Clan var                                          |
+| healthchecksio | The dead-man check that taps' Alertmanager pings, attached to the project's Discord and email integrations                  | `HEALTHCHECKSIO_API_KEY`                                           |
 
 taps is the monitoring instance and admits only SSH and Naru. It has no Reserved
 IP because no DNS or PTR record points at it.
@@ -23,6 +24,7 @@ IP because no DNS or PTR record points at it.
 - `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`: Cloudflare DNS and R2
 - `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`: the R2 state backend, and the
   vultr state the cloudflare unit reads
+- `HEALTHCHECKSIO_API_KEY`: a read-write API key of the healthchecks.io project
 
 Its only recipient is the user age key on rhesus (`.sops.yaml`), so plans and
 applies run there. The vultr unit also reads the provisioning public key from
@@ -33,7 +35,7 @@ applies run there. The vultr unit also reads the provisioning public key from
 1. `vultr` creates the instance and outputs its address.
 2. `cloudflare` reads the vultr state for that address and creates the records.
 
-`rustfs` depends on neither.
+`rustfs` and `healthchecksio` depend on neither.
 
 ## Usage
 
@@ -50,6 +52,26 @@ the saved plan.
 
 `nix build .#terraform-validate` initializes the pinned providers without a
 backend and validates the `terraform/` root. It does not validate the units.
+
+## healthchecks.io
+
+taps' Alertmanager sends the always-firing `Watchdog` alert to the check's ping
+URL every five minutes. When the pings stop, because taps, vmalert, or
+Alertmanager is down or cut off, healthchecks.io notifies the Discord
+integration and the account's email address, so the report arrives even if
+Discord is down.
+
+Create that integration in the healthchecks.io project before the first apply:
+the provider attaches an existing integration but cannot authorize Discord.
+
+After the apply, give the ping URL to the Clan var that Alertmanager reads:
+
+```sh
+nix develop .#terraform -c terragrunt --working-dir terraform/healthchecksio output -raw taps_alertmanager_watchdog_ping_url
+nix develop -c clan vars generate taps --generator alertmanager-healthchecks
+```
+
+The URL is a secret, because anyone who has it can report taps as healthy.
 
 ## Reserved IP
 

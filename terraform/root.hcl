@@ -63,12 +63,13 @@ generate "terraform" {
   contents  = <<EOF
 terraform {
   required_providers {
-    aws        = { source = "hashicorp/aws" }
-    cloudflare = { source = "cloudflare/cloudflare" }
-    vultr      = { source = "vultr/vultr" }
-    sops       = { source = "carlpett/sops" }
-    local      = { source = "hashicorp/local" }
-    null       = { source = "hashicorp/null" }
+    aws            = { source = "hashicorp/aws" }
+    cloudflare     = { source = "cloudflare/cloudflare" }
+    vultr          = { source = "vultr/vultr" }
+    sops           = { source = "carlpett/sops" }
+    local          = { source = "hashicorp/local" }
+    null           = { source = "hashicorp/null" }
+    healthchecksio = { source = "kristofferahl/healthchecksio" }
   }
 }
 EOF
