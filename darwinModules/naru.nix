@@ -1,8 +1,12 @@
 {
   config,
+  lib,
   pkgs,
   ...
 }:
+let
+  ca = pkgs.writeText "dure-root-ca.crt" config.dure.ca.rootCA;
+in
 {
   networking.naru.ed25519PrivateKeyFile =
     config.clan.core.vars.generators.naru.files.private-key.path;
@@ -25,6 +29,13 @@
       cp "$prompts/private-key" "$out/private-key"
     '';
   };
+
+  # Browsers on macOS trust the System keychain, not the bundle security.pki writes.
+  system.activationScripts.postActivation.text = lib.mkAfter ''
+    if ! /usr/bin/security verify-cert -L -q -p basic -c ${ca}; then
+      /usr/bin/security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain ${ca}
+    fi
+  '';
 
   environment.systemPackages = [
     (pkgs.writeShellScriptBin "tinc.naru" ''
