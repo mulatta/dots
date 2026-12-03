@@ -144,6 +144,12 @@
       inputs.treefmt-nix.follows = "treefmt-nix";
     };
 
+    design-system = {
+      url = "git+https://git.mulatta.io/mulatta/design-system?ref=main";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.treefmt-nix.follows = "treefmt-nix";
+    };
+
     zhost = {
       url = "github:mulatta/zhost";
       inputs.treefmt-nix.follows = "treefmt-nix";

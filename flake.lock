@@ -156,6 +156,30 @@
         "url": "https://git.clan.lol/clan/data-mesher/archive/main.tar.gz"
       }
     },
+    "design-system": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ],
+        "treefmt-nix": [
+          "treefmt-nix"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796052880,
+        "narHash": "sha256-5pty6iNuJYw8m1xk/YKcir8jwmqi894Nime2d+o5s80=",
+        "ref": "main",
+        "rev": "645fcb7bd61039e32384a8fd71c2903848551ddd",
+        "revCount": 146,
+        "type": "git",
+        "url": "https://git.mulatta.io/mulatta/design-system"
+      },
+      "original": {
+        "ref": "main",
+        "type": "git",
+        "url": "https://git.mulatta.io/mulatta/design-system"
+      }
+    },
     "direnv-instant": {
       "inputs": {
         "flake-parts": [
@@ -792,6 +816,7 @@
         "cherri": "cherri",
         "clan-core": "clan-core",
         "crane": "crane",
+        "design-system": "design-system",
         "direnv-instant": "direnv-instant",
         "disko": "disko",
         "dure": "dure",

@@ -85,6 +85,7 @@ in
     ./modules/keyboard
     ./modules/kubernetes.nix
     ./modules/mail
+    ./modules/obsidian.nix
 
     ./modules/paneru.nix
     ./modules/zen.nix
@@ -106,7 +107,6 @@ in
     pkgs.google-chrome
     pkgs.kanidm_1_12
     pkgs.mpv
-    pkgs.obsidian
     pkgs.tailscale
     pkgs.typora
     citraDesktop
