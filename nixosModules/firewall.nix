@@ -8,21 +8,6 @@
 let
   inherit (config.networking) firewall hostName;
   tailscale = config.services.tailscale;
-  tinc = 655;
-  mdns = 5353;
-  open =
-    map (port: "tcp ${toString port}") (lib.subtractLists [ tinc ] firewall.allowedTCPPorts)
-    ++ map (port: "udp ${toString port}") (
-      lib.subtractLists (
-        [
-          tinc
-          mdns
-        ]
-        ++ lib.optional tailscale.enable tailscale.port
-      ) firewall.allowedUDPPorts
-    )
-    ++ map (range: "tcp ${toString range.from}-${toString range.to}") firewall.allowedTCPPortRanges
-    ++ map (range: "udp ${toString range.from}-${toString range.to}") firewall.allowedUDPPortRanges;
 
   peerAddresses = {
     "tinc.naru" = peer: [
@@ -35,111 +20,210 @@ let
       map (address: lib.head (lib.splitString "/" address)) (
         lib.filter (lib.hasInfix ":") (
           peer.networking.wireguard.interfaces.wireguard.ips
-            or peer.networking.wg-quick.interfaces.wireguard.address
+            or peer.networking.wg-quick.interfaces.wireguard.address or [ ]
         )
       );
   };
   meshInterfaces = lib.attrNames peerAddresses;
   machines = self.nixosConfigurations // self.darwinConfigurations;
-  reaches = lib.concatMap (reach: map (via: reach // { inherit via; }) reach.via) (
-    lib.attrValues config.mulatta.reach
-  );
-  rules =
+
+  admits = lib.concatMap (
     reach:
-    lib.concatMap (
-      peer:
-      map (
-        address:
-        let
-          family = if lib.hasInfix ":" address then "ip6" else "ip";
-        in
-        ''iifname "${reach.via}" ${family} saddr ${address} ${reach.proto} dport ${toString reach.port} accept''
-      ) (peerAddresses.${reach.via} machines.${peer}.config)
-    ) (lib.remove hostName reach.from);
-  namedRules = lib.unique (lib.concatMap rules (lib.filter (reach: reach.from != "mesh") reaches));
+    map
+      (
+        { iface, peer }:
+        {
+          inherit iface peer;
+          inherit (reach) proto port;
+          addresses = lib.optionals (peer != "mesh") (peerAddresses.${iface} machines.${peer}.config);
+        }
+      )
+      (
+        lib.cartesianProduct {
+          iface = reach.via;
+          peer = if reach.from == "mesh" then [ "mesh" ] else lib.remove hostName reach.from;
+        }
+      )
+  ) (lib.attrValues config.mulatta.reach);
+  meshWide = lib.filter (admit: admit.peer == "mesh") admits;
+
+  opened =
+    lib.concatLists (
+      lib.mapAttrsToList (
+        iface: ports:
+        lib.concatMap
+          (
+            proto:
+            let
+              key = lib.toUpper proto;
+            in
+            map (port: {
+              inherit iface proto;
+              from = port;
+              to = port;
+            }) ports."allowed${key}Ports"
+            ++ map (range: {
+              inherit iface proto;
+              inherit (range) from to;
+            }) ports."allowed${key}PortRanges"
+          )
+          [
+            "tcp"
+            "udp"
+          ]
+      ) firewall.allInterfaces
+    )
+    ++ map (iface: {
+      inherit iface;
+      proto = "any";
+      from = 0;
+      to = 65535;
+    }) firewall.trustedInterfaces;
+
+  tinc = 655;
+  public = {
+    tcp = [ tinc ];
+    udp = [
+      tinc
+      5353
+    ]
+    ++ lib.optional tailscale.enable tailscale.port;
+  };
+  onMesh =
+    iface:
+    lib.any (
+      mesh: iface == mesh || lib.hasSuffix "*" iface && lib.hasPrefix (lib.removeSuffix "*" iface) mesh
+    ) meshInterfaces;
+  declared =
+    row:
+    row.from == row.to
+    && lib.any (
+      admit: admit.iface == row.iface && admit.proto == row.proto && admit.port == row.from
+    ) meshWide;
+
+  undeclared = lib.filter (row: onMesh row.iface && !declared row) opened;
+  exposed = lib.optionals (hostName != "cask") (
+    lib.filter (
+      row: row.iface == "default" && !(row.from == row.to && lib.elem row.from public.${row.proto})
+    ) opened
+  );
+  sharedMesh = lib.filter (admit: admit.peer == "mesh" && admit.iface == "wireguard") admits;
+  addressless = lib.filter (admit: admit.peer != "mesh" && admit.addresses == [ ]) admits;
   ruleWriters = lib.unique (
     map (def: def.file) options.networking.firewall.extraInputRules.definitionsWithLocations
   );
-  undeclared =
-    via:
-    let
-      opened = firewall.interfaces.${via} or { };
-      declared =
-        proto:
-        map (reach: reach.port) (
-          lib.filter (reach: reach.via == via && reach.from == "mesh" && reach.proto == proto) reaches
-        );
-    in
-    map (port: "tcp ${toString port}") (
-      lib.subtractLists (declared "tcp") (lib.unique (opened.allowedTCPPorts or [ ]))
-    )
-    ++ map (port: "udp ${toString port}") (
-      lib.subtractLists (declared "udp") (lib.unique (opened.allowedUDPPorts or [ ]))
-    );
+
+  show =
+    row:
+    "${row.iface} ${row.proto} ${toString row.from}"
+    + lib.optionalString (row.to != row.from) "-${toString row.to}";
+  family = address: if lib.hasInfix ":" address then "ip6" else "ip";
 in
 {
-  options.mulatta.reach = lib.mkOption {
-    default = { };
-    description = "Ports of this machine that other machines reach over a mesh interface.";
-    type = lib.types.attrsOf (
-      lib.types.submodule {
-        options = {
-          port = lib.mkOption {
-            type = lib.types.port;
-            description = "Port the service listens on.";
+  options.mulatta = {
+    reach = lib.mkOption {
+      default = { };
+      description = "Ports of this machine that other machines reach over a mesh interface.";
+      type = lib.types.attrsOf (
+        lib.types.submodule {
+          options = {
+            port = lib.mkOption {
+              type = lib.types.port;
+              description = "Port the service listens on.";
+            };
+            proto = lib.mkOption {
+              type = lib.types.enum [
+                "tcp"
+                "udp"
+              ];
+              default = "tcp";
+              description = "Transport protocol of the port.";
+            };
+            via = lib.mkOption {
+              type = lib.types.nonEmptyListOf (lib.types.enum meshInterfaces);
+              default = [ "tinc.naru" ];
+              description = "Mesh interfaces the peers arrive on.";
+            };
+            from = lib.mkOption {
+              type = lib.types.either (lib.types.enum [ "mesh" ]) (
+                lib.types.nonEmptyListOf (lib.types.enum (builtins.attrNames machines))
+              );
+              example = [ "cask" ];
+              description = ''
+                Machines that may connect, by their name in this flake. `"mesh"`
+                admits every peer of the interface, which on Naru includes
+                machines of other owners. WireGuard refuses it, since the SBEE
+                admin network shares that interface.
+              '';
+            };
           };
-          proto = lib.mkOption {
-            type = lib.types.enum [
-              "tcp"
-              "udp"
-            ];
-            default = "tcp";
-            description = "Transport protocol of the port.";
-          };
-          via = lib.mkOption {
-            type = lib.types.nonEmptyListOf (lib.types.enum meshInterfaces);
-            default = [ "tinc.naru" ];
-            description = "Mesh interfaces the peers arrive on.";
-          };
-          from = lib.mkOption {
-            type = lib.types.either (lib.types.enum [ "mesh" ]) (
-              lib.types.listOf (lib.types.enum (builtins.attrNames machines))
-            );
-            example = [ "cask" ];
-            description = ''
-              Machines that may connect, by their name in this flake. `"mesh"`
-              admits every peer of the interface, which on Naru includes
-              machines of other owners.
-            '';
-          };
-        };
-      }
-    );
+        }
+      );
+    };
+
+    admits = lib.mkOption {
+      readOnly = true;
+      type = lib.types.listOf lib.types.attrs;
+      description = ''
+        `mulatta.reach` resolved to one row per interface and peer: `iface`,
+        `proto`, `port`, `peer` (a machine name, or `"mesh"`), and the peer's
+        `addresses` on `iface`. The firewall rules are written from these rows, and other
+        machines read them to see what this one opens to them.
+      '';
+    };
   };
 
   config = {
+    mulatta.admits = admits;
+
     assertions = [
       {
-        assertion = hostName == "cask" || open == [ ];
-        message = "${hostName} opens ${lib.concatStringsSep ", " open} on every interface, and only cask is public. Declare a port other machines reach over the mesh with mulatta.reach, or open it on the interface that carries it.";
+        assertion = firewall.enable && config.networking.nftables.enable;
+        message = "${hostName} turns off the firewall or nftables, and mulatta.reach writes its rules for the nftables firewall only.";
       }
       {
         assertion = ruleWriters == [ (toString ./firewall.nix) ];
         message = "${hostName} sets networking.firewall.extraInputRules in ${lib.concatStringsSep ", " (lib.remove (toString ./firewall.nix) ruleWriters)}. Declare the port with mulatta.reach, or open it with networking.firewall.interfaces.";
       }
-    ]
-    ++ map (via: {
-      assertion = undeclared via == [ ];
-      message = "${hostName} opens ${lib.concatStringsSep ", " (undeclared via)} on ${via} without a declaration. Declare the port with mulatta.reach, from = \"mesh\" for every peer of ${via}.";
-    }) meshInterfaces;
+      {
+        assertion = undeclared == [ ];
+        message = "${hostName} opens ${lib.concatStringsSep ", " (map show undeclared)} on a mesh interface without a declaration. Declare the port with mulatta.reach, with from = \"mesh\" on tinc.naru or a list of machines on wireguard. Port ranges, wildcard interface names, and trustedInterfaces cannot be declared.";
+      }
+      {
+        assertion = exposed == [ ];
+        message = "${hostName} opens ${lib.concatStringsSep ", " (map show exposed)} on every interface, and only cask is public. Declare a port other machines reach over the mesh with mulatta.reach, or open it on the interface that carries it.";
+      }
+      {
+        assertion = sharedMesh == [ ];
+        message = "${hostName} admits every WireGuard peer to ${
+          lib.concatMapStringsSep ", " (admit: "${admit.proto} ${toString admit.port}") sharedMesh
+        }, and the SBEE admin network shares that interface. List the machines in from.";
+      }
+      {
+        assertion = addressless == [ ];
+        message = "${hostName} admits ${
+          lib.concatMapStringsSep ", " (admit: "${admit.peer} on ${admit.iface}") addressless
+        } through mulatta.reach, but that machine has no address there.";
+      }
+    ];
 
-    networking.firewall.extraInputRules = lib.concatLines namedRules;
+    networking.firewall.extraInputRules = lib.concatLines (
+      lib.unique (
+        lib.concatMap (
+          admit:
+          map (
+            address:
+            ''iifname "${admit.iface}" ${family address} saddr ${address} ${admit.proto} dport ${toString admit.port} accept''
+          ) admit.addresses
+        ) admits
+      )
+    );
     networking.firewall.interfaces = lib.mkMerge (
-      map (reach: {
-        ${reach.via}.${if reach.proto == "tcp" then "allowedTCPPorts" else "allowedUDPPorts"} = [
-          reach.port
+      map (admit: {
+        ${admit.iface}.${if admit.proto == "tcp" then "allowedTCPPorts" else "allowedUDPPorts"} = [
+          admit.port
         ];
-      }) (lib.filter (reach: reach.from == "mesh") reaches)
+      }) meshWide
     );
   };
 }
