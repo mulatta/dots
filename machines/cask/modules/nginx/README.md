@@ -136,7 +136,12 @@ or the port.
   that the machine does not open to cask.
 - A `mulatta.oauth2Proxy.<name>` without a public Kanidm client of that name
   whose `originUrl` lists the proxy's callback.
-- A port open to a whole mesh interface without a declaration.
+- A port or port range open to a whole mesh interface without a declaration,
+  including through a wildcard interface name or `trustedInterfaces`.
+- A `mulatta.reach` peer that has no address on the interface it arrives on.
+- A `mulatta.reach` declaration with an empty `via` or `from`, or with
+  `from = "mesh"` on WireGuard.
+- A machine with the firewall or nftables turned off.
 - A port open on every interface of a machine other than cask.
 - An `extraInputRules` definition outside `nixosModules/firewall.nix`.
 - A second `= /robots.txt` location on a vhost that is not indexed.
@@ -150,6 +155,11 @@ The build passes, and the fault appears later.
 - A secret in `extraConfig` lands in the Nix store, which every user can read.
   Point `alias` at a file that holds the secret, or read the secret at run time
   with `LoadCredential`.
+- A port that `mulatta.reach` does not declare can still reach a mesh interface
+  in these ways: cask's ports open on every interface, a port opened on a public
+  interface name such as `en*`, an interface key that is not the plain name
+  (`"\"tinc.naru\""`, `"{ wireguard, lo }"`), a rule added to the `nixos-fw`
+  table, and the forward path, which no machine filters.
 
 ## Dated maintenance
 
