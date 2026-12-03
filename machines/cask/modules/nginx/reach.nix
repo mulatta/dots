@@ -18,12 +18,18 @@ let
         "[${naru.ipv6}]"
       ];
       admitted = lib.filter (
-        reach: reach.proto == "tcp" && (reach.from == "mesh" || lib.elem hostName reach.from)
-      ) (lib.attrValues machine.config.mulatta.reach);
+        admit:
+        admit.iface == "tinc.naru"
+        && admit.proto == "tcp"
+        && lib.elem admit.peer [
+          "mesh"
+          hostName
+        ]
+      ) machine.config.mulatta.admits;
     in
     {
       inherit hosts;
-      open = lib.concatMap (reach: map (host: "${host}:${toString reach.port}") hosts) admitted;
+      open = lib.concatMap (admit: map (host: "${host}:${toString admit.port}") hosts) admitted;
     }
   ) (removeAttrs self.nixosConfigurations [ hostName ]);
 
