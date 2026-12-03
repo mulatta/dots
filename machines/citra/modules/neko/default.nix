@@ -24,6 +24,24 @@ let
   downloads = "${staging}/downloads";
   uploads = "${staging}/uploads";
 
+  inherit (config.networking) naru;
+  # Published ports are forwarded, which skips the input firewall, so a mesh port goes through a host relay.
+  naruRelay = port: {
+    socket = {
+      wantedBy = [ "sockets.target" ];
+      listenStreams = map (address: "${address}:${toString port}") [
+        naru.ipv4
+        "[${naru.ipv6}]"
+      ];
+      socketConfig.FreeBind = true;
+    };
+    service.serviceConfig = {
+      ExecStart = "${config.systemd.package}/lib/systemd/systemd-socket-proxyd 127.0.0.1:${toString port}";
+      DynamicUser = true;
+      PrivateTmp = true;
+    };
+  };
+
   network = {
     name = "neko";
     interface = "neko0";
@@ -286,7 +304,7 @@ in
   mulatta.reach = {
     neko-ui = {
       port = ports.ui.host;
-      from = "mesh";
+      from = [ "cask" ];
     };
     neko-media = {
       port = ports.media;
@@ -300,7 +318,6 @@ in
   };
 
   # CDP trusts the source host; malt additionally restricts access to job-01.
-  # A host relay, unlike a published port, passes through the input firewall.
   mulatta.reach.neko-cdp = {
     port = ports.cdp.host;
     from = [
@@ -308,22 +325,10 @@ in
       "rhesus"
     ];
   };
-  systemd.sockets.neko-cdp-naru = {
-    wantedBy = [ "sockets.target" ];
-    listenStreams = [ "${config.networking.naru.ipv4}:${toString ports.cdp.host}" ];
-    socketConfig.FreeBind = true;
-  };
-  systemd.services.neko-cdp-naru.serviceConfig = {
-    ExecStart = "${config.systemd.package}/lib/systemd/systemd-socket-proxyd 127.0.0.1:${toString ports.cdp.host}";
-    DynamicUser = true;
-    PrivateTmp = true;
-  };
-
-  networking.firewall.extraForwardRules = ''
-    iifname "tinc.naru" oifname "${network.interface}" tcp dport { ${toString ports.ui.container}, ${toString ports.media} } accept
-    iifname "tinc.naru" oifname "${network.interface}" udp dport ${toString ports.media} accept
-    iifname "${network.interface}" oifname "tinc.naru" ct state established,related accept
-  '';
+  systemd.sockets.neko-ui-naru = (naruRelay ports.ui.host).socket;
+  systemd.services.neko-ui-naru = (naruRelay ports.ui.host).service;
+  systemd.sockets.neko-cdp-naru = (naruRelay ports.cdp.host).socket;
+  systemd.services.neko-cdp-naru = (naruRelay ports.cdp.host).service;
 
   # Keep the browser away from citra and overlay-network services if a visited
   # page compromises Chromium. Internet egress remains available.
@@ -354,7 +359,13 @@ in
   };
 
   systemd.services.podman-neko = {
-    after = [ "systemd-tmpfiles-setup.service" ];
+    # conmon binds the media port on the Naru address, which networkd assigns only after tinc starts.
+    after = [
+      "systemd-tmpfiles-setup.service"
+      "tincr-naru.service"
+    ];
+    wants = [ "tincr-naru.service" ];
+    serviceConfig.RestartSec = "5s";
     # OCI pre-start removes the old container before persistent process locks are cleared.
     serviceConfig.ExecStartPre = lib.mkAfter [ clearStaleChromiumProcessLocks ];
     restartTriggers = [
@@ -426,15 +437,16 @@ in
         NEKO_SESSION_COOKIE_ENABLED = "true";
         NEKO_SESSION_COOKIE_SECURE = "true";
         NEKO_WEBRTC_ICELITE = "true";
-        NEKO_WEBRTC_NAT1TO1 = config.networking.naru.ipv6;
+        NEKO_WEBRTC_NAT1TO1 = naru.ipv6;
         NEKO_WEBRTC_TCPMUX = toString ports.media;
         NEKO_WEBRTC_UDPMUX = toString ports.media;
         TZ = "Asia/Seoul";
       };
       ports = [
-        "[::]:${toString ports.ui.host}:${toString ports.ui.container}/tcp"
-        "[::]:${toString ports.media}:${toString ports.media}/tcp"
-        "[::]:${toString ports.media}:${toString ports.media}/udp"
+        "127.0.0.1:${toString ports.ui.host}:${toString ports.ui.container}/tcp"
+        # WebRTC media cannot pass a TCP relay; binding the Naru address keeps it off other interfaces.
+        "[${naru.ipv6}]:${toString ports.media}:${toString ports.media}/tcp"
+        "[${naru.ipv6}]:${toString ports.media}:${toString ports.media}/udp"
         "127.0.0.1:${toString ports.cdp.host}:${toString ports.cdp.relay}/tcp"
       ];
       volumes = [
