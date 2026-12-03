@@ -26,13 +26,14 @@ let
 
   inherit (config.networking) naru;
   # Published ports are forwarded, which skips the input firewall, so a mesh port goes through a host relay.
-  naruRelay = port: {
+  uiAddresses = [
+    naru.ipv4
+    "[${naru.ipv6}]"
+  ];
+  naruRelay = addresses: port: {
     socket = {
       wantedBy = [ "sockets.target" ];
-      listenStreams = map (address: "${address}:${toString port}") [
-        naru.ipv4
-        "[${naru.ipv6}]"
-      ];
+      listenStreams = map (address: "${address}:${toString port}") addresses;
       socketConfig.FreeBind = true;
     };
     service.serviceConfig = {
@@ -325,10 +326,11 @@ in
       "rhesus"
     ];
   };
-  systemd.sockets.neko-ui-naru = (naruRelay ports.ui.host).socket;
-  systemd.services.neko-ui-naru = (naruRelay ports.ui.host).service;
-  systemd.sockets.neko-cdp-naru = (naruRelay ports.cdp.host).socket;
-  systemd.services.neko-cdp-naru = (naruRelay ports.cdp.host).service;
+  systemd.sockets.neko-ui-naru = (naruRelay uiAddresses ports.ui.host).socket;
+  systemd.services.neko-ui-naru = (naruRelay uiAddresses ports.ui.host).service;
+  # malt's output filter keeps CDP to job-01 for the IPv4 address only.
+  systemd.sockets.neko-cdp-naru = (naruRelay [ naru.ipv4 ] ports.cdp.host).socket;
+  systemd.services.neko-cdp-naru = (naruRelay [ naru.ipv4 ] ports.cdp.host).service;
 
   # Keep the browser away from citra and overlay-network services if a visited
   # page compromises Chromium. Internet egress remains available.
