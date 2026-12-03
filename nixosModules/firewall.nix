@@ -178,6 +178,10 @@ in
 
     assertions = [
       {
+        assertion = firewall.filterForward || firewall.extraForwardRules == "";
+        message = "${hostName} sets networking.firewall.extraForwardRules while filterForward is off, so the rules never run. A published container port is forwarded past the input firewall; bind it to loopback and relay it from the host instead.";
+      }
+      {
         assertion = firewall.enable && config.networking.nftables.enable;
         message = "${hostName} turns off the firewall or nftables, and mulatta.reach writes its rules for the nftables firewall only.";
       }
