@@ -22,6 +22,8 @@ in
   };
 
   services.telegraf.extraConfig.inputs.kernel.collect = [ "psi" ];
+  # Telegraf drops a metric not gathered again within this interval, and its default equals the 60s gather interval.
+  services.telegraf.extraConfig.outputs.prometheus_client.expiration_interval = "180s";
 
   services.telegraf.extraConfig.inputs.prometheus = [
     { urls = [ "http://127.0.0.1:${toString statusPort}/api/v2/metrics/prometheus" ]; }
