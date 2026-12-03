@@ -362,6 +362,12 @@ in
 
   users.users.${cfg.user}.extraGroups = [ "nginx" ];
 
+  services.telegraf.extraConfig.inputs.x509_cert = [
+    {
+      sources = [ "tcp://${mailDomain}:993" ];
+      tags.acme_cert = mailDomain;
+    }
+  ];
   security.acme.certs.${mailDomain} = {
     webroot = "/var/lib/acme/acme-challenge";
     group = "nginx";

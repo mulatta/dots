@@ -161,6 +161,13 @@ in
     };
   };
 
+  services.telegraf.extraConfig.inputs.x509_cert = [
+    {
+      sources = [ "tcp://127.0.0.1:${toString port}" ];
+      tags.acme_cert = domain;
+    }
+  ];
+
   # ACME certificate for Kanidm
   security.acme.certs.${domain} = {
     group = "nginx";

@@ -94,6 +94,10 @@ in
     {
       sources = [ config.clan.core.vars.generators.step-intermediate-cert.files."intermediate.crt".path ];
     }
+    {
+      sources = [ "https://${domain}:443" ];
+      tags.acme_cert = domain;
+    }
   ];
 
   services.step-ca = {

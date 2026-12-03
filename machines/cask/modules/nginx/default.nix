@@ -215,5 +215,11 @@ in
         postRun = "systemctl --no-block reload nginx.service";
       };
     };
+    services.telegraf.extraConfig.inputs.x509_cert = [
+      {
+        sources = [ "https://${publicDomain}:443" ];
+        tags.acme_cert = publicDomain;
+      }
+    ];
   };
 }

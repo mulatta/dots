@@ -7,6 +7,14 @@ in
   # A service name keeps the origin, and so the pairings, if ovis moves to another host.
   mulatta.tailnetNames = [ "ovis" ];
   security.acme.certs.${cert}.group = config.services.nginx.group;
+  services.telegraf.extraConfig.inputs.x509_cert = [
+    {
+      # The tailnet name does not resolve on citra itself.
+      sources = [ "tcp://[::1]:443" ];
+      tls_server_name = "ovis.ts.mulatta.io";
+      tags.acme_cert = cert;
+    }
+  ];
 
   services.nginx.enable = true;
   services.nginx.virtualHosts."ovis.ts.mulatta.io" = {
