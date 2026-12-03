@@ -73,6 +73,14 @@ in
         expr = ''x509_cert_expiry{common_name="dure intermediate ca"} < 90 * 86400'';
         annotations.description = "The dure intermediate certificate expires in {{ $value | humanizeDuration }}. Run `inv renew-intermediate` from a dots checkout that can decrypt the root key.";
       };
+      ServedCertificateExpiring = {
+        expr = ''x509_cert_expiry{san!=""} < 14 * 86400'';
+        annotations.description = "{{ $labels.source }} on {{ $labels.host }} serves a certificate for {{ $labels.common_name }} that expires in {{ $value | humanizeDuration }}. ACME renews 30 days before expiry, so renewal has failed for over two weeks. Read the acme-order-renew units on {{ $labels.host }}.";
+      };
+      SecurityTxtExpiring = {
+        expr = "security_txt_expires - time() < 60 * 86400";
+        annotations.description = "security.txt on {{ $labels.host }} expires in {{ $value | humanizeDuration }}. Raise expires in machines/cask/modules/nginx/mulatta-io.nix and deploy cask.";
+      };
       RusticBackupNeverReported = {
         expr = ''count by (host) (up{job="telegraf"}) unless count by (host) (task_last_run{name="${backupJob}"})'';
         for = "36h";

@@ -25,6 +25,12 @@ let
   name = "${config.networking.hostName}.n";
 in
 {
+  services.telegraf.extraConfig.inputs.x509_cert = [
+    {
+      sources = [ "https://${name}:443" ];
+      tags.acme_cert = name;
+    }
+  ];
   services.nginx = {
     enable = true;
     virtualHosts.${name} = {

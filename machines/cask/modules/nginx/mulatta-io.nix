@@ -16,6 +16,17 @@ let
   '';
 in
 {
+  services.telegraf.extraConfig.inputs.file = [
+    {
+      data_format = "prometheus";
+      files = [
+        (pkgs.runCommand "security-txt.prom" { } ''
+          echo "security_txt_expires $(date -ud ${expires} +%s)" > $out
+        '')
+      ];
+    }
+  ];
+
   services.nginx.virtualHosts = {
     "blog.mulatta.io" = {
       useACMEHost = "mulatta.io";
