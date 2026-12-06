@@ -9,13 +9,13 @@
 
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "archify-cli";
-  version = "3.3.4";
+  version = "3.3.5";
 
   src = fetchFromGitHub {
     owner = "tt-a1i";
     repo = "archify";
     rev = "v${finalAttrs.version}";
-    hash = "sha256-ewUTPQUzyQUniEXUYvI7ZeEsaXS4wSesx/+BCpxT9c4=";
+    hash = "sha256-rJXjW2LITWJIToZsDeKgWZUXdbKPsLjlPyCbOYSjhuo=";
   };
 
   nativeBuildInputs = [
