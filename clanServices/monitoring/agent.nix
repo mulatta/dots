@@ -12,6 +12,10 @@ let
     luajit ${./journal_test.lua} ${./journal.lua}
     cp ${./journal.lua} $out
   '';
+  timers = pkgs.runCommand "timers.py" { nativeBuildInputs = [ pkgs.python3 ]; } ''
+    python3 ${./timers_test.py} ${./timers.py}
+    cp ${./timers.py} $out
+  '';
 in
 {
   imports = [ self.inputs.srvos.nixosModules.mixins-telegraf ];
@@ -24,6 +28,13 @@ in
   services.telegraf.extraConfig.inputs.kernel.collect = [ "psi" ];
   # Telegraf drops a metric not gathered again within this interval, and its default equals the 60s gather interval.
   services.telegraf.extraConfig.outputs.prometheus_client.expiration_interval = "180s";
+
+  services.telegraf.extraConfig.inputs.exec = [
+    {
+      commands = [ "${lib.getExe pkgs.python3} ${timers} ${config.systemd.package}/bin/systemctl" ];
+      data_format = "influx";
+    }
+  ];
 
   services.telegraf.extraConfig.inputs.prometheus = [
     { urls = [ "http://127.0.0.1:${toString statusPort}/api/v2/metrics/prometheus" ]; }

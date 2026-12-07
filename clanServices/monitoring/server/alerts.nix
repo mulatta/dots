@@ -43,6 +43,16 @@ let
       expr = ''time() - task_last_run{frequency="daily"} > 36 * 3600'';
       annotations.description = "{{ $labels.name }} on {{ $labels.host }} has not finished for 36 hours.";
     };
+    TimerInactive = {
+      expr = "systemd_timer_active == 0";
+      for = "10m";
+      annotations.description = "{{ $labels.timer }} on {{ $labels.host }} is not active, so {{ $labels.service }} no longer runs on schedule.";
+    };
+    # Only triggers since boot count: a reboot clears a service's timestamps but keeps a persistent timer's.
+    TimerJobUnfinished = {
+      expr = "systemd_timer_last_trigger > systemd_timer_boot and systemd_timer_last_finish > 0 and systemd_timer_last_trigger > systemd_timer_last_finish and time() - systemd_timer_last_trigger > 6 * 3600";
+      annotations.description = "{{ $labels.timer }} on {{ $labels.host }} started {{ $labels.service }} over six hours ago and it has not finished; it is stuck or never started.";
+    };
     MemoryPressure = {
       expr = ''pressure_avg300{resource="memory", type="full"} > 10'';
       for = "10m";
