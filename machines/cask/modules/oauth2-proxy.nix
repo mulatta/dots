@@ -54,6 +54,20 @@ in
   };
 
   config = {
+    mulatta.upstreams = lib.concatMap (
+      {
+        domain,
+        paths,
+        upstream,
+        ...
+      }:
+      map (location: {
+        vhost = domain;
+        inherit location;
+        url = upstream;
+      }) paths
+    ) (lib.attrValues config.mulatta.oauth2Proxy);
+
     assertions = lib.mapAttrsToList (
       name: proxy:
       let

@@ -34,8 +34,47 @@ let
     add_header X-Content-Type-Options "nosniff" always;
     add_header Referrer-Policy "strict-origin-when-cross-origin" always;
   '';
+
+  upstream = lib.types.submodule (
+    { config, ... }:
+    let
+      found = builtins.match "([a-z]+)://([^]/:?$[]+|\\[[^]]+])(:([0-9]+))?([/?$].*)?" config.url;
+    in
+    {
+      options = {
+        vhost = lib.mkOption { type = lib.types.str; };
+        location = lib.mkOption { type = lib.types.str; };
+        url = lib.mkOption { type = lib.types.str; };
+        host = lib.mkOption {
+          type = lib.types.nullOr lib.types.str;
+          readOnly = true;
+          default = if found == null then null else lib.toLower (lib.removeSuffix "." (lib.elemAt found 1));
+        };
+        port = lib.mkOption {
+          type = lib.types.nullOr lib.types.str;
+          readOnly = true;
+          default =
+            if found == null then
+              null
+            else if lib.elemAt found 3 != null then
+              lib.elemAt found 3
+            else if lib.elemAt found 0 == "https" then
+              "443"
+            else
+              "80";
+        };
+      };
+    }
+  );
+
 in
 {
+  options.mulatta.upstreams = lib.mkOption {
+    type = lib.types.listOf upstream;
+    default = [ ];
+    description = "Where nginx locations and the proxies in front of them forward requests.";
+  };
+
   options.services.nginx.virtualHosts = lib.mkOption {
     type = lib.types.attrsOf (
       lib.types.submodule (
@@ -77,6 +116,23 @@ in
   };
 
   config = lib.mkIf nginx.enable {
+    mulatta.upstreams = lib.concatLists (
+      lib.mapAttrsToList (
+        vhost:
+        { locations, ... }:
+        lib.concatLists (
+          lib.mapAttrsToList (
+            location:
+            { proxyPass, ... }:
+            lib.optional (proxyPass != null) {
+              inherit vhost location;
+              url = proxyPass;
+            }
+          ) locations
+        )
+      ) nginx.virtualHosts
+    );
+
     assertions = [
       {
         assertion = !lib.any logsQuery nginxStatements;
