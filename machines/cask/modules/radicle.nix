@@ -37,6 +37,14 @@ let
   };
 in
 {
+  # The index is rebuilt from the mirror, so local snapshots only hold its churn.
+  disko.devices.zpool.zroot.datasets."root/meilisearch" = {
+    type = "zfs_fs";
+    mountpoint = "/var/lib/private/meilisearch";
+    options."com.sun:auto-snapshot" = "false";
+  };
+  clan.core.state.meilisearch.folders = [ "/var/lib/private/meilisearch" ];
+
   services.meilisearch = {
     enable = true;
     listenAddress = "127.0.0.1";
