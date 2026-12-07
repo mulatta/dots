@@ -8,7 +8,7 @@ import tempfile
 import time
 import urllib.error
 import urllib.request
-from collections.abc import Callable, Generator, Sequence
+from collections.abc import Callable, Generator, Iterable, Mapping, Sequence
 from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
@@ -614,17 +614,55 @@ def rollback_target(generations: Sequence[Generation], to: int) -> Generation:
     return max(older, key=lambda g: g.number)
 
 
-def main_build(items: Sequence[dict[str, Any]], head: str) -> int:
+def main_build(
+    items: Sequence[dict[str, Any]], head: str, trees: Mapping[str, str]
+) -> int:
     pushes = [item for item in items if item.get("pr_number") is None]
     if not pushes:
         _fail("nixbot has no green main build")
-    latest = max(pushes, key=lambda item: int(item["number"]))
-    if latest["commit_sha"] != head:
+    same = [item for item in pushes if trees.get(item["commit_sha"]) == trees[head]]
+    if not same:
+        latest = max(pushes, key=lambda item: int(item["number"]))
         _fail(
-            f"main's head {head[:10]} has no green build yet; the latest green one "
+            f"main's head {head[:10]} has no green build of its tree yet; the latest green one "
             f"is {latest['number']} ({str(latest['commit_sha'])[:10]})"
         )
-    return int(latest["number"])
+    return int(max(same, key=lambda item: int(item["number"]))["number"])
+
+
+def _trees(commits: Iterable[str]) -> dict[str, str]:
+    def known() -> dict[str, str]:
+        out = subprocess.run(
+            ["git", "cat-file", "--batch-check=%(rest) %(objectname)"],
+            cwd=ROOT,
+            input="".join(f"{commit}^{{tree}} {commit}\n" for commit in wanted),
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        pairs = (line.split() for line in out.stdout.splitlines())
+        return {pair[0]: pair[1] for pair in pairs if pair[1] != "missing"}
+
+    wanted = sorted(set(commits))
+    trees = known()
+    for commit in set(wanted) - trees.keys():
+        subprocess.run(
+            ["git", "fetch", "--quiet", "origin", commit],
+            cwd=ROOT,
+            check=False,
+            capture_output=True,
+        )
+    return known()
+
+
+def _green_main_build(head: str) -> int:
+    items = _api("builds?status=succeeded")["items"]
+    trees = _trees(
+        [head, *(item["commit_sha"] for item in items if item.get("pr_number") is None)]
+    )
+    if head not in trees:
+        _fail(f"cannot read the tree of main's head {head[:10]}")
+    return main_build(items, head, trees)
 
 
 def _local(cmd: list[str], cwd: Path = ROOT) -> None:
@@ -1067,7 +1105,7 @@ def _keep_vars(machine: str, tree: Path, head: str) -> None:
 def _deploy_main(machine: str) -> str:
     _local(["git", "fetch", "--quiet", "origin"])
     head = _output(["git", "rev-parse", "origin/main"]).strip()
-    number = main_build(_api("builds?branch=main&status=succeeded")["items"], head)
+    number = _green_main_build(head)
     built = _build_system(machine, number)
     with tempfile.TemporaryDirectory(prefix="deploy-") as tmp:
         tree = Path(tmp) / "dots"
