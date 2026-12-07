@@ -203,7 +203,7 @@ let
             }
           )
         }
-        resigned=0
+        ${lib.optionalString (app.launchAgent != null) "resigned=0"}
 
         # errexit is off inside conditions, so every step returns explicitly.
         sign_copy() {
@@ -251,7 +251,7 @@ let
           /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$target"
           mkdir -p "$(dirname "$marker")"
           printf '%s' "$stamp" > "$marker"
-          resigned=1
+          ${lib.optionalString (app.launchAgent != null) "resigned=1"}
         fi
 
         ${lib.optionalString (sha1 != null && app.tccServices != [ ]) ''
