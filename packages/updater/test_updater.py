@@ -276,3 +276,56 @@ class TestRunCustomUpdateArgvIsolation:
         )
         # Must return False (failure) rather than raising out of the loop.
         assert run_custom_update(make_package(pkg_dir)) is False
+
+
+# -- Flake inputs: one PR per input --
+
+
+def lock_with(nodes: dict, root_inputs: dict) -> dict:
+    return {"nodes": {"root": {"inputs": root_inputs}, **nodes}}
+
+
+class TestUpdatableInputs:
+    def test_skips_nixpkgs_and_follows(self):
+        from updater.__main__ import updatable_inputs
+
+        lock = lock_with(
+            {"srvos": {}, "nixpkgs": {}, "disko_2": {}},
+            {
+                "srvos": "srvos",
+                "nixpkgs": "nixpkgs",
+                "disko": "disko_2",
+                "systems": ["srvos", "systems"],
+            },
+        )
+        assert updatable_inputs(lock) == ["disko", "srvos"]
+
+
+class TestDescribeInputChange:
+    def test_github_input_links_the_compare_view(self):
+        from updater.__main__ import describe_input_change
+
+        def lock(rev: str) -> dict:
+            node = {
+                "locked": {"type": "github", "owner": "o", "repo": "r", "rev": rev},
+                "original": {"type": "github", "owner": "o", "repo": "r"},
+            }
+            return lock_with({"r_node": node}, {"thing": "r_node"})
+
+        title, body = describe_input_change(lock("a" * 40), lock("b" * 40), "thing")
+        assert title == "flake: update thing"
+        assert "aaaaaaaaaaaa" in body and "bbbbbbbbbbbb" in body
+        assert "https://github.com/o/r/compare/" + "a" * 40 + "..." + "b" * 40 in body
+
+    def test_other_input_names_both_revisions(self):
+        from updater.__main__ import describe_input_change
+
+        def lock(rev: str) -> dict:
+            node = {
+                "locked": {"type": "git", "url": "https://git.example/x", "rev": rev}
+            }
+            return lock_with({"x": node}, {"x": "x"})
+
+        _, body = describe_input_change(lock("1" * 40), lock("2" * 40), "x")
+        assert "111111111111" in body and "222222222222" in body
+        assert "compare" not in body

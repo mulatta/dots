@@ -1,12 +1,15 @@
 """
-Update third-party packages in ./packages directory.
+Update third-party packages in ./packages directory, or flake inputs.
 
 This script auto-discovers updatable packages:
 1. Packages with `nix-update-args` file -> run nix-update with those args
 2. Packages with `update.py` file -> import and call main()
 
+With --inputs it updates each flake input instead, one pull request per input.
+
 Usage:
     python3 -m updater [--dry-run] [--package NAME] [--list] [--pr]
+    python3 -m updater --inputs [--dry-run]
 """
 
 import argparse
@@ -22,6 +25,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 PLACEHOLDER_HASH = "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+SEPARATELY_UPDATED_INPUTS = {"nixpkgs"}
 
 
 @dataclass
@@ -389,6 +393,130 @@ def _run_update_and_create_pr(
     return True
 
 
+def updatable_inputs(lock: dict) -> list[str]:
+    """Root inputs that have their own lock entry, minus those updated elsewhere."""
+    root = lock["nodes"]["root"]["inputs"]
+    return sorted(
+        name
+        for name, node in root.items()
+        if isinstance(node, str) and name not in SEPARATELY_UPDATED_INPUTS
+    )
+
+
+def describe_input_change(old: dict, new: dict, name: str) -> tuple[str, str]:
+    """Title and body of the pull request that moves one input."""
+
+    def locked(lock: dict) -> dict:
+        return lock["nodes"][lock["nodes"]["root"]["inputs"][name]]["locked"]
+
+    before, after = locked(old), locked(new)
+    old_rev, new_rev = before.get("rev", "?"), after.get("rev", "?")
+    body = f"Move `{name}` from `{old_rev[:12]}` to `{new_rev[:12]}`."
+    if after.get("type") == "github":
+        compare = f"https://github.com/{after['owner']}/{after['repo']}/compare/{old_rev}...{new_rev}"
+        body += f" Changes: {compare}"
+    return f"flake: update {name}", body
+
+
+def create_pr_for_input(name: str, flake_root: Path, dry_run: bool = False) -> bool:
+    """Update one flake input in a worktree and open or refresh its pull request."""
+    branch = f"update-input/{name}"
+    print(f"\n{name}:")
+    with tempfile.TemporaryDirectory() as tmpdir:
+        worktree = Path(tmpdir) / "worktree"
+        added = run_cmd(
+            ["git", "worktree", "add", "--detach", str(worktree), "HEAD"],
+            cwd=flake_root,
+            check=False,
+        )
+        if added.returncode != 0:
+            print(f"  Error creating worktree: {added.stderr}")
+            return False
+        try:
+            old = json.loads((worktree / "flake.lock").read_text())
+            updated = run_cmd(
+                ["nix", "flake", "update", name], cwd=worktree, check=False
+            )
+            if updated.returncode != 0:
+                print(f"  Error updating: {updated.stderr.strip()}")
+                return False
+            new = json.loads((worktree / "flake.lock").read_text())
+            if old == new:
+                print("  up to date")
+                return True
+            title, body = describe_input_change(old, new, name)
+            print(f"  {body}")
+            if dry_run:
+                return True
+            run_cmd(["git", "commit", "-m", title, "flake.lock"], cwd=worktree)
+            pushed = run_cmd(
+                ["git", "push", "-f", "origin", f"HEAD:refs/heads/{branch}"],
+                cwd=worktree,
+                check=False,
+            )
+            if pushed.returncode != 0:
+                print(f"  Error pushing: {pushed.stderr}")
+                return False
+            open_prs = run_cmd(
+                [
+                    "gh",
+                    "pr",
+                    "list",
+                    "--head",
+                    branch,
+                    "--state",
+                    "open",
+                    "--json",
+                    "number",
+                    "--jq",
+                    "length",
+                ],
+                cwd=worktree,
+            ).stdout.strip()
+            if open_prs != "0":
+                print("  refreshed the open pull request")
+                return True
+            created = run_cmd(
+                [
+                    "gh",
+                    "pr",
+                    "create",
+                    "--head",
+                    branch,
+                    "--title",
+                    title,
+                    "--body",
+                    body,
+                    "--label",
+                    "dependencies",
+                ],
+                cwd=worktree,
+                check=False,
+            )
+            if created.returncode != 0:
+                print(f"  Error creating PR: {created.stderr}")
+                return False
+            print(f"  Created PR: {created.stdout.strip()}")
+            return True
+        finally:
+            run_cmd(
+                ["git", "worktree", "remove", "--force", str(worktree)],
+                cwd=flake_root,
+                check=False,
+            )
+
+
+def update_inputs(flake_root: Path, dry_run: bool) -> int:
+    lock = json.loads((flake_root / "flake.lock").read_text())
+    results = [
+        create_pr_for_input(name, flake_root, dry_run)
+        for name in updatable_inputs(lock)
+    ]
+    print(f"\n{'=' * 40}")
+    print(f"Results: {results.count(True)} succeeded, {results.count(False)} failed")
+    return 0 if all(results) else 1
+
+
 def list_packages(packages: list[Package]) -> None:
     """List all discovered packages."""
     print("Packages with nix-update:")
@@ -428,10 +556,17 @@ def main() -> int:
         action="store_true",
         help="Create a PR for each updated package (uses git worktrees)",
     )
+    parser.add_argument(
+        "--inputs",
+        action="store_true",
+        help="Update each flake input except nixpkgs, one PR per input",
+    )
 
     args = parser.parse_args()
 
     flake_root = get_flake_root()
+    if args.inputs:
+        return update_inputs(flake_root, args.dry_run)
     pkgs_dir = flake_root / "packages"
 
     packages = discover_packages(pkgs_dir)

@@ -93,6 +93,23 @@ in
     '';
   };
 
+  onSchedule.update-inputs = {
+    when = {
+      dayOfWeek = [ "Mon" ];
+      hour = 1;
+      minute = 0;
+    };
+    outputs.effects.update-inputs =
+      mkRepoEffect "update-inputs"
+        {
+          checkout = true;
+          extraInputs = [ inputs.self.packages.x86_64-linux.updater ];
+        }
+        ''
+          updater --inputs
+        '';
+  };
+
   onSchedule.update-packages = {
     when = {
       hour = 19;
