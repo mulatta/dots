@@ -32,6 +32,15 @@ cd && rsync -aR --delay-updates --chmod=D2750,F0640 \
 The module reads those four roots through `session_sources` and labels their sessions with
 the machine key `md5(<name>)`. Removing a pushed file does not remove the archived session.
 
+`hosts.<name>.worktrees` names the folder where that host keeps git worktrees as
+`<repo>/<branch>`, written as the host's sessions record it, such as
+`/Users/alice/.worktrees`. The archive has no checkout to walk, so agentsview needs a
+rule to file such a session under `<repo>`. `config.toml` rules apply only to the
+archive's own machine key, so `agentsview-worktree-mappings` keeps the rules in the
+archive through the API. On every start it leaves each host with exactly that one rule,
+`{repo}/*` under its `worktrees`, and removes every other rule, including ones added on
+the Settings page.
+
 agentsview writes `config.toml` itself. It generates `cursor_secret` and stores Settings
 page edits there. The module merges `settings` over that file on every start, so managed
 keys win and the rest survive. Settings page edits to managed keys are lost on restart.

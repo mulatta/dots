@@ -26,6 +26,7 @@ let
   urlHost = host: if lib.hasInfix ":" host then "[${host}]" else host;
 
   sessionDirs = import ./session-dirs.nix;
+  machineKey = builtins.hashString "md5";
   listenType =
     (options.services.nginx.virtualHosts.type.nestedTypes.elemType.getSubOptions [ ]).listen.type;
 
@@ -35,7 +36,7 @@ let
       lib.mapAttrsToList (dir: agent: {
         inherit agent;
         dir = "${inboxDir}/${host}/${dir}";
-        machine = builtins.hashString "md5" host;
+        machine = machineKey host;
       }) sessionDirs
     ) cfg.hosts
   );
@@ -93,6 +94,21 @@ let
     SystemCallArchitectures = "native";
     UMask = "0077";
   };
+
+  worktreeRules = pkgs.writeText "agentsview-worktree-rules.json" (
+    builtins.toJSON (
+      lib.mapAttrs' (host: h: lib.nameValuePair (machineKey host) h.worktrees) (
+        lib.filterAttrs (_: h: h.worktrees != null) cfg.hosts
+      )
+    )
+  );
+
+  syncWorktreeMappings = pkgs.writers.writePython3Bin "agentsview-worktree-mappings" {
+    flakeIgnore = [
+      "E501"
+      "W503"
+    ];
+  } (builtins.readFile ./worktree-mappings.py);
 
   managedSettings = pkgs.writeText "agentsview-managed.json" (
     builtins.toJSON (lib.filterAttrs (_: v: v != null) cfg.settings)
@@ -158,6 +174,15 @@ in
           options.publicKey = mkOption {
             type = types.str;
             description = "SSH public key the host pushes its sessions with.";
+          };
+          options.worktrees = mkOption {
+            type = types.nullOr (types.strMatching "/.*");
+            default = null;
+            example = "/home/alice/.worktrees";
+            description = ''
+              Absolute path, as the host's sessions record it, under which the host keeps git
+              worktrees as `<repo>/<branch>`. agentsview files a session there under `<repo>`.
+            '';
           };
         }
       );
@@ -397,6 +422,31 @@ in
         };
       })
     ];
+
+    # Rules live in the archive per machine; config.toml rules reach only local sessions.
+    systemd.services.agentsview-worktree-mappings = mkIf (cfg.hosts != { }) {
+      description = "Keep one agentsview worktree rule per pushing host";
+      wantedBy = [ "multi-user.target" ];
+      requires = [ "agentsview.service" ];
+      after = [ "agentsview.service" ];
+      environment = lib.optionalAttrs (cfg.authTokenFile != null) {
+        AGENTSVIEW_TOKEN_FILE = "/run/credentials/agentsview-worktree-mappings.service/auth-token";
+      };
+      serviceConfig = {
+        Type = "oneshot";
+        RemainAfterExit = true;
+        ExecStart = lib.escapeShellArgs [
+          (lib.getExe syncWorktreeMappings)
+          "--url"
+          "http://${urlHost cfg.host}:${toString cfg.port}"
+          "--rules"
+          worktreeRules
+        ];
+        DynamicUser = true;
+        LoadCredential = optional (cfg.authTokenFile != null) "auth-token:${cfg.authTokenFile}";
+      }
+      // hardening;
+    };
 
     systemd.services.agentsview-mcp = mkIf cfg.mcp.enable {
       description = "agentsview MCP server";

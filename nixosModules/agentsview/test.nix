@@ -27,6 +27,13 @@ let
       {"payload":{"content":[{"text":"Done.","type":"output_text"}],"role":"assistant"},"timestamp":"2024-01-01T10:01:05Z","type":"response_item"}
     '';
 
+  worktreeSession = pkgs.writeText "worktree.jsonl" ''
+    {"type":"user","timestamp":"2024-01-02T10:00:00Z","message":{"content":"worktreemarker tidy the module"},"cwd":"/home/alice/.worktrees/sample-app/feat-x"}
+    {"type":"assistant","timestamp":"2024-01-02T10:00:05Z","message":{"model":"claude-sonnet-4-20250514","content":[{"type":"text","text":"Tidying."}]}}
+    {"type":"user","timestamp":"2024-01-02T10:05:00Z","message":{"content":"Thanks"},"cwd":"/home/alice/.worktrees/sample-app/feat-x"}
+    {"type":"assistant","timestamp":"2024-01-02T10:05:05Z","message":{"model":"claude-sonnet-4-20250514","content":[{"type":"text","text":"Done."}]}}
+  '';
+
   pi = pkgs.writeText "pi.jsonl" ''
     {"type":"session","version":3,"id":"pi-session","timestamp":"2025-01-01T10:00:00Z","cwd":"/tmp"}
     {"type":"message","id":"e1","parentId":null,"timestamp":"2025-01-01T10:00:01Z","message":{"role":"user","content":[{"type":"text","text":"pimarker fix the build"}],"timestamp":1735725601000}}
@@ -37,6 +44,7 @@ let
 
   sessions = {
     ".claude/projects/-tmp/s1.jsonl" = claude;
+    ".claude/projects/-home-alice--worktrees-sample-app-feat-x/s2.jsonl" = worktreeSession;
     ".codex/sessions/2024/01/01/rollout-2024-01-01T10-00-00-codex-live.jsonl" =
       codex "codex-live" "codexlivemarker";
     ".codex/archived_sessions/rollout-2024-01-01T10-00-00-codex-archived.jsonl" =
@@ -123,8 +131,14 @@ pkgs.testers.runNixOSTest {
           authHeaderFile = pkgs.writeText "nginx-auth.conf" "proxy_set_header Authorization \"Bearer ${token}\";";
         };
         hosts = {
-          hosta.publicKey = sshKeys.snakeOilPublicKey;
-          hostb.publicKey = sshKeys.snakeOilEd25519PublicKey;
+          hosta = {
+            publicKey = sshKeys.snakeOilPublicKey;
+            worktrees = "/home/alice/.worktrees";
+          };
+          hostb = {
+            publicKey = sshKeys.snakeOilEd25519PublicKey;
+            worktrees = "/Users/bob/.worktrees";
+          };
         };
       };
     };
@@ -179,7 +193,7 @@ pkgs.testers.runNixOSTest {
 
     with subtest("every session root the home-manager push sends reaches the archive"):
         client.succeed("su alice -c ${push}")
-        for marker in ["claudemarker", "codexlivemarker", "codexarchivedmarker", "pimarker"]:
+        for marker in ["claudemarker", "worktreemarker", "codexlivemarker", "codexarchivedmarker", "pimarker"]:
             collector.wait_until_succeeds(
                 f"{api}/search -G --data-urlencode q={marker} | grep -q '\"count\":[1-9]'",
                 timeout=timedelta(minutes=2),
@@ -189,6 +203,35 @@ pkgs.testers.runNixOSTest {
         listed = json.loads(collector.succeed(f"{api}/sessions"))["sessions"]
         machine_keys = {s["machine"] for s in listed}
         assert machine_keys == {"${builtins.hashString "md5" "hosta"}"}, listed
+
+    hosta = "${builtins.hashString "md5" "hosta"}"
+    hostb = "${builtins.hashString "md5" "hostb"}"
+    mappings_api = f"{api}/settings/worktree-mappings"
+
+    def mappings(machine):
+        return json.loads(collector.succeed(
+            f"{mappings_api} -G --data-urlencode machine={machine}"
+        ))["mappings"]
+
+    with subtest("each pushing host has its one worktree rule"):
+        collector.wait_for_unit("agentsview-worktree-mappings.service")
+        for machine, prefix in [(hosta, "/home/alice/.worktrees"), (hostb, "/Users/bob/.worktrees")]:
+            [rule] = mappings(machine)
+            assert (rule["path_prefix"], rule["pattern"]) == (prefix, "{repo}/*"), rule
+
+    with subtest("a session in a worktree is filed under its repository"):
+        listed = json.loads(collector.succeed(f"{api}/sessions"))["sessions"]
+        projects = {s["project"] for s in listed}
+        assert "sample_app" in projects, projects
+
+    with subtest("rerunning the rules removes others and keeps the one rule"):
+        kept = mappings(hosta)[0]["id"]
+        stray = json.dumps({"machine": hosta, "path_prefix": "/home/alice/elsewhere", "pattern": "{repo}/*"})
+        collector.succeed(f"{mappings_api} -X POST -H 'Content-Type: application/json' -d {shlex.quote(stray)}")
+        assert len(mappings(hosta)) == 2
+        collector.systemctl("restart agentsview-worktree-mappings.service")
+        [rule] = mappings(hosta)
+        assert rule["id"] == kept, rule
 
     def http_code(*args):
         return collector.succeed(
