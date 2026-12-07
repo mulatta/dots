@@ -35,13 +35,13 @@ let
       for = "5m";
       annotations.description = "{{ $labels.host }} has not answered a scrape for 5 minutes.";
     };
-    RusticBackupFailed = {
-      expr = ''task_exit_status{name="${backupJob}"} != 0'';
-      annotations.description = "The last Rustic backup on {{ $labels.host }} failed.";
+    TaskFailed = {
+      expr = "task_exit_status != 0";
+      annotations.description = "The last run of {{ $labels.name }} on {{ $labels.host }} failed.";
     };
-    RusticBackupStale = {
-      expr = ''time() - task_last_run{name="${backupJob}"} > 36 * 3600'';
-      annotations.description = "Rustic on {{ $labels.host }} has not finished a backup for 36 hours.";
+    DailyTaskNotRun = {
+      expr = ''time() - task_last_run{frequency="daily"} > 36 * 3600'';
+      annotations.description = "{{ $labels.name }} on {{ $labels.host }} has not finished for 36 hours.";
     };
     MemoryPressure = {
       expr = ''pressure_avg300{resource="memory", type="full"} > 10'';
