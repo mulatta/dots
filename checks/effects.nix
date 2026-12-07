@@ -67,6 +67,32 @@ in
     '';
   };
 
+  onSchedule.update-nixpkgs = {
+    # rebase-fork.yml is scheduled for Sunday but GitHub starts it hours late.
+    when = {
+      dayOfWeek = [ "Mon" ];
+      hour = 0;
+      minute = 0;
+    };
+    outputs.effects.update-nixpkgs = mkRepoEffect "update-nixpkgs" { checkout = true; } ''
+      nix flake update nixpkgs
+      if git diff --quiet flake.lock; then
+        echo "nixpkgs is current"
+        exit 0
+      fi
+
+      branch=update-nixpkgs
+      git checkout -B "$branch"
+      git commit -m "flake: update nixpkgs" flake.lock
+      git push -f origin "$branch"
+      if [ "$(gh pr list --head "$branch" --state open --json number --jq length)" -eq 0 ]; then
+        gh pr create --head "$branch" \
+          --title "flake: update nixpkgs" \
+          --body "Move nixpkgs to the current tip of the fork, which rebase-fork.yml rebases onto nixos-unstable every week."
+      fi
+    '';
+  };
+
   onSchedule.update-packages = {
     when = {
       hour = 19;
