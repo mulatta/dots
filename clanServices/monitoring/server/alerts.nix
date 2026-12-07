@@ -200,6 +200,11 @@ in
               for = "5m";
               annotations.description = "{{ $labels.host }} has shipped no fluent-bit heartbeat for 5 minutes.";
             }
+            {
+              alert = "CollationVersionMismatch";
+              expr = ''_time:10m unit:="postgresql.service" "version mismatch" | extract_regexp '(?P<kind>database|collation) "(?P<name>[^"]+)" has (a collation )?version mismatch' | stats by (host, kind, name) count() as warnings | filter warnings:>0'';
+              annotations.description = "PostgreSQL on {{ $labels.host }} reports a {{ $labels.kind }} {{ $labels.name }} indexed under another collation version. Reindex what uses it, then run ALTER DATABASE ... REFRESH COLLATION VERSION or ALTER COLLATION ... REFRESH VERSION.";
+            }
           ];
         }
       ];
