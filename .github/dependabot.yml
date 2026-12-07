@@ -6,6 +6,9 @@ updates:
     labels:
       - "dependencies"
       - "auto-merge"
+    # The update-nixpkgs nixbot effect moves nixpkgs.
+    ignore:
+      - dependency-name: "nixpkgs"
     schedule:
       interval: "weekly"
   - package-ecosystem: "github-actions"
