@@ -35,14 +35,6 @@ let
       for = "5m";
       annotations.description = "{{ $labels.host }} has not answered a scrape for 5 minutes.";
     };
-    TaskFailed = {
-      expr = "task_exit_status != 0";
-      annotations.description = "The last run of {{ $labels.name }} on {{ $labels.host }} failed.";
-    };
-    DailyTaskNotRun = {
-      expr = ''time() - task_last_run{frequency="daily"} > 36 * 3600'';
-      annotations.description = "{{ $labels.name }} on {{ $labels.host }} has not finished for 36 hours.";
-    };
     TimerInactive = {
       expr = "systemd_timer_active == 0";
       for = "10m";
@@ -75,10 +67,10 @@ let
       expr = "security_txt_expires - time() < 60 * 86400";
       annotations.description = "security.txt on {{ $labels.host }} expires in {{ $value | humanizeDuration }}. Raise expires in machines/cask/modules/nginx/mulatta-io.nix and deploy cask.";
     };
-    RusticBackupNeverReported = {
-      expr = ''count by (host) (up{job="telegraf"}) unless count by (host) (task_last_run{name="${backupJob}"})'';
-      for = "36h";
-      annotations.description = "{{ $labels.host }} has reported no Rustic backup for 36 hours.";
+    RusticBackupMissing = {
+      expr = ''count by (host) (up{job="telegraf"}) unless count by (host) (systemd_timer_active{timer="${backupJob}.timer"})'';
+      for = "1h";
+      annotations.description = "{{ $labels.host }} has no Rustic backup timer.";
     };
     SystemdServiceFailed = {
       expr = ''systemd_units_active_code{name!~"user@\\d+.service"} == 3'';
