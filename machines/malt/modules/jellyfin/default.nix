@@ -128,10 +128,6 @@ in
 
   systemd.tmpfiles.rules = [
     "d /srv/media 0755 root media -"
-    "d /srv/media/movies 0755 jellyfin jellyfin -"
-    "d /srv/media/tv 0755 jellyfin jellyfin -"
-    "d /srv/media/music 0755 jellyfin jellyfin -"
-    "d /srv/media/videos 0755 root media -"
     "d /var/lib/jellyfin/plugins 0750 jellyfin jellyfin -"
     "d /var/lib/jellyfin/plugins/configurations 0750 jellyfin jellyfin -"
   ];
