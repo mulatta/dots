@@ -83,7 +83,6 @@ in
         inherit mediaDir;
         # Neko runs on citra; Chromium only answers DevTools requests addressed by IP.
         cdpUrl = "http://${citra.ipv4}:${toString cdpPort}";
-        triggerUrl = "https://ntfy.mulatta.io/job-01";
         reportUrl = "https://ntfy.mulatta.io/automation";
         ntfyCredentialFile = vars.ntfy-job-01.files.credential.path;
       };

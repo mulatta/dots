@@ -87,8 +87,6 @@ in
       auth-default-access = "deny-all";
       auth-access = [
         "automation:automation:write-only"
-        "automation:job-01:write-only"
-        "job-01:job-01:read-only"
         "job-01:automation:write-only"
       ];
       enable-signup = false;
