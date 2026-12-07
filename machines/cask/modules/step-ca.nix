@@ -146,7 +146,7 @@ in
   services.nginx.virtualHosts.${domain} = {
     addSSL = true;
     enableACME = true;
-    locations."/".proxyPass = "https://localhost:${toString config.services.step-ca.port}";
+    locations."/".proxyPass = "https://127.0.0.1:${toString config.services.step-ca.port}";
     locations."= /ca.crt".alias =
       config.clan.core.vars.generators.step-intermediate-cert.files."intermediate.crt".path;
   };

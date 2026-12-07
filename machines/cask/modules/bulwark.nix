@@ -102,7 +102,7 @@ in
     forceSSL = true;
     locations = {
       "/" = {
-        proxyPass = "http://localhost:${toString config.services.bulwark.port}";
+        proxyPass = "http://[::1]:${toString config.services.bulwark.port}";
         proxyWebsockets = true;
       };
       "= /.well-known/oauth-authorization-server" = stalwartProxyLocation;
