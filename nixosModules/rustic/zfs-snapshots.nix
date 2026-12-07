@@ -38,6 +38,19 @@ let
   indexedDatasetsFor =
     backup: lib.imap0 (index: fileSystem: fileSystem // { inherit index; }) (datasetsFor backup);
 
+  # A snapshot of a dataset does not hold the datasets mounted inside it.
+  nestedMounts =
+    backup:
+    lib.filter (
+      fileSystem:
+      lib.any (
+        source:
+        toString source != fileSystem.mountPoint && pathIsWithin (toString source) fileSystem.mountPoint
+      ) backup.sources
+    ) zfsFileSystems;
+
+  bindOrder = backup: lib.sort (a: b: toString a < toString b) backup.sources;
+
   snapshotName = name: "rustic-${name}";
   runtimeDirectory = name: "/run/rustic-zfs/${name}";
   treeRoot = name: "${runtimeDirectory name}/tree";
@@ -94,7 +107,7 @@ let
       ${lib.optionalString (lib.length backup.sources > 1) (
         lib.concatMapStringsSep "\n" (source: ''
           ${pkgs.util-linux}/bin/umount ${lib.escapeShellArg (bindMountPoint name source)} 2>/dev/null || true
-        '') (lib.reverseList backup.sources)
+        '') (lib.reverseList (bindOrder backup))
       )}
       ${lib.concatMapStringsSep "\n" (fileSystem: ''
         ${pkgs.util-linux}/bin/umount ${lib.escapeShellArg (stagingMountPoint name fileSystem)} 2>/dev/null || true
@@ -117,7 +130,7 @@ let
         lib.concatMapStringsSep "\n" (source: ''
           ${pkgs.coreutils}/bin/mkdir -p ${lib.escapeShellArg (bindMountPoint name source)}
           ${pkgs.util-linux}/bin/mount --bind -o ro ${lib.escapeShellArg (snapshotSource name source)} ${lib.escapeShellArg (bindMountPoint name source)}
-        '') backup.sources
+        '') (bindOrder backup)
       )}
     '';
 
@@ -131,7 +144,7 @@ let
       ${lib.optionalString (lib.length backup.sources > 1) (
         lib.concatMapStringsSep "\n" (source: ''
           ${pkgs.util-linux}/bin/umount ${lib.escapeShellArg (bindMountPoint name source)} 2>/dev/null || true
-        '') (lib.reverseList backup.sources)
+        '') (lib.reverseList (bindOrder backup))
       )}
       ${lib.concatMapStringsSep "\n" (fileSystem: ''
         ${pkgs.util-linux}/bin/umount ${lib.escapeShellArg (stagingMountPoint name fileSystem)} 2>/dev/null || true
@@ -201,6 +214,19 @@ in
           assertion = lib.all (source: pathToDataset source != null) backup.sources;
           message = "Every source in Rustic ZFS backup ${name} must belong to a declared ZFS filesystem";
         }
+        (
+          let
+            missing = lib.filter (fileSystem: !lib.elem fileSystem.mountPoint (map toString backup.sources)) (
+              nestedMounts backup
+            );
+          in
+          {
+            assertion = missing == [ ];
+            message = "Rustic ZFS backup ${name} would skip ${
+              lib.concatMapStringsSep ", " (fileSystem: fileSystem.mountPoint) missing
+            }: a dataset mounted inside a source is not in that source's snapshot. Add it to clan.core.state.<name>.folders.";
+          }
+        )
       ]) zfsBackups
     );
 
