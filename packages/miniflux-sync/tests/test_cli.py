@@ -7,7 +7,11 @@ import miniflux
 import pytest
 import requests
 
-from miniflux_sync.bootstrap import BootstrapError, _ensure_webhook_integration
+from miniflux_sync.bootstrap import (
+    BootstrapError,
+    _ensure_api_key,
+    _ensure_webhook_integration,
+)
 from miniflux_sync.cli import default_config_path, load_manifest, sync_feeds
 
 
@@ -50,6 +54,17 @@ class FakeCursor:
 
     def execute(self, query: str, params: tuple[Any, ...]) -> None:
         self.queries.append((query, params))
+
+
+def test_ensure_api_key_stores_the_token_hash() -> None:
+    cursor = FakeCursor()
+
+    _ensure_api_key(cursor, 7, "secret-token", "sync")
+
+    query, params = cursor.queries[0]
+    assert "token_hash" in query
+    assert "sha256(convert_to(%s, 'UTF8'))" in query
+    assert params == (7, "secret-token", "sync")
 
 
 def test_ensure_webhook_integration_updates_declared_fields() -> None:

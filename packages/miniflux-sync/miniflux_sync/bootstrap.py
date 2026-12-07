@@ -142,17 +142,17 @@ def _ensure_default_rows(cur: psycopg.Cursor[DictRow], user_id: int) -> None:
 
 
 def _ensure_api_key(
-    cur: psycopg.Cursor[DictRow],
+    cur: SqlExecutor,
     user_id: int,
     api_token: str,
     api_key_description: str,
 ) -> None:
     cur.execute(
         """
-        INSERT INTO api_keys (user_id, token, description)
-        VALUES (%s, %s, %s)
+        INSERT INTO api_keys (user_id, token_hash, description)
+        VALUES (%s, sha256(convert_to(%s, 'UTF8')), %s)
         ON CONFLICT (user_id, description)
-        DO UPDATE SET token = EXCLUDED.token
+        DO UPDATE SET token_hash = EXCLUDED.token_hash
         """,
         (user_id, api_token, api_key_description),
     )
