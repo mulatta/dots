@@ -331,6 +331,8 @@ def inspect_secret(
 AGENT = "systemd-tty-ask-password-agent"
 PROBE = {"BatchMode": "yes", "ConnectTimeout": "5"}
 PROBE_SECONDS = 15
+READBACK_ATTEMPTS = 5
+READBACK_SECONDS = 3
 POLL_SECONDS = 2
 
 
@@ -851,8 +853,20 @@ def _switch(machine: str, target: Remote, system: str, action: str) -> int:
     )
 
 
+def _running_after_switch(target: Remote) -> str | None:
+    for _ in range(READBACK_ATTEMPTS):
+        running = _resolve(target, RUNNING)
+        if running is not None:
+            return running
+        time.sleep(READBACK_SECONDS)
+    return None
+
+
 def _report_switch(machine: str, target: Remote, system: str, back: str) -> None:
-    if _resolve(target, RUNNING) != system:
+    running = _running_after_switch(target)
+    if running is None:
+        _fail(f"{machine}: cannot read what it runs after the switch; {back}")
+    if running != system:
         _fail(f"{machine}: it does not run {system} after the switch; {back}")
     failed = (
         _answer(target, ["systemctl", "--failed", "--no-legend", "--plain"]) or ""
@@ -1134,7 +1148,7 @@ def deploy(_: Context, machine: str, expect: str, pr: int = 0) -> None:
         _activate(machine, target, system)
     else:
         system = _deploy_main(machine)
-        running = _resolve(target, RUNNING)
+        running = _running_after_switch(target)
         if running != system:
             print(
                 f"{machine}: clan built {running}, CI built {system}; the evaluation is impure"
