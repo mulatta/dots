@@ -1,6 +1,7 @@
 {
   config,
-  self,
+  lib,
+  pkgs,
   ...
 }:
 let
@@ -22,72 +23,121 @@ let
     '';
   };
   vars = config.clan.core.vars.generators;
-in
-{
-  imports = [ self.inputs.srvos.nixosModules.roles-prometheus ];
 
-  services.prometheus.enable = false;
-
-  srvos.prometheus.ruleGroups = {
-    srvosAlerts.alertRules = {
-      PrometheusNotConnectedToAlertmanager.enable = false;
-      PrometheusRuleEvaluationFailures.enable = false;
-      PrometheusTemplateExpansionFailures.enable = false;
-      # srvos derives the host from the instance address, which is a Naru IP here.
-      TelegrafDown.enable = false;
-      # Swap fills with pages pushed out long ago, and zram keeps them compressed
-      # in memory, so its share says nothing about pressure now.
-      SwapUsing30Percent.enable = false;
+  alertRules = {
+    Watchdog = {
+      expr = "vector(1)";
+      for = "0m";
+      annotations.description = "Always firing; its absence means the alerting pipeline is broken.";
     };
-
-    dots.alertRules = {
-      Watchdog = {
-        expr = "vector(1)";
-        for = "0m";
-        annotations.description = "Always firing; its absence means the alerting pipeline is broken.";
-      };
-      HostDown = {
-        expr = ''up{job="telegraf"} == 0'';
-        for = "5m";
-        annotations.description = "{{ $labels.host }} has not answered a scrape for 5 minutes.";
-      };
-      RusticBackupFailed = {
-        expr = ''task_exit_status{name="${backupJob}"} != 0'';
-        annotations.description = "The last Rustic backup on {{ $labels.host }} failed.";
-      };
-      RusticBackupStale = {
-        expr = ''time() - task_last_run{name="${backupJob}"} > 36 * 3600'';
-        annotations.description = "Rustic on {{ $labels.host }} has not finished a backup for 36 hours.";
-      };
-      MemoryPressure = {
-        expr = ''pressure_avg300{resource="memory", type="full"} > 10'';
-        for = "10m";
-        annotations.description = "Every task on {{ $labels.host }} waited for memory {{ $value | printf \"%.0f\" }}% of the last five minutes.";
-      };
-      SwapAlmostFull = {
-        expr = "mem_swap_total - (mem_swap_cached + mem_swap_free) > mem_swap_total * 0.9";
-        for = "15m";
-        annotations.description = "{{ $labels.host }} has used 90% of its swap for 15 minutes; the next allocation that does not fit ends in the OOM killer.";
-      };
-      DureIntermediateExpiring = {
-        expr = ''x509_cert_expiry{common_name="dure intermediate ca"} < 90 * 86400'';
-        annotations.description = "The dure intermediate certificate expires in {{ $value | humanizeDuration }}. Run `inv renew-intermediate` from a dots checkout that can decrypt the root key.";
-      };
-      ServedCertificateExpiring = {
-        expr = ''x509_cert_expiry{san!=""} < 14 * 86400'';
-        annotations.description = "{{ $labels.source }} on {{ $labels.host }} serves a certificate for {{ $labels.common_name }} that expires in {{ $value | humanizeDuration }}. ACME renews 30 days before expiry, so renewal has failed for over two weeks. Read the acme-order-renew units on {{ $labels.host }}.";
-      };
-      SecurityTxtExpiring = {
-        expr = "security_txt_expires - time() < 60 * 86400";
-        annotations.description = "security.txt on {{ $labels.host }} expires in {{ $value | humanizeDuration }}. Raise expires in machines/cask/modules/nginx/mulatta-io.nix and deploy cask.";
-      };
-      RusticBackupNeverReported = {
-        expr = ''count by (host) (up{job="telegraf"}) unless count by (host) (task_last_run{name="${backupJob}"})'';
-        for = "36h";
-        annotations.description = "{{ $labels.host }} has reported no Rustic backup for 36 hours.";
-      };
+    HostDown = {
+      expr = ''up{job="telegraf"} == 0'';
+      for = "5m";
+      annotations.description = "{{ $labels.host }} has not answered a scrape for 5 minutes.";
+    };
+    RusticBackupFailed = {
+      expr = ''task_exit_status{name="${backupJob}"} != 0'';
+      annotations.description = "The last Rustic backup on {{ $labels.host }} failed.";
+    };
+    RusticBackupStale = {
+      expr = ''time() - task_last_run{name="${backupJob}"} > 36 * 3600'';
+      annotations.description = "Rustic on {{ $labels.host }} has not finished a backup for 36 hours.";
+    };
+    MemoryPressure = {
+      expr = ''pressure_avg300{resource="memory", type="full"} > 10'';
+      for = "10m";
+      annotations.description = "Every task on {{ $labels.host }} waited for memory {{ $value | printf \"%.0f\" }}% of the last five minutes.";
+    };
+    SwapAlmostFull = {
+      expr = "mem_swap_total - (mem_swap_cached + mem_swap_free) > mem_swap_total * 0.9";
+      for = "15m";
+      annotations.description = "{{ $labels.host }} has used 90% of its swap for 15 minutes; the next allocation that does not fit ends in the OOM killer.";
+    };
+    DureIntermediateExpiring = {
+      expr = ''x509_cert_expiry{common_name="dure intermediate ca"} < 90 * 86400'';
+      annotations.description = "The dure intermediate certificate expires in {{ $value | humanizeDuration }}. Run `inv renew-intermediate` from a dots checkout that can decrypt the root key.";
+    };
+    ServedCertificateExpiring = {
+      expr = ''x509_cert_expiry{san!=""} < 14 * 86400'';
+      annotations.description = "{{ $labels.source }} on {{ $labels.host }} serves a certificate for {{ $labels.common_name }} that expires in {{ $value | humanizeDuration }}. ACME renews 30 days before expiry, so renewal has failed for over two weeks. Read the acme-order-renew units on {{ $labels.host }}.";
+    };
+    SecurityTxtExpiring = {
+      expr = "security_txt_expires - time() < 60 * 86400";
+      annotations.description = "security.txt on {{ $labels.host }} expires in {{ $value | humanizeDuration }}. Raise expires in machines/cask/modules/nginx/mulatta-io.nix and deploy cask.";
+    };
+    RusticBackupNeverReported = {
+      expr = ''count by (host) (up{job="telegraf"}) unless count by (host) (task_last_run{name="${backupJob}"})'';
+      for = "36h";
+      annotations.description = "{{ $labels.host }} has reported no Rustic backup for 36 hours.";
+    };
+    SystemdServiceFailed = {
+      expr = ''systemd_units_active_code{name!~"user@\\d+.service"} == 3'';
+      annotations.description = "{{ $labels.name }} on {{ $labels.host }} has failed.";
+    };
+    OomKills = {
+      expr = "increase(kernel_vmstat_oom_kill[5m]) > 0";
+      annotations.description = "The OOM killer ended {{ $value | printf \"%.0f\" }} processes on {{ $labels.host }} in the last 5 minutes.";
+    };
+    Filesystem80percentFull = {
+      expr = ''disk_used_percent{mode!="ro"} >= 80'';
+      for = "10m";
+      annotations.description = "{{ $labels.path }} on {{ $labels.host }} is {{ $value | printf \"%.0f\" }}% full.";
+    };
+    FilesystemInodesFull = {
+      expr = "disk_inodes_free / disk_inodes_total < 0.10";
+      for = "10m";
+      annotations.description = "{{ $labels.path }} on {{ $labels.host }} has less than 10% of its inodes free.";
+    };
+    ZfsErrors = {
+      expr = "zfs_arcstats_l2_io_error + zfs_dmu_tx_error + zfs_arcstats_l2_writes_error > 0";
+      annotations.description = "ZFS on {{ $labels.host }} reports I/O or transaction errors.";
+    };
+    ZpoolErrors = {
+      expr = "zpool_status_errors > 0";
+      annotations.description = "Pool {{ $labels.name }} on {{ $labels.host }} reports errors.";
+    };
+    SmartErrors = {
+      expr = ''smart_device_health_ok{enabled!="Disabled"} != 1'';
+      annotations.description = "SMART reports {{ $labels.device }} on {{ $labels.host }} as unhealthy.";
+    };
+    UnusualDiskReadLatency = {
+      expr = "rate(diskio_read_time[5m]) / rate(diskio_reads[5m]) > 100 and rate(diskio_reads[5m]) > 0";
+      for = "15m";
+      annotations.description = "Reads from {{ $labels.name }} on {{ $labels.host }} have taken over 100 ms each for 15 minutes.";
+    };
+    UnusualDiskWriteLatency = {
+      expr = "rate(diskio_write_time[5m]) / rate(diskio_writes[5m]) > 100 and rate(diskio_writes[5m]) > 0";
+      for = "15m";
+      annotations.description = "Writes to {{ $labels.name }} on {{ $labels.host }} have taken over 100 ms each for 15 minutes.";
+    };
+    Reboot = {
+      expr = "system_uptime < 300";
+      annotations.description = "{{ $labels.host }} started less than 5 minutes ago.";
+    };
+    Ipv6DadCheck = {
+      expr = "ipv6_dad_failures_count > 0";
+      annotations.description = "{{ $labels.host }} has IPv6 addresses that failed duplicate address detection.";
+    };
+    # The update-nixpkgs nixbot effect moves the lock weekly, so a week-old lock is normal.
+    NixpkgsOutOfDate = {
+      expr = ''(time() - flake_input_last_modified{input="nixpkgs"}) / 86400 > 14'';
+      annotations.description = "The nixpkgs on {{ $labels.host }} is over two weeks old; the weekly update-nixpkgs pull request was not merged and deployed.";
+    };
+    VmalertRuleErrors = {
+      expr = "increase(vmalert_execution_errors_total[5m]) > 0";
+      annotations.description = "vmalert on {{ $labels.host }} failed to evaluate a rule in the last 5 minutes.";
+    };
+    VmalertAlertmanagerErrors = {
+      expr = "increase(vmalert_alerts_send_errors_total[5m]) > 0";
+      annotations.description = "vmalert on {{ $labels.host }} failed to send alerts to Alertmanager in the last 5 minutes.";
+    };
+    MonitoringTooManyRestarts = {
+      expr = ''changes(process_start_time_seconds{job=~"victoria-metrics|victorialogs|monitoring|telegraf"}[15m]) > 2'';
+      annotations.description = "{{ $labels.job }} on {{ $labels.host }} restarted more than twice in 15 minutes.";
     };
   };
+in
+{
 
   services.vmalert.instances = {
     metrics = {
@@ -100,7 +150,23 @@ in
         httpListenAddr = "127.0.0.1:8880";
         "external.url" = "https://${hostName}.n";
         "external.alert.source" = "vmui/#/?g0.expr={{.Expr|queryEscape}}";
-        rule = config.services.prometheus.ruleFiles;
+        rule = [
+          (pkgs.writers.writeYAML "rules.yaml" {
+            groups = [
+              {
+                name = "dots";
+                rules = lib.mapAttrsToList (
+                  alert: rule:
+                  {
+                    inherit alert;
+                    for = "2m";
+                  }
+                  // rule
+                ) alertRules;
+              }
+            ];
+          })
+        ];
       };
     };
 
