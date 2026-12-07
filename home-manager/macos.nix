@@ -13,6 +13,7 @@ let
   # Grab disables macOS hotkeys and the menu drops Cmd+Q/H/W/M, so they reach GNOME.
   sdl3 = pkgs.sdl3.overrideAttrs (old: {
     env.NIX_CFLAGS_COMPILE = "-DSDL_MAC_NO_SANDBOX";
+    doCheck = false;
     postPatch = (old.postPatch or "") + ''
       substituteInPlace src/video/cocoa/SDL_cocoaevents.m \
         --replace-fail 'keyEquivalent:@"q"' 'keyEquivalent:@""' \

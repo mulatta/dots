@@ -656,10 +656,10 @@
     },
     "nixpkgs": {
       "locked": {
-        "lastModified": 1795787795,
-        "narHash": "sha256-Qv0K3smeI5WZTzwNylEPAAZs4hDqZWdXYX590ojyEn0=",
+        "lastModified": 1796555319,
+        "narHash": "sha256-4VUJ7axftrdD7azx06jCsLmyd/Bc5FYOX2ZI5o7Ej2o=",
         "ref": "main",
-        "rev": "b85b74664bd41d40c9f5cfc1b8306809aceb76e9",
+        "rev": "102347d3965a3d527bb406d5256061cfb469ba29",
         "shallow": true,
         "type": "git",
         "url": "https://github.com/mulatta/nixpkgs"
