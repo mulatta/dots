@@ -19,20 +19,17 @@
   environment.systemPackages = [
     (
       let
-        oldPostgres = pkgs.postgresql_16;
-        # Specify the PostgreSQL package to upgrade to and include required extensions.
-        newPostgres = pkgs.postgresql_17.withPackages (_pp: [ ]);
         cfg = config.services.postgresql;
+        newPostgres = pkgs.postgresql_18.withPackages cfg.extensions;
       in
-      pkgs.writeScriptBin "upgrade-pg-cluster" ''
+      pkgs.writeShellScriptBin "upgrade-pg-cluster" ''
         set -eux
-        # Stop dependent services before invoking this manual migration helper.
         systemctl stop postgresql
 
         export NEWDATA="/var/lib/postgresql/${newPostgres.psqlSchema}"
         export NEWBIN="${newPostgres}/bin"
-        export OLDDATA="/var/lib/postgresql/${oldPostgres.psqlSchema}"
-        export OLDBIN="${oldPostgres}/bin"
+        export OLDDATA="${cfg.dataDir}"
+        export OLDBIN="${cfg.finalPackage}/bin"
 
         install -d -m 0700 -o postgres -g postgres "$NEWDATA"
         cd "$NEWDATA"
