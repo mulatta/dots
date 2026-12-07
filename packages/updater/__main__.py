@@ -474,6 +474,14 @@ def create_pr_for_input(name: str, flake_root: Path, dry_run: bool = False) -> b
                 cwd=worktree,
             ).stdout.strip()
             if open_prs != "0":
+                edited = run_cmd(
+                    ["gh", "pr", "edit", branch, "--body", body],
+                    cwd=worktree,
+                    check=False,
+                )
+                if edited.returncode != 0:
+                    print(f"  Error updating PR: {edited.stderr}")
+                    return False
                 print("  refreshed the open pull request")
                 return True
             created = run_cmd(
