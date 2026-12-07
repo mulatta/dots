@@ -952,6 +952,20 @@ def _build_system(machine: str, number: int) -> str:
     _fail(f"nixbot build {number} has no system for {machine}")
 
 
+def _refuse_behind_main(pr: int, head: str) -> None:
+    _local(["git", "fetch", "--quiet", "origin", "main", head])
+    behind = subprocess.run(
+        ["git", "merge-base", "--is-ancestor", "origin/main", head],
+        cwd=ROOT,
+        check=False,
+    ).returncode
+    if behind != 0:
+        _fail(
+            f"PR #{pr} does not contain main's head, so its build would drop what main "
+            f"has since; rebase it onto main and wait for CI"
+        )
+
+
 def _pr_build(machine: str, pr: int) -> Build:
     head = _output(
         [
@@ -969,6 +983,7 @@ def _pr_build(machine: str, pr: int) -> Build:
     ).split()
     if len(head) != 2 or head[1] != "OPEN":
         _fail(f"PR #{pr} is not open")
+    _refuse_behind_main(pr, head[0])
     green = [
         build
         for build in _api(f"builds?pr_number={pr}&status=succeeded")["items"]
