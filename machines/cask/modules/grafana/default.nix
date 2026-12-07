@@ -2,7 +2,7 @@
 let
   domain = "grafana.mulatta.io";
   addr = "127.0.0.1";
-  port = 3000;
+  port = 3001;
   idm = config.services.kanidm.server.settings.origin;
   vars = config.clan.core.vars.generators;
   # cask is a monitoring viewer, so taps answers these paths for it.
