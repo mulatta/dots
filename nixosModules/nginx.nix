@@ -4,6 +4,7 @@ let
   nginxStatements = lib.splitString ";" (
     lib.concatStringsSep "\n" (
       [
+        nginx.httpConfig
         nginx.commonHttpConfig
         nginx.appendHttpConfig
       ]
@@ -67,6 +68,24 @@ let
     }
   );
 
+  loopback = lib.filter (
+    { host, ... }:
+    lib.elem host [
+      "localhost"
+      "127.0.0.1"
+      "[::1]"
+    ]
+  ) config.mulatta.upstreams;
+  viaLocalhost = lib.filter ({ host, ... }: host == "localhost") loopback;
+  shared = lib.filterAttrs (_: hosts: lib.length hosts > 1) (
+    lib.mapAttrs (_: ups: lib.unique (map ({ host, ... }: host) ups)) (
+      lib.groupBy ({ port, ... }: port) loopback
+    )
+  );
+  forwards = s: builtins.match "(.*[{}\n])?[[:space:]]*(proxy_pass|upstream)[[:space:]].*" s != null;
+  fallbacks = lib.filter (name: nginx.virtualHosts.${name}.acmeFallbackHost != null) (
+    builtins.attrNames nginx.virtualHosts
+  );
 in
 {
   options.mulatta.upstreams = lib.mkOption {
@@ -134,6 +153,32 @@ in
     );
 
     assertions = [
+      {
+        assertion = viaLocalhost == [ ];
+        message = "${
+          lib.concatMapStringsSep ", " ({ vhost, location, ... }: "${vhost} ${location}") viaLocalhost
+        } proxy to localhost, which nginx resolves to both 127.0.0.1 and ::1. Name the address the service listens on.";
+      }
+      {
+        assertion = shared == { };
+        message = "loopback ports ${
+          lib.concatStringsSep ", " (
+            lib.mapAttrsToList (port: hosts: "${port} (${lib.concatStringsSep ", " hosts})") shared
+          )
+        } are proxied at more than one address, so two services may share the port.";
+      }
+      {
+        assertion = nginx.upstreams == { };
+        message = "services.nginx.upstreams forwards requests the upstream checks do not read. Use the location's proxyPass.";
+      }
+      {
+        assertion = fallbacks == [ ];
+        message = "acmeFallbackHost on ${lib.concatStringsSep ", " fallbacks} forwards requests the upstream checks do not read. Use the location's proxyPass.";
+      }
+      {
+        assertion = !lib.any forwards nginxStatements;
+        message = "an nginx config text sets proxy_pass or declares an upstream, which the upstream checks do not read. Use the location's proxyPass.";
+      }
       {
         assertion = !lib.any logsQuery nginxStatements;
         message = "an nginx log_format records the query string or the referer, where clients pass tokens";
