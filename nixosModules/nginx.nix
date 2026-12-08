@@ -189,6 +189,8 @@ in
       }
     ];
 
+    services.nginx.enableReload = true;
+
     # nginx's default combined format logs the query string and referer, where clients such as ntfy pass tokens.
     services.nginx.commonHttpConfig = ''
       map $request_uri $request_path {
