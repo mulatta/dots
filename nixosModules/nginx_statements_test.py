@@ -118,3 +118,27 @@ error = '"proxy_pass" directive is not allowed here in nginx.conf:3'
 assert nginx_statements.findings(
     {"errors": [{"error": error}], "config": [{"file": "nginx.conf", "parsed": []}]}, []
 ) == [error]
+
+missing = "[Errno 2] No such file or directory: '{}'"
+assert nginx_statements.findings(
+    {
+        "errors": [
+            {"file": "nginx.conf", "line": 1, "error": missing.format("/run/a.conf")},
+            {
+                "file": "nginx.conf",
+                "line": 2,
+                "error": missing.format("/nix/store/b.conf"),
+            },
+        ],
+        "config": [
+            {
+                "file": "nginx.conf",
+                "parsed": [
+                    s(1, "include", "/run/a.conf", includes=[]),
+                    s(2, "include", "/nix/store/b.conf", includes=[]),
+                ],
+            }
+        ],
+    },
+    [],
+) == [missing.format("/nix/store/b.conf")]

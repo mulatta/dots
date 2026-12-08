@@ -36,11 +36,20 @@ def findings(payload, proxy_passes):
     unmatched = Counter(
         ((p["server"], p["location"]), p["proxyPass"]) for p in proxy_passes
     )
-    found = [error["error"] for error in payload["errors"]]
     configs = payload["config"]
-    for file, parents, statement in statements(
-        configs, configs[0], configs[0]["parsed"]
-    ):
+    walked = list(statements(configs, configs[0], configs[0]["parsed"]))
+    runtime = {
+        (file, statement["line"])
+        for file, _, statement in walked
+        if statement["directive"] == "include"
+        and not statement["args"][0].startswith("/nix/store/")
+    }
+    found = [
+        error["error"]
+        for error in payload["errors"]
+        if (error.get("file"), error.get("line")) not in runtime
+    ]
+    for file, parents, statement in walked:
         directive, args = statement["directive"], statement["args"]
         if directive == "proxy_pass":
             key = (place(parents), args[0])
