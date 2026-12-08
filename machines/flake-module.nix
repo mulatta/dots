@@ -101,6 +101,13 @@
           roles.client.extraModules = [ ../nixosModules/rustic ];
         };
 
+        acme-knot = {
+          module.name = "acme-knot";
+          module.input = "self";
+          roles.server.machines.cask = { };
+          roles.client.machines.citra = { };
+        };
+
         monitoring = {
           module.name = "monitoring";
           module.input = "self";

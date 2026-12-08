@@ -70,7 +70,7 @@ resource "cloudflare_dns_record" "acme_ns" {
 }
 
 # Names under ts.mulatta.io, each mapped to the host that certifies it
-# (nixosModules/acme-knot and its mulatta.tailnetNames).
+# (clanServices/acme-knot and its mulatta.tailnetNames).
 resource "cloudflare_dns_record" "acme_challenge" {
   for_each = { citra = "citra", ovis = "citra" }
   zone_id  = local.zone_id
