@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Claude Code headersHelper for the agentsview MCP server: prints the bearer header.
+set -euo pipefail
+
+token=$(rbw get agentsview-mcp)
+printf '{"Authorization": "Bearer %s"}\n' "$token"

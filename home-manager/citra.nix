@@ -19,6 +19,11 @@ in
     ./modules/mail
   ];
 
+  services.agentsview-push = {
+    enable = true;
+    target = "localhost";
+  };
+
   home.packages = [
     selfPkgs.rbw-pinentry
     pkgs.kanidm_1_12

@@ -28,6 +28,8 @@ in
     ./modules/zotero.nix
   ];
 
+  services.agentsview-push.enable = true;
+
   home.packages = [
     selfPkgs.instagram-cli
     selfPkgs.openlogi
