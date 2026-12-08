@@ -53,9 +53,9 @@ writeShellApplication {
       exit 0
     fi
 
-    # Try to unlock rbw if locked (keychain will provide password automatically)
+    # Try to unlock rbw if locked (the rbw wrapper passes the stored session key)
     if ! rbw unlocked 2>/dev/null; then
-      echo "rbw vault is locked, attempting unlock via keychain..."
+      echo "rbw vault is locked, attempting unlock with the stored session key..."
       if ! rbw unlock 2>/dev/null; then
         echo "Failed to unlock rbw vault, skipping sync."
         exit 0

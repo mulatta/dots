@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bridge agent-browser credential.resolve requests to an unlocked rbw vault.
+"""Bridge agent-browser credential.resolve requests to the rbw vault.
 
 Configure command="python3", args=["/absolute/path/to/plugins/rbw.py"],
 name="rbw", capabilities=["credential.read"]. Use the default rbw profile;
@@ -84,7 +84,7 @@ def handle(message: Any) -> dict[str, Any]:
             "manifest": {
                 "name": "rbw",
                 "capabilities": ["credential.read"],
-                "description": "Read login credentials from an unlocked rbw vault",
+                "description": "Read login credentials from the rbw vault",
             }
         }
     if (
@@ -100,9 +100,6 @@ def handle(message: Any) -> dict[str, Any]:
         raise TypeError("item_name_required")
     if not item.strip():
         raise ValueError("item_name_required")
-    # Fail early when locked. A lock between these calls can still trigger pinentry;
-    # the get timeout bounds our wait, not the lifetime of rbw-agent's prompt.
-    subprocess.run(["rbw", "unlocked"], capture_output=True, timeout=3, check=True)
     response = subprocess.run(
         ["rbw", "get", "--raw", "--", item],
         capture_output=True,

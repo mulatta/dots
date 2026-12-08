@@ -175,17 +175,17 @@ in
     GH_PATH = "gh";
   };
 
-  # rbw: headless default (TTY pinentry, 24h agent cache).
-  # GUI profiles override `pinentry` to use the custom rbw-pinentry with
-  # keyring-backed permanent caching needed for launchd/service automation.
+  # rbw asks through pinentry only while rbw-session holds no session key
+  # (packages/rbw-session/README.md).
   programs.rbw = {
     enable = true;
+    package = selfPkgs.rbw-session;
     settings = {
       email = "seungwon@mulatta.io";
       base_url = "https://vaultwarden.mulatta.io";
-      lock_timeout = 86400;
+      lock_timeout = 3600;
       sync_interval = 3600;
-      pinentry = pkgs.pinentry-curses;
+      pinentry = if pkgs.stdenv.hostPlatform.isDarwin then pkgs.pinentry_mac else pkgs.pinentry-curses;
     };
   };
 }

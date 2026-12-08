@@ -8,7 +8,6 @@
     (import ./miniflux)
     (import ./gitea)
     (import ./radicle-httpd)
-    (import ./rbw)
     (import ./hindsight { inherit inputs; })
   ];
 

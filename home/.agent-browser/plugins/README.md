@@ -5,7 +5,7 @@
 The shared agent-browser config registers `rbw` with `credential.read` and
 launches `$HOME/.agent-browser/plugins/rbw.py`.
 
-Uses the default rbw profile and an already unlocked vault. Pass the exact vault item name with `--item`. The HTTPS login URL must match an eligible stored URI.
+Uses the default rbw profile. The rbw wrapper opens a locked vault with the session key that `rbw-session init` stored. Pass the exact vault item name with `--item`. The HTTPS login URL must match an eligible stored URI.
 Without `--url`, the first eligible URI in vault order is used.
 
 ```sh

@@ -28,7 +28,6 @@ in
         isync
         khard
         notmuch
-        rbw
       ]);
     }
 

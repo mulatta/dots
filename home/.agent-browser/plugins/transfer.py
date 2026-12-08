@@ -216,9 +216,6 @@ class S3:
     def __init__(self, lease: int | None = None) -> None:
         self.lease = lease
         try:
-            subprocess.run(
-                ["rbw", "unlocked"], capture_output=True, timeout=3, check=True
-            )
             response = subprocess.run(
                 ["rbw", "get", "--raw", "--", VAULT_ITEM],
                 capture_output=True,

@@ -54,10 +54,4 @@ in
     "org/gnome/desktop/screensaver".lock-enabled = false;
     "org/gnome/desktop/lockdown".disable-lock-screen = true;
   };
-
-  # Caches the master password in KWallet (TPM-unlocked) for mail and calendar sync.
-  programs.rbw.settings = {
-    pinentry = lib.mkForce selfPkgs.rbw-pinentry;
-    lock_timeout = lib.mkForce 3600;
-  };
 }

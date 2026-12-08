@@ -31,10 +31,6 @@ EOF
 }
 
 require_password() {
-  if ! rbw unlocked >/dev/null 2>&1; then
-    echo "rbw vault locked — run: rbw unlock" >&2
-    exit 1
-  fi
   PASSWORD="$(rbw get mulatta.io --field password 2>/dev/null ||
     rbw get mail.mulatta.io 2>/dev/null ||
     true)"
