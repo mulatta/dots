@@ -1,8 +1,10 @@
 import base64
+import fcntl
 import json
 import os
 import subprocess
 import sys
+import termios
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
@@ -23,7 +25,7 @@ from pathlib import Path
 
 state = Path(STATE)
 args = sys.argv[1:]
-names = ("RBW_SESSION", "RBW_NONINTERACTIVE", "RBW_ERROR_FORMAT", "TMPDIR")
+names = ("RBW_SESSION", "RBW_NONINTERACTIVE", "RBW_ERROR_FORMAT", "RBW_TTY", "TMPDIR")
 seen = {n: os.environ.get(n) for n in names}
 with (state / "calls.jsonl").open("a") as log:
     log.write(json.dumps({"argv": args, "env": seen}) + "\\n")
@@ -230,6 +232,10 @@ sys.exit({module}.main(sys.argv[4:], platform=platform))
 """
 
 
+def take_stderr_as_controlling_terminal() -> None:
+    fcntl.ioctl(2, termios.TIOCSCTTY, 0)
+
+
 def run_entry(
     module: str,
     args: Sequence[str],
@@ -241,6 +247,8 @@ def run_entry(
     native_env: bool = False,
     stdin: int | None = subprocess.DEVNULL,
     input: str | None = None,
+    stderr: int = subprocess.PIPE,
+    controlling_terminal: bool = False,
 ) -> subprocess.CompletedProcess[str]:
     child_env = {
         "HOME": str(store_dir),
@@ -264,8 +272,12 @@ def run_entry(
         env=child_env,
         stdin=None if input is not None else stdin,
         input=input,
-        capture_output=True,
+        stdout=subprocess.PIPE,
+        stderr=stderr,
         text=True,
         start_new_session=True,
+        preexec_fn=take_stderr_as_controlling_terminal
+        if controlling_terminal
+        else None,
         timeout=30,
     )

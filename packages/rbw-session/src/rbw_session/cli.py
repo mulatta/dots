@@ -98,7 +98,7 @@ def main(argv: Sequence[str] | None = None, platform: Platform | None = None) ->
     args = parser.parse_args(argv)
     try:
         platform = platform or current_platform()
-        env = plan_rbw_env(os.environ, platform, interactive=True)
+        env = plan_rbw_env(os.environ, platform, interactive=True, pinentry_tty=None)
         rbw = Rbw(real_rbw_from_env(env), env)
         return COMMANDS[args.command](rbw, platform, profile_from_env(env))
     except RbwSessionError as e:

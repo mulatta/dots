@@ -18,12 +18,31 @@ from rbw_session.platform import Platform, current_platform
 
 
 def plan_rbw_env(
-    env: Mapping[str, str], platform: Platform, interactive: bool
+    env: Mapping[str, str],
+    platform: Platform,
+    interactive: bool,
+    pinentry_tty: str | None,
 ) -> dict[str, str]:
     planned = {**env, **platform.rbw_env}
     if not interactive:
         planned["RBW_NONINTERACTIVE"] = "1"
+    elif pinentry_tty is not None:
+        planned.setdefault("RBW_TTY", pinentry_tty)
     return planned
+
+
+def has_controlling_terminal() -> bool:
+    try:
+        os.close(os.open("/dev/tty", os.O_RDWR))
+    except OSError:
+        return False
+    return True
+
+
+def pinentry_tty() -> str | None:
+    if os.isatty(0):
+        return None
+    return next((os.ttyname(fd) for fd in (1, 2) if os.isatty(fd)), None)
 
 
 def main(
@@ -35,7 +54,7 @@ def main(
     except RbwSessionError as e:
         sys.exit(f"rbw: {e}")
     platform = platform or current_platform()
-    env = plan_rbw_env(os.environ, platform, sys.stdin.isatty())
+    env = plan_rbw_env(os.environ, platform, has_controlling_terminal(), pinentry_tty())
     use = session_use(args)
     if use is SessionUse.ENDS_SESSION:
         forget_key(platform, env)

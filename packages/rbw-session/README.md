@@ -17,8 +17,14 @@ session. `rbw-session init` asks for the master password once and stores the
 key in the macOS keychain, or on Linux in a `systemd-creds` file sealed for the
 user under `$XDG_CONFIG_HOME/rbw-session`. When the vault is locked and the
 caller set no `RBW_SESSION`, the wrapper passes the stored key to `rbw`.
-Without a terminal on stdin it also sets `RBW_NONINTERACTIVE=1`, so a service
-fails with `locked` instead of waiting on pinentry.
+
+A caller without a controlling terminal, such as a launchd or systemd service
+or a process started with `setsid`, also gets `RBW_NONINTERACTIVE=1`, so it
+fails with `locked` instead of waiting on pinentry. A caller in a terminal
+stays interactive when its stdin is a pipe, as for a git credential helper or
+`echo x | rbw add`. rbw-ng hands pinentry the terminal of stdin, so in that
+case the wrapper sets `RBW_TTY` to the terminal of stdout or stderr, unless the
+caller set `RBW_TTY` itself.
 
 A command that reads no entries leaves a locked vault locked. The wrapper
 neither reads the stored key nor unlocks for `unlocked`, `status`, `profiles`,

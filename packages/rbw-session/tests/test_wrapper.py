@@ -27,11 +27,17 @@ class WrapperTest(unittest.TestCase):
         kwargs.setdefault("real_rbw", self.rbw.path)
         return run_entry("wrapper", args, store_dir=self.store_dir, **kwargs)
 
-    def wrap_in_terminal(self, *args: str) -> subprocess.CompletedProcess[str]:
+    def pty(self) -> int:
         primary, secondary = os.openpty()
         self.addCleanup(os.close, primary)
         self.addCleanup(os.close, secondary)
-        return self.wrap(*args, stdin=secondary)
+        return secondary
+
+    def wrap_in_terminal(self, *args: str) -> subprocess.CompletedProcess[str]:
+        terminal = self.pty()
+        return self.wrap(
+            *args, stdin=terminal, stderr=terminal, controlling_terminal=True
+        )
 
     def test_locked_vault_gets_the_stored_key(self) -> None:
         self.store(KEY)
@@ -99,13 +105,41 @@ class WrapperTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0)
         self.assertEqual(result.stdout, '{"status": "unlocked", "profile": null}\n')
 
-    def test_non_terminal_stdin_makes_rbw_noninteractive(self) -> None:
-        self.wrap("get", "mail")
-        self.assertEqual(self.rbw.last_call()["env"]["RBW_NONINTERACTIVE"], "1")
+    def test_caller_without_a_controlling_terminal_is_noninteractive(self) -> None:
+        for name, stdin, stderr in (
+            ("pipes", subprocess.DEVNULL, subprocess.PIPE),
+            ("pty on stdin", self.pty(), subprocess.PIPE),
+            ("pty on stderr", subprocess.DEVNULL, self.pty()),
+        ):
+            with self.subTest(name):
+                self.wrap("get", "mail", stdin=stdin, stderr=stderr)
+                env = self.rbw.last_call()["env"]
+                self.assertEqual(env["RBW_NONINTERACTIVE"], "1")
+                self.assertIsNone(env["RBW_TTY"])
 
     def test_terminal_stdin_keeps_rbw_interactive(self) -> None:
         self.wrap_in_terminal("get", "mail")
-        self.assertIsNone(self.rbw.last_call()["env"]["RBW_NONINTERACTIVE"])
+        env = self.rbw.last_call()["env"]
+        self.assertIsNone(env["RBW_NONINTERACTIVE"])
+        self.assertIsNone(env["RBW_TTY"])
+
+    def test_terminal_with_piped_stdin_stays_interactive_on_its_tty(self) -> None:
+        terminal = self.pty()
+        name = os.ttyname(terminal)
+        self.wrap("get", "mail", stderr=terminal, controlling_terminal=True)
+        env = self.rbw.last_call()["env"]
+        self.assertIsNone(env["RBW_NONINTERACTIVE"])
+        self.assertEqual(env["RBW_TTY"], name)
+
+    def test_tty_from_the_caller_is_kept(self) -> None:
+        self.wrap(
+            "get",
+            "mail",
+            stderr=self.pty(),
+            controlling_terminal=True,
+            env={"RBW_TTY": "/dev/caller"},
+        )
+        self.assertEqual(self.rbw.last_call()["env"]["RBW_TTY"], "/dev/caller")
 
     def test_terminal_unlocked_by_the_stored_key_stays_interactive(self) -> None:
         self.store(KEY)
