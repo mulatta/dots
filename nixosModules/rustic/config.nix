@@ -57,6 +57,57 @@ let
       ${cfg.package}/bin/rustic backup --init${sourcesArgs}${asPathArg}${rusticArgs}
     '';
 
+  mkRestoreCommand =
+    name: backup:
+    pkgs.writeShellApplication {
+      name = "rustic-restore-${name}";
+      runtimeInputs = [
+        cfg.package
+        pkgs.coreutils
+      ];
+      text = ''
+        if [[ -z "''${NAME:-}" ]]; then
+          echo "No Rustic snapshot given via NAME" >&2
+          exit 1
+        fi
+        if [[ ! "$NAME" =~ ^[0-9a-f]{64}$ ]]; then
+          echo "Invalid Rustic snapshot ID: $NAME" >&2
+          exit 1
+        fi
+        if [[ -z "''${FOLDERS:-}" ]]; then
+          echo "No state folders given via FOLDERS" >&2
+          exit 1
+        fi
+
+        ${
+          lib.optionalString (cfg.environmentFile != null) ''
+            set -a
+            # shellcheck source=/dev/null
+            source ${lib.escapeShellArg cfg.environmentFile}
+            set +a
+          ''
+        }IFS=: read -r -a folders <<<"$FOLDERS"
+        for folder in "''${folders[@]}"; do
+          case "$folder" in
+            ${lib.concatMapStringsSep "\n" (
+              folder: "${lib.escapeShellArg (toString folder)}) ;;"
+            ) backup.sources}
+            *)
+              echo "Refusing to restore unregistered state folder: $folder" >&2
+              exit 1
+              ;;
+          esac
+          mkdir -p "$folder"
+          rustic restore "$NAME:$folder" "$folder"${
+            mkRusticArgs {
+              inherit (backup) useProfiles;
+              cacheUser = backup.user;
+            }
+          }
+        done
+      '';
+    };
+
   backupUsers = lib.unique (
     [
       "root"
@@ -79,7 +130,10 @@ in
       createHome = true;
     };
 
-    environment.systemPackages = [ cfg.package ];
+    environment.systemPackages = [
+      cfg.package
+    ]
+    ++ lib.mapAttrsToList mkRestoreCommand cfg.backups;
 
     systemd.tmpfiles.rules = [
       "d ${cfg.cacheBaseDir} 0755 root root - -"
