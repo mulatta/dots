@@ -58,7 +58,7 @@ let
     inherit pkgs;
     extraSpecialArgs = { inherit self; };
     modules = [
-      ../../home-manager/modules/agentsview-push.nix
+      ../../../home-manager/modules/agentsview-push.nix
       {
         home.username = "alice";
         home.homeDirectory = "/home/alice";
@@ -82,7 +82,7 @@ pkgs.testers.runNixOSTest {
   nodes.collector =
     { nodes, ... }:
     {
-      imports = [ ./default.nix ];
+      imports = [ ../default.nix ];
 
       services.openssh = {
         enable = true;

@@ -41,7 +41,10 @@
           # NixOS module VM tests only run on Linux.
           nixosModules = lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux (
             lib.mapAttrs' (name: lib.nameValuePair "nixosModule-${name}") {
-              agentsview = pkgs.callPackage ../nixosModules/agentsview/test.nix { inherit self; };
+              agentsview = pkgs.callPackage ../nixosModules/agentsview/tests/full.nix { inherit self; };
+              agentsview-minimal = pkgs.callPackage ../nixosModules/agentsview/tests/minimal.nix {
+                inherit self;
+              };
             }
           );
 
