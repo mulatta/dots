@@ -36,7 +36,7 @@ let
           agentPython
           pkgs.bun
         ]
-      } --add-flags "-c daemon_auto_start=false"
+      } --add-flags "-c features.daemon_auto_start=false"
     '';
   };
 
