@@ -1,4 +1,9 @@
-{ config, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   domain = "grafana.mulatta.io";
   addr = "127.0.0.1";
@@ -90,6 +95,42 @@ in
           }
         ];
       };
+    };
+  };
+
+  systemd.services.taps-probe = {
+    startAt = "*:0/10";
+    serviceConfig = {
+      Type = "oneshot";
+      DynamicUser = true;
+      ExecStart = lib.getExe (
+        pkgs.writeShellApplication {
+          name = "taps-probe";
+          runtimeInputs = [
+            pkgs.curl
+            pkgs.jq
+          ];
+          text = ''
+            query() {
+              curl --silent --show-error --fail-with-body --max-time 30 \
+                --retry 8 --retry-delay 30 --retry-all-errors \
+                --get ${lib.escapeShellArg monitoring}"$1" --data-urlencode "query=$2"
+            }
+
+            metrics=$(query /api/v1/query 'time() - max(timestamp(system_uptime))')
+            jq -e '.data.result[0].value[1] // empty | tonumber < 600' <<<"$metrics" >/dev/null || {
+              echo "newest telegraf sample is older than 10 minutes: $metrics" >&2
+              exit 1
+            }
+
+            logs=$(query /select/logsql/query '_time:10m | stats count() logs')
+            jq -e '.logs | tonumber > 0' <<<"$logs" >/dev/null || {
+              echo "no log line in the last 10 minutes: $logs" >&2
+              exit 1
+            }
+          '';
+        }
+      );
     };
   };
 
