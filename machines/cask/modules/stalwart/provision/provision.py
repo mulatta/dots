@@ -31,8 +31,7 @@ SUPPORTED_RIGHTS = {
     "mayShare",
     "maySubmit",
 }
-# Directory-backed principals become queryable shortly after Stalwart starts;
-# this only covers that gap, not an unavailable directory.
+# Directory-backed principals become queryable shortly after Stalwart starts.
 LOOKUP_DEADLINE_SECONDS = 30.0
 LOOKUP_DELAY_SECONDS = 0.5
 
@@ -209,14 +208,9 @@ def mailbox(client: StalwartClient, account_id: str, role: str) -> dict[str, Any
     raise RuntimeError(msg)
 
 
-def sharing_diff(
+def declared_grant_diff(
     entry: dict[str, Any], grants: dict[str, list[str]]
 ) -> dict[str, dict[str, bool]]:
-    """Return the rights to change so declared grantees hold exactly their rights.
-
-    Grantees that are not declared keep whatever the mailbox owner shared with
-    them, because mailbox sharing is also a user-facing feature.
-    """
     share_with = entry.get("shareWith") or {}
     diff: dict[str, dict[str, bool]] = {}
     for grantee_id, rights in grants.items():
@@ -234,18 +228,13 @@ def sharing_diff(
     return diff
 
 
+# Stalwart sets rights patched to false (crates/jmap/src/api/acl.rs, v0.15.5).
 def apply_sharing(
     client: StalwartClient,
     account_id: str,
     entry: dict[str, Any],
     grants: dict[str, list[str]],
 ) -> None:
-    """Replace the whole sharing map.
-
-    Stalwart accepts per-right patch pointers only for grants: pointing a right
-    at false leaves it set. Replacing shareWith is therefore the only way to
-    revoke, so undeclared grantees are copied over unchanged.
-    """
     mailbox_id = str(entry["id"])
     share_with = {
         grantee_id: dict(rights)
@@ -292,16 +281,27 @@ def reconcile_mailbox_acls(
             for grantee, rights in desired["shareWith"].items()
         }
         entry = mailbox(client, account_id, role)
-        diff = sharing_diff(entry, grants)
+        diff = declared_grant_diff(entry, grants)
         if not diff:
             print(f"{account} {role} sharing unchanged")
             continue
         apply_sharing(client, account_id, entry, grants)
-        remaining = sharing_diff(mailbox(client, account_id, role), grants)
+        remaining = declared_grant_diff(mailbox(client, account_id, role), grants)
         if remaining:
             msg = f"{account} {role} sharing did not converge: {remaining}"
             raise RuntimeError(msg)
         print(f"updated {account} {role} sharing")
+
+
+def load_resources(path: Path) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    desired = json.loads(path.read_text())
+    if not isinstance(desired, dict):
+        msg = "resources JSON must be an object"
+        raise ValueError(msg)  # noqa: TRY004
+    return (
+        validate_principals(desired.get("principals") or []),
+        validate_mailbox_acls(desired.get("mailboxAcls") or []),
+    )
 
 
 def parse_args() -> argparse.Namespace:
@@ -316,19 +316,12 @@ def parse_args() -> argparse.Namespace:
 def main() -> int:
     args = parse_args()
     try:
-        desired = json.loads(args.resources.read_text())
-        if not isinstance(desired, dict):
-            msg = "resources JSON must be an object"
-            raise ValueError(msg)  # noqa: TRY004
+        principals, mailbox_acls = load_resources(args.resources)
         client = StalwartClient(
             args.base_url, args.username, read_password(args.admin_password_file)
         )
-        reconcile_principals(
-            client, validate_principals(desired.get("principals") or [])
-        )
-        reconcile_mailbox_acls(
-            client, validate_mailbox_acls(desired.get("mailboxAcls") or [])
-        )
+        reconcile_principals(client, principals)
+        reconcile_mailbox_acls(client, mailbox_acls)
     except (OSError, ValueError, RuntimeError, json.JSONDecodeError) as error:
         print(f"stalwart-provision: {error}", file=sys.stderr)
         return 1

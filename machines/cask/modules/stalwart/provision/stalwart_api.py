@@ -1,5 +1,3 @@
-"""Minimal Stalwart management and JMAP client used by provisioning scripts."""
-
 from __future__ import annotations
 
 import base64
@@ -11,8 +9,7 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
-# Stalwart answers management and JMAP requests about half a second after
-# start, so this budget only has to absorb a cold boot, not a slow service.
+# Stalwart answers about half a second after start; this budget covers a cold boot.
 READY_DEADLINE_SECONDS = 30.0
 RETRY_DELAY_SECONDS = 0.5
 REQUEST_TIMEOUT_SECONDS = 30
@@ -27,8 +24,6 @@ def read_password(path: Path) -> str:
 
 
 class StalwartClient:
-    """Authenticated client for the Stalwart management API and JMAP endpoint."""
-
     def __init__(self, base_url: str, username: str, password: str) -> None:
         self.base_url = base_url.rstrip("/")
         credentials = base64.b64encode(f"{username}:{password}".encode()).decode()
