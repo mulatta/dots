@@ -27,7 +27,9 @@ def lines(listing: list[dict], show: dict[str, dict[str, str]], boot: int) -> li
     for entry in listing:
         timer, service = entry["unit"], entry["activates"]
         props = show.get(service, {})
-        active = int(show.get(timer, {}).get("ActiveState") == "active")
+        timer_props = show.get(timer, {})
+        active = int(timer_props.get("ActiveState") == "active")
+        since = stamp(timer_props.get("ActiveEnterTimestamp", ""))
         last = (entry["last"] or 0) // 1_000_000
         stamps = [props.get(key, "") for key in FINISHED]
         if props.get("ConditionResult") == "no":
@@ -35,7 +37,8 @@ def lines(listing: list[dict], show: dict[str, dict[str, str]], boot: int) -> li
         finish = max(map(stamp, stamps))
         out.append(
             f"systemd_timer,timer={escape(timer)},service={escape(service)} "
-            f"active={active}i,last_trigger={last}i,last_finish={finish}i,boot={boot}i"
+            f"active={active}i,active_since={since}i,last_trigger={last}i,"
+            f"last_finish={finish}i,boot={boot}i"
         )
     return out
 
@@ -56,6 +59,7 @@ def main() -> None:
         for key in (
             "Id",
             "ActiveState",
+            "ActiveEnterTimestamp",
             "ConditionResult",
             "ConditionTimestamp",
             *FINISHED,

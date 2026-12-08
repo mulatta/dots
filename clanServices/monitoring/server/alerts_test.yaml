@@ -1,0 +1,82 @@
+rule_files:
+  - rules.yaml
+tests:
+  - name: TimerJobUnfinished
+    interval: 1m
+    # vmalert-tool starts the test clock at 2000-01-01T00:00:00Z, which is 946684800.
+    input_series:
+      - series: 'systemd_timer_boot{host="h",timer="first-run.timer",service="first-run.service"}'
+        values: 946684800x600
+      - series: 'systemd_timer_active_since{host="h",timer="first-run.timer",service="first-run.service"}'
+        values: 946684860x600
+      - series: 'systemd_timer_last_trigger{host="h",timer="first-run.timer",service="first-run.service"}'
+        values: 946685400x600
+      - series: 'systemd_timer_last_finish{host="h",timer="first-run.timer",service="first-run.service"}'
+        values: 0x600
+      - series: 'systemd_timer_boot{host="h",timer="redeployed.timer",service="redeployed.service"}'
+        values: 946684800x600
+      - series: 'systemd_timer_active_since{host="h",timer="redeployed.timer",service="redeployed.service"}'
+        values: 946688400x600
+      - series: 'systemd_timer_last_trigger{host="h",timer="redeployed.timer",service="redeployed.service"}'
+        values: 946686600x600
+      - series: 'systemd_timer_last_finish{host="h",timer="redeployed.timer",service="redeployed.service"}'
+        values: 0x600
+      - series: 'systemd_timer_boot{host="h",timer="finished.timer",service="finished.service"}'
+        values: 946684800x600
+      - series: 'systemd_timer_active_since{host="h",timer="finished.timer",service="finished.service"}'
+        values: 946684860x600
+      - series: 'systemd_timer_last_trigger{host="h",timer="finished.timer",service="finished.service"}'
+        values: 946685400x600
+      - series: 'systemd_timer_last_finish{host="h",timer="finished.timer",service="finished.service"}'
+        values: 946685460x600
+      - series: 'systemd_timer_boot{host="h",timer="stuck.timer",service="stuck.service"}'
+        values: 946684800x600
+      - series: 'systemd_timer_active_since{host="h",timer="stuck.timer",service="stuck.service"}'
+        values: 946684860x600
+      - series: 'systemd_timer_last_trigger{host="h",timer="stuck.timer",service="stuck.service"}'
+        values: 946686000x600
+      - series: 'systemd_timer_last_finish{host="h",timer="stuck.timer",service="stuck.service"}'
+        values: 946685460x600
+      - series: 'systemd_timer_boot{host="h",timer="stuck-restarted.timer",service="stuck-restarted.service"}'
+        values: 946684800x600
+      - series: 'systemd_timer_active_since{host="h",timer="stuck-restarted.timer",service="stuck-restarted.service"}'
+        values: 946686600x600
+      - series: 'systemd_timer_last_trigger{host="h",timer="stuck-restarted.timer",service="stuck-restarted.service"}'
+        values: 946686000x600
+      - series: 'systemd_timer_last_finish{host="h",timer="stuck-restarted.timer",service="stuck-restarted.service"}'
+        values: 946685460x600
+      - series: 'systemd_timer_boot{host="h",timer="rebooted.timer",service="rebooted.service"}'
+        values: 946684800x600
+      - series: 'systemd_timer_active_since{host="h",timer="rebooted.timer",service="rebooted.service"}'
+        values: 946684860x600
+      - series: 'systemd_timer_last_trigger{host="h",timer="rebooted.timer",service="rebooted.service"}'
+        values: 946681200x600
+      - series: 'systemd_timer_last_finish{host="h",timer="rebooted.timer",service="rebooted.service"}'
+        values: 0x600
+    alert_rule_test:
+      - eval_time: 6h
+        groupname: dots
+        alertname: TimerJobUnfinished
+        exp_alerts: []
+      - eval_time: 8h
+        groupname: dots
+        alertname: TimerJobUnfinished
+        exp_alerts:
+          - exp_labels:
+              host: h
+              timer: first-run.timer
+              service: first-run.service
+            exp_annotations:
+              description: first-run.timer on h started first-run.service over six hours ago and it has not finished; it is stuck or never started.
+          - exp_labels:
+              host: h
+              timer: stuck.timer
+              service: stuck.service
+            exp_annotations:
+              description: stuck.timer on h started stuck.service over six hours ago and it has not finished; it is stuck or never started.
+          - exp_labels:
+              host: h
+              timer: stuck-restarted.timer
+              service: stuck-restarted.service
+            exp_annotations:
+              description: stuck-restarted.timer on h started stuck-restarted.service over six hours ago and it has not finished; it is stuck or never started.

@@ -40,9 +40,9 @@ let
       for = "10m";
       annotations.description = "{{ $labels.timer }} on {{ $labels.host }} is not active, so {{ $labels.service }} no longer runs on schedule.";
     };
-    # Only triggers since boot count: a reboot clears a service's timestamps but keeps a persistent timer's.
+    # systemd restores a persistent timer's last trigger from disk when the timer starts, but a freshly loaded service has no timestamps.
     TimerJobUnfinished = {
-      expr = "systemd_timer_last_trigger > systemd_timer_boot and systemd_timer_last_finish > 0 and systemd_timer_last_trigger > systemd_timer_last_finish and time() - systemd_timer_last_trigger > 6 * 3600";
+      expr = "systemd_timer_last_trigger > systemd_timer_boot and (systemd_timer_last_finish > 0 or systemd_timer_last_trigger >= systemd_timer_active_since) and systemd_timer_last_trigger > systemd_timer_last_finish and time() - systemd_timer_last_trigger > 6 * 3600";
       annotations.description = "{{ $labels.timer }} on {{ $labels.host }} started {{ $labels.service }} over six hours ago and it has not finished; it is stuck or never started.";
     };
     MemoryPressure = {
@@ -138,6 +138,21 @@ let
       annotations.description = "{{ $labels.job }} on {{ $labels.host }} restarted more than twice in 15 minutes.";
     };
   };
+  metricsRules = pkgs.writers.writeYAML "rules.yaml" {
+    groups = [
+      {
+        name = "dots";
+        rules = lib.mapAttrsToList (
+          alert: rule:
+          {
+            inherit alert;
+            for = "2m";
+          }
+          // rule
+        ) alertRules;
+      }
+    ];
+  };
 in
 {
 
@@ -152,23 +167,7 @@ in
         httpListenAddr = "127.0.0.1:8880";
         "external.url" = "https://${hostName}.n";
         "external.alert.source" = "vmui/#/?g0.expr={{.Expr|queryEscape}}";
-        rule = [
-          (pkgs.writers.writeYAML "rules.yaml" {
-            groups = [
-              {
-                name = "dots";
-                rules = lib.mapAttrsToList (
-                  alert: rule:
-                  {
-                    inherit alert;
-                    for = "2m";
-                  }
-                  // rule
-                ) alertRules;
-              }
-            ];
-          })
-        ];
+        rule = [ metricsRules ];
       };
     };
 
@@ -213,7 +212,15 @@ in
     };
   };
 
-  system.checks = lib.mapAttrsToList (
+  system.checks = [
+    (pkgs.runCommand "vmalert-metrics-unittest" { } ''
+      ln -s ${./alerts_test.yaml} alerts_test.yaml
+      ln -s ${metricsRules} rules.yaml
+      ${lib.getExe' config.services.vmalert.package "vmalert-tool"} unittest -files alerts_test.yaml
+      touch $out
+    '')
+  ]
+  ++ lib.mapAttrsToList (
     name: instance:
     let
       ruleFiles = map (
