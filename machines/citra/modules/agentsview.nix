@@ -2,13 +2,11 @@
   config,
   lib,
   pkgs,
-  self,
   ...
 }:
 let
   gen = config.clan.core.vars.generators;
   naru = config.networking.naru;
-  psi = (import self.inputs.dure { inherit lib; }).hosts.psi.nets.naru.addrs;
 
   webRelayPort = 9122;
   mcpRelayPort = 8085;
@@ -46,7 +44,7 @@ in
         naru.ipv4
         naru.ipv6
       ];
-      allow = admitted "agentsview-mcp" ++ psi;
+      allow = admitted "agentsview-mcp";
     };
     settings.public_url = "https://agentsview.mulatta.io";
     hosts = {
@@ -112,10 +110,14 @@ in
         "malt"
       ];
     };
-    # psi has no machine here to name, so Naru admits every peer and nginx admits psi.
     agentsview-mcp-naru = {
       port = mcpRelayPort;
-      from = "mesh";
+      from = [ "psi" ];
+    };
+    # Other hosts already reach SSH; psi reaches it only to push sessions.
+    agentsview-push = {
+      port = lib.head config.services.openssh.ports;
+      from = [ "psi" ];
     };
   };
 }
