@@ -46,7 +46,10 @@ in
       ];
       allow = admitted "agentsview-mcp";
     };
-    settings.public_url = "https://agentsview.mulatta.io";
+    settings = {
+      public_url = "https://agentsview.mulatta.io";
+      friction.enabled = true;
+    };
     hosts = {
       rhesus = {
         publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBcu5xIuAk/EY0DxnpU2qENBTxG6gKRM+6EOdsejVk5P agentsview-push";
