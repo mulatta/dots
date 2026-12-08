@@ -117,10 +117,14 @@ in
                   '') ([ host ] ++ self.nixosConfigurations.${host}.config.mulatta.tailnetNames)
                 ) hosts}'';
 
+              mulatta.knotKeys = lib.mkAfter (
+                map (host: {
+                  path = config.clan.core.vars.generators."acme-tsig-${host}".files."knot-key.conf".path;
+                  ids = [ (keyId host) ];
+                }) hosts
+              );
+
               services.knot = {
-                keyFiles = lib.mkAfter (
-                  map (host: config.clan.core.vars.generators."acme-tsig-${host}".files."knot-key.conf".path) hosts
-                );
                 # An ACL with no key would accept unsigned updates.
                 settings.acl = lib.mkAfter (
                   lib.optional (hosts != [ ]) {
