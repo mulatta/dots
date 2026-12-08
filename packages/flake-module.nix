@@ -27,7 +27,6 @@
         paperless-rhwp = pkgs.paperless-ngx.python.pkgs.callPackage ./paperless-rhwp {
           rhwp = inputs'.rhwp.packages.rhwp-cli;
         };
-        rbw-pinentry = pkgs.callPackage ./rbw-pinentry { };
         rbw-session = pkgs.callPackage ./rbw-session { };
         rhwp = inputs'.rhwp.packages.rhwp-cli;
         rsshub = pkgs.callPackage ./rsshub {

@@ -131,8 +131,6 @@
               "--python"
               "${tyPython}/bin/python3"
               "--extra-search-path"
-              "packages/rbw-pinentry/src"
-              "--extra-search-path"
               "packages/rbw-session/src"
               "--extra-search-path"
               "${pkgs.paperless-ngx}/lib/paperless-ngx/src"

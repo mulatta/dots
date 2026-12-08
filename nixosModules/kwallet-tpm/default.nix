@@ -28,7 +28,7 @@ in
 
   systemd.user.services.kwallet-tpm-unlock = {
     description = "KWallet secret service (ksecretd) unlocked via TPM-sealed credentials";
-    # Not tied to the desktop: headless rbw and mail sync need the wallet too.
+    # Not tied to the desktop: headless secret-service clients need the wallet too.
     # ksecretd then has no display for dialogs; TPM unlock needs none.
     wantedBy = [ "default.target" ];
     # Early secret-service clients must not D-Bus-activate a locked ksecretd.

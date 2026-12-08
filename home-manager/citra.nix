@@ -2,12 +2,10 @@
   config,
   pkgs,
   lib,
-  self,
   inputs,
   ...
 }:
 let
-  selfPkgs = self.packages.${pkgs.stdenv.hostPlatform.system};
   aiPkgs = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system};
   ovis = aiPkgs.ovis.override { runtime = "herdr-core"; };
 in
@@ -25,7 +23,6 @@ in
   };
 
   home.packages = [
-    selfPkgs.rbw-pinentry
     pkgs.kanidm_1_12
     pkgs.wl-clipboard
     ovis

@@ -4,7 +4,6 @@
   pkgs,
   config,
   lib,
-  self,
   ...
 }:
 let
@@ -24,7 +23,7 @@ let
 
   calendarSyncScript = pkgs.writeShellScriptBin "calendar-sync" ''
     #!/usr/bin/env bash
-    export PATH="${pkgs.rbw}/bin:$PATH"
+    export PATH="${config.programs.rbw.package}/bin:$PATH"
     ${pkgs.vdirsyncer}/bin/vdirsyncer sync
   '';
 
@@ -153,9 +152,7 @@ lib.mkMerge [
         StandardErrorPath = "${config.xdg.stateHome}/calendar-sync.err";
         EnvironmentVariables = {
           HOME = config.home.homeDirectory;
-          PATH = "${
-            self.packages.${pkgs.stdenv.hostPlatform.system}.rbw-pinentry
-          }/bin:${pkgs.rbw}/bin:/usr/bin:/bin";
+          PATH = "${config.programs.rbw.package}/bin:/usr/bin:/bin";
         };
       };
     };
