@@ -49,6 +49,24 @@ in
       allow = admitted "agentsview-mcp" ++ psi;
     };
     settings.public_url = "https://agentsview.mulatta.io";
+    hosts = {
+      rhesus = {
+        publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBcu5xIuAk/EY0DxnpU2qENBTxG6gKRM+6EOdsejVk5P agentsview-push";
+        worktrees = "/Users/seungwon/.worktrees";
+      };
+      citra = {
+        publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK9ZUsyrU9F2dAcNf6H5tIXYNO9/pVGWvg186z04hWfp agentsview-push";
+        worktrees = "/home/seungwon/.worktrees";
+      };
+      malt = {
+        publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOgb306c0O6j7JPlE2Fb1jt+nibYILDB6QJaa+xhCfW9 agentsview-push";
+        worktrees = "/home/seungwon/.worktrees";
+      };
+      psi = {
+        publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHzHXSxKS3XONFqUSpd+bbkNxQZOmEGIrfVfMTAE1Prj agentsview-push";
+        worktrees = "/home/seungwon/.worktrees";
+      };
+    };
     # agentsview has no OIDC; cask fronts it with oauth2-proxy.
     relay = {
       enable = true;
