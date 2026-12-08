@@ -176,6 +176,16 @@ resource "cloudflare_dns_record" "grafana_a" {
   comment = "Grafana on cask"
 }
 
+resource "cloudflare_dns_record" "agentsview_a" {
+  zone_id = local.zone_id
+  name    = "agentsview"
+  content = local.service_ip
+  type    = "A"
+  ttl     = 300
+  proxied = false
+  comment = "agentsview session archive behind cask oauth2-proxy"
+}
+
 resource "cloudflare_dns_record" "hindsight_a" {
   zone_id = local.zone_id
   name    = "hindsight"

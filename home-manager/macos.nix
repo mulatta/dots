@@ -9,14 +9,6 @@ let
   selfPkgs = self.packages.${system};
   aiPkgs = self.inputs.llm-agents.packages.${system};
 
-  # agentsview names a project from a `<repo>.worktrees` folder; herdr only sets the parent.
-  herdrApp = aiPkgs.herdr-app.overrideAttrs (old: {
-    postPatch = (old.postPatch or "") + ''
-      substituteInPlace defaults/mods/worktree/main.js \
-        --replace-fail '/''${this.repo.name}/''${slug(branch)}' '/''${this.repo.name}.worktrees/''${slug(branch)}' \
-        --replace-fail '/''${r.name}/.' '/''${r.name}.worktrees/.'
-    '';
-  });
 in
 {
   imports = [
@@ -36,13 +28,15 @@ in
     ./modules/zotero.nix
   ];
 
+  services.agentsview-push.enable = true;
+
   home.packages = [
     selfPkgs.instagram-cli
     selfPkgs.openlogi
     selfPkgs.radicle-desktop
     pkgs.chatgpt
     aiPkgs.hermes-desktop
-    herdrApp
+    aiPkgs.herdr-app
     selfPkgs.rbw-pinentry
     (pkgs.yt-dlp.override { ffmpeg-headless = pkgs.ffmpeg; })
     pkgs.basalt

@@ -60,6 +60,7 @@ let
 in
 {
   imports = [
+    ./agentsview.nix
     ./hermes.nix
     ./hindsight.nix
     ./home-assistant.nix

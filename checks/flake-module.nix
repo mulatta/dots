@@ -4,6 +4,7 @@
     {
       config,
       lib,
+      pkgs,
       system,
       ...
     }:
@@ -37,7 +38,23 @@
           ) config.packages;
           devShells = lib.mapAttrs' (name: lib.nameValuePair "devShell-${name}") config.devShells;
 
+          # NixOS module VM tests only run on Linux.
+          nixosModules = lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux (
+            lib.mapAttrs' (name: lib.nameValuePair "nixosModule-${name}") {
+              agentsview = pkgs.callPackage ../nixosModules/agentsview/tests/full.nix { inherit self; };
+              agentsview-minimal = pkgs.callPackage ../nixosModules/agentsview/tests/minimal.nix {
+                inherit self;
+              };
+            }
+          );
+
         in
-        nixosMachines // darwinMachines // packages // packageTests // devShells // homeConfigurations;
+        nixosMachines
+        // darwinMachines
+        // packages
+        // packageTests
+        // devShells
+        // homeConfigurations
+        // nixosModules;
     };
 }

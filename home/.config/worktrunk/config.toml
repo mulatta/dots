@@ -1,1 +1,1 @@
-worktree-path = "~/.worktrees/{{ repo }}.worktrees/{{ branch | sanitize }}"
+worktree-path = "~/.worktrees/{{ repo }}/{{ branch | sanitize }}"

@@ -11,6 +11,8 @@ in
     ./modules/chat.nix
   ];
 
+  services.agentsview-push.enable = true;
+
   # ChatGPT remote workspaces require Codex in the remote login shell.
   home.packages = [ aiPkgs.codex ];
 }

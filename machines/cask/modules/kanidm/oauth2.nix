@@ -177,6 +177,23 @@ in
       ];
     };
 
+    # agentsview session archive, gated by oauth2-proxy (public client with PKCE).
+    agentsview = {
+      displayName = "agentsview";
+      originUrl = [
+        "https://agentsview.${baseDomain}"
+        "https://agentsview.${baseDomain}/oauth2/callback"
+      ];
+      originLanding = "https://agentsview.${baseDomain}";
+      public = true;
+      enableLocalhostRedirects = false;
+      scopeMaps.agentsview_users = [
+        "openid"
+        "email"
+        "profile"
+      ];
+    };
+
     # Hindsight control plane, gated by oauth2-proxy (public client with PKCE).
     hindsight = {
       displayName = "Hindsight Memory";

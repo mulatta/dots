@@ -11,6 +11,7 @@
     self.inputs.disko.nixosModules.disko
     self.inputs.flakelet.nixosModules.flakelet
     ../../nixosModules/postgresql.nix
+    ./modules/agentsview.nix
     ./modules/disko.nix
     ./modules/hermes
     ./modules/hindsight.nix
