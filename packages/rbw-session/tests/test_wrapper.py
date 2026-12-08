@@ -27,6 +27,12 @@ class WrapperTest(unittest.TestCase):
         kwargs.setdefault("real_rbw", self.rbw.path)
         return run_entry("wrapper", args, store_dir=self.store_dir, **kwargs)
 
+    def wrap_in_terminal(self, *args: str) -> subprocess.CompletedProcess[str]:
+        primary, secondary = os.openpty()
+        self.addCleanup(os.close, primary)
+        self.addCleanup(os.close, secondary)
+        return self.wrap(*args, stdin=secondary)
+
     def test_locked_vault_gets_the_stored_key(self) -> None:
         self.store(KEY)
         self.wrap("get", "mail")
@@ -55,14 +61,20 @@ class WrapperTest(unittest.TestCase):
     def test_state_questions_leave_a_locked_vault_locked(self) -> None:
         self.store(KEY)
         for args in (
+            [],
             ["unlocked"],
             ["status"],
+            ["profiles"],
+            ["stop-agent"],
+            ["config", "show"],
+            ["gen-completions", "zsh"],
             ["--version"],
             ["lock", "--help"],
             ["help", "get"],
         ):
             with self.subTest(args=args):
                 self.rbw.set_status("locked")
+                (self.store_dir / "loads").unlink(missing_ok=True)
                 before = len(self.rbw.calls())
                 self.wrap(*args, store="file-recording-loads")
                 calls = self.rbw.calls()[before:]
@@ -92,11 +104,15 @@ class WrapperTest(unittest.TestCase):
         self.assertEqual(self.rbw.last_call()["env"]["RBW_NONINTERACTIVE"], "1")
 
     def test_terminal_stdin_keeps_rbw_interactive(self) -> None:
-        primary, secondary = os.openpty()
-        self.addCleanup(os.close, primary)
-        self.addCleanup(os.close, secondary)
-        self.wrap("get", "mail", stdin=secondary)
+        self.wrap_in_terminal("get", "mail")
         self.assertIsNone(self.rbw.last_call()["env"]["RBW_NONINTERACTIVE"])
+
+    def test_terminal_unlocked_by_the_stored_key_stays_interactive(self) -> None:
+        self.store(KEY)
+        self.wrap_in_terminal("get", "mail")
+        call = self.rbw.last_call()
+        self.assertEqual(call["env"]["RBW_SESSION"], KEY)
+        self.assertIsNone(call["env"]["RBW_NONINTERACTIVE"])
 
     def test_rbw_runs_with_the_platform_temp_dir(self) -> None:
         shell_tmpdir = str(self.dir / "shell-tmp")
