@@ -26,6 +26,16 @@ let
   };
   meshInterfaces = lib.attrNames peerAddresses;
   machines = self.nixosConfigurations // self.darwinConfigurations;
+  # Naru members with no configuration here, such as psi, are known only to dure.
+  naruOnly = removeAttrs (lib.filterAttrs (_: host: host.nets ? naru)
+    (import self.inputs.dure { inherit lib; }).hosts
+  ) (lib.attrNames machines);
+  addressesOf =
+    iface: peer:
+    if machines ? ${peer} then
+      peerAddresses.${iface} machines.${peer}.config
+    else
+      lib.optionals (iface == "tinc.naru") naruOnly.${peer}.nets.naru.addrs;
 
   admits = lib.concatMap (
     reach:
@@ -35,7 +45,7 @@ let
         {
           inherit iface peer;
           inherit (reach) proto port;
-          addresses = lib.optionals (peer != "mesh") (peerAddresses.${iface} machines.${peer}.config);
+          addresses = lib.optionals (peer != "mesh") (addressesOf iface peer);
         }
       )
       (
@@ -146,11 +156,12 @@ in
             };
             from = lib.mkOption {
               type = lib.types.either (lib.types.enum [ "mesh" ]) (
-                lib.types.nonEmptyListOf (lib.types.enum (builtins.attrNames machines))
+                lib.types.nonEmptyListOf (lib.types.enum (lib.attrNames machines ++ lib.attrNames naruOnly))
               );
               example = [ "cask" ];
               description = ''
-                Machines that may connect, by their name in this flake. `"mesh"`
+                Machines that may connect, by their name in this flake or, for a
+                Naru member with no configuration here, in dure. `"mesh"`
                 admits every peer of the interface, which on Naru includes
                 machines of other owners. WireGuard refuses it, since the SBEE
                 admin network shares that interface.
