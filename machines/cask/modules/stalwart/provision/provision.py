@@ -293,6 +293,17 @@ def reconcile_mailbox_acls(
         print(f"updated {account} {role} sharing")
 
 
+def load_resources(path: Path) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    desired = json.loads(path.read_text())
+    if not isinstance(desired, dict):
+        msg = "resources JSON must be an object"
+        raise ValueError(msg)  # noqa: TRY004
+    return (
+        validate_principals(desired.get("principals") or []),
+        validate_mailbox_acls(desired.get("mailboxAcls") or []),
+    )
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base-url", required=True, help="Stalwart HTTP base URL")
@@ -305,19 +316,12 @@ def parse_args() -> argparse.Namespace:
 def main() -> int:
     args = parse_args()
     try:
-        desired = json.loads(args.resources.read_text())
-        if not isinstance(desired, dict):
-            msg = "resources JSON must be an object"
-            raise ValueError(msg)  # noqa: TRY004
+        principals, mailbox_acls = load_resources(args.resources)
         client = StalwartClient(
             args.base_url, args.username, read_password(args.admin_password_file)
         )
-        reconcile_principals(
-            client, validate_principals(desired.get("principals") or [])
-        )
-        reconcile_mailbox_acls(
-            client, validate_mailbox_acls(desired.get("mailboxAcls") or [])
-        )
+        reconcile_principals(client, principals)
+        reconcile_mailbox_acls(client, mailbox_acls)
     except (OSError, ValueError, RuntimeError, json.JSONDecodeError) as error:
         print(f"stalwart-provision: {error}", file=sys.stderr)
         return 1
