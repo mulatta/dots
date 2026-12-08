@@ -105,4 +105,11 @@ in
   };
 
   systemd.services.fluent-bit.serviceConfig.StateDirectory = "fluent-bit";
+
+  system.checks = [
+    (pkgs.runCommand "fluent-bit-dry-run" { } ''
+      ${lib.getExe config.services.fluent-bit.package} -c ${config.services.fluent-bit.configurationFile} --dry-run
+      touch $out
+    '')
+  ];
 }
