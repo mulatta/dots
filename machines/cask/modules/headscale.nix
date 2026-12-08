@@ -27,6 +27,7 @@ let
     ) self.nixosConfigurations
   );
   port = 8089;
+  oidcSecretPath = config.clan.core.vars.generators.kanidm-headscale-oidc.files.headscale-secret.path;
   aclPolicy = {
     tagOwners."tag:citra" = [ "seungwon@" ];
     # Only explicitly selected services belong on this network.
@@ -46,6 +47,10 @@ in
       assertion = lib.all (host: tailnetIPs ? ${host}) namedHosts;
       message = "headscale: add the tailnet address of every host with mulatta.tailnetNames to tailnetIPs";
     }
+    {
+      assertion = config.services.headscale.settings.policy.mode == "file";
+      message = "headscale: the policy check reads policy.path, which serve ignores unless policy.mode is file";
+    }
   ];
 
   services.headscale = {
@@ -64,8 +69,7 @@ in
       oidc = {
         issuer = "https://idm.mulatta.io/oauth2/openid/headscale";
         client_id = "headscale";
-        client_secret_path =
-          config.clan.core.vars.generators.kanidm-headscale-oidc.files.headscale-secret.path;
+        client_secret_path = oidcSecretPath;
         scope = [
           "openid"
           "email"
@@ -85,6 +89,26 @@ in
       };
     };
   };
+
+  system.checks = [
+    (pkgs.runCommand "headscale-policy-check"
+      {
+        nativeBuildInputs = [ config.services.headscale.package ];
+      }
+      ''
+        echo fake > "$TMPDIR/oidc-secret"
+        substitute ${config.services.headscale.configFile} "$TMPDIR/config.yaml" \
+          --replace-fail "path: ${config.services.headscale.settings.database.sqlite.path}" \
+            "path: $TMPDIR/db.sqlite" \
+          --replace-fail "client_secret_path: ${oidcSecretPath}" \
+            "client_secret_path: $TMPDIR/oidc-secret"
+        headscale --config "$TMPDIR/config.yaml" --force \
+          policy check --bypass-grpc-and-access-database-directly \
+          -f ${config.services.headscale.settings.policy.path}
+        touch "$out"
+      ''
+    )
+  ];
 
   # Keep long-lived Noise streams unbuffered. Public DERP relays only ciphertext.
   services.nginx.virtualHosts.${domain} = {
