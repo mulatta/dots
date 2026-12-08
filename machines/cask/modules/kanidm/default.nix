@@ -120,6 +120,9 @@ in
         homeassistant_users = {
           members = [ "seungwon" ];
         };
+        agentsview_users = {
+          members = [ "seungwon" ];
+        };
         hermes_users = {
           members = [ "seungwon" ];
         };
