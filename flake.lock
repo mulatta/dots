@@ -405,11 +405,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796730946,
-        "narHash": "sha256-8l1LrBcQwlBE14XdEj5Bdfwvkz5Z6vnO9hNMyTmUMcA=",
+        "lastModified": 1796733220,
+        "narHash": "sha256-PrnIJvZqghLJ2OxFldu8XTutVwU9OBXt5k0kAzdF024=",
         "owner": "mulatta",
         "repo": "hmods",
-        "rev": "1878012084bad9b80c00807cc17575fb3361f83a",
+        "rev": "5fdd2c212c4c47250c2f07f71e5c402990382ef2",
         "type": "github"
       },
       "original": {
