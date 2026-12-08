@@ -3,7 +3,7 @@ import subprocess
 import sys
 import time
 
-FINISHED = ("InactiveEnterTimestamp", "ExecMainExitTimestamp", "ConditionTimestamp")
+FINISHED = ("InactiveEnterTimestamp", "ExecMainExitTimestamp")
 
 
 def escape(value: str) -> str:
@@ -29,7 +29,10 @@ def lines(listing: list[dict], show: dict[str, dict[str, str]], boot: int) -> li
         props = show.get(service, {})
         active = int(show.get(timer, {}).get("ActiveState") == "active")
         last = (entry["last"] or 0) // 1_000_000
-        finish = max(stamp(props.get(key, "")) for key in FINISHED)
+        stamps = [props.get(key, "") for key in FINISHED]
+        if props.get("ConditionResult") == "no":
+            stamps.append(props.get("ConditionTimestamp", ""))
+        finish = max(map(stamp, stamps))
         out.append(
             f"systemd_timer,timer={escape(timer)},service={escape(service)} "
             f"active={active}i,last_trigger={last}i,last_finish={finish}i,boot={boot}i"
@@ -48,7 +51,16 @@ def main() -> None:
         ).stdout
     )
     units = sorted({e["unit"] for e in listing} | {e["activates"] for e in listing})
-    properties = [f"--property={key}" for key in ("Id", "ActiveState", *FINISHED)]
+    properties = [
+        f"--property={key}"
+        for key in (
+            "Id",
+            "ActiveState",
+            "ConditionResult",
+            "ConditionTimestamp",
+            *FINISHED,
+        )
+    ]
     show = subprocess.run(
         [systemctl, "show", "--timestamp=unix", *properties, *units],
         check=True,
