@@ -1,0 +1,17 @@
+[build-system]
+requires = ["hatchling>=1.21.1"]
+build-backend = "hatchling.build"
+
+[project]
+name = "rbw-session"
+version = "0.1.0"
+description = "Unlock rbw with a stored rbw-ng session key instead of a cached master password."
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+rbw-session = "rbw_session.cli:main"
+rbw-wrapper = "rbw_session.wrapper:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/rbw_session"]

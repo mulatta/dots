@@ -28,6 +28,7 @@
           rhwp = inputs'.rhwp.packages.rhwp-cli;
         };
         rbw-pinentry = pkgs.callPackage ./rbw-pinentry { };
+        rbw-session = pkgs.callPackage ./rbw-session { };
         rhwp = inputs'.rhwp.packages.rhwp-cli;
         rsshub = pkgs.callPackage ./rsshub {
           rsshub = pkgs.rsshub;
