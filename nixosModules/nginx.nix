@@ -1,28 +1,20 @@
-{ config, lib, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   nginx = config.services.nginx;
-  nginxStatements = lib.splitString ";" (
-    lib.concatStringsSep "\n" (
-      [
-        nginx.httpConfig
-        nginx.commonHttpConfig
-        nginx.appendHttpConfig
-      ]
-      ++ lib.concatMap (
-        v: [ v.extraConfig ] ++ map (l: l.extraConfig) (builtins.attrValues v.locations)
-      ) (builtins.attrValues nginx.virtualHosts)
-    )
+  proxyPasses = lib.concatLists (
+    lib.mapAttrsToList (
+      name: vhost:
+      lib.mapAttrsToList (location: { proxyPass, ... }: {
+        server = if vhost.serverName != null then vhost.serverName else name;
+        inherit location proxyPass;
+      }) (lib.filterAttrs (_: { proxyPass, ... }: proxyPass != null) vhost.locations)
+    ) nginx.virtualHosts
   );
-  logsQuery =
-    s:
-    builtins.match ".*log_format[[:space:]].*\\$(request|request_uri|args|query_string|arg_[a-z_]+|http_referer)([^a-z_].*)?" s
-    != null;
-  logsCombined =
-    s:
-    let
-      m = builtins.match "(.*[[:space:]{])?access_log[[:space:]]+([^[:space:]]+)[[:space:]]*" s;
-    in
-    m != null && lib.last m != "off";
 
   naruOnly = ''
     allow 10.208.0.0/12;
@@ -82,7 +74,6 @@ let
       lib.groupBy ({ port, ... }: port) loopback
     )
   );
-  forwards = s: builtins.match "(.*[{}\n])?[[:space:]]*(proxy_pass|upstream)[[:space:]].*" s != null;
   fallbacks = lib.filter (name: nginx.virtualHosts.${name}.acmeFallbackHost != null) (
     builtins.attrNames nginx.virtualHosts
   );
@@ -175,18 +166,23 @@ in
         assertion = fallbacks == [ ];
         message = "acmeFallbackHost on ${lib.concatStringsSep ", " fallbacks} forwards requests the upstream checks do not read. Use the location's proxyPass.";
       }
-      {
-        assertion = !lib.any forwards nginxStatements;
-        message = "an nginx config text sets proxy_pass or declares an upstream, which the upstream checks do not read. Use the location's proxyPass.";
-      }
-      {
-        assertion = !lib.any logsQuery nginxStatements;
-        message = "an nginx log_format records the query string or the referer, where clients pass tokens";
-      }
-      {
-        assertion = !lib.any logsCombined nginxStatements;
-        message = "an nginx access_log uses the default combined format, which records the query string";
-      }
+    ];
+
+    system.checks = [
+      (pkgs.runCommand "nginx-statements"
+        {
+          nativeBuildInputs = [
+            pkgs.crossplane
+            pkgs.python3
+          ];
+        }
+        ''
+          python3 ${./nginx_statements_test.py} ${./nginx_statements.py}
+          crossplane parse ${config.environment.etc."nginx/nginx.conf".source} -o parsed.json
+          python3 ${./nginx_statements.py} parsed.json ${lib.escapeShellArg (builtins.toJSON proxyPasses)}
+          touch $out
+        ''
+      )
     ];
 
     services.nginx.enableReload = true;
