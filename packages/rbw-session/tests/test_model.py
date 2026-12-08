@@ -69,6 +69,18 @@ class ErrorCodeTest(unittest.TestCase):
         raw = b'{"code":"session_invalid","message":"the session key is invalid"}\n'
         self.assertIs(parse_error_code(raw), RbwErrorCode.SESSION_INVALID)
 
+    def test_error_line_parses_among_log_lines_and_blank_lines(self) -> None:
+        error = b'{"code":"session_invalid","message":"the session key is invalid"}'
+        warn = b"[WARN  rbw] could not activate the agent service"
+        for raw in (
+            warn + b"\n" + error + b"\n",
+            error + b"\n\n  \n",
+            b"\xff\xfe log line\n" + error + b"\n",
+            error + b"\n" + warn + b"\n",
+        ):
+            with self.subTest(raw=raw):
+                self.assertIs(parse_error_code(raw), RbwErrorCode.SESSION_INVALID)
+
     def test_other_codes_and_malformed_errors_are_other(self) -> None:
         for raw in (
             b'{"code":"locked","message":"the vault is locked"}',
@@ -78,6 +90,8 @@ class ErrorCodeTest(unittest.TestCase):
             b'{"code":["session_invalid"]}',
             b'["session_invalid"]',
             b"rbw unlock: the session key is invalid",
+            b"[WARN  rbw] could not activate the agent service\nrbw unlock: failed\n",
+            b'{"code":"session_invalid"}\n{"code":"locked","message":"locked"}\n',
             b"",
             b'{"code":"session_invalid","message":"\xff"}',
         ):

@@ -117,10 +117,17 @@ class RbwErrorCode(Enum):
 
 
 def parse_error_code(raw: bytes) -> RbwErrorCode:
-    try:
-        return RbwErrorCode(json.loads(raw)["code"])
-    except (ValueError, TypeError, KeyError):
-        return RbwErrorCode.OTHER
+    for line in reversed(raw.splitlines()):
+        try:
+            payload = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(payload, dict) and "code" in payload:
+            try:
+                return RbwErrorCode(payload["code"])
+            except ValueError:
+                return RbwErrorCode.OTHER
+    return RbwErrorCode.OTHER
 
 
 def parse_status(raw: bytes) -> VaultStatus:
