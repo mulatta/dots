@@ -16,6 +16,10 @@ let
     python3 ${./timers_test.py} ${./timers.py}
     cp ${./timers.py} $out
   '';
+  telegrafConfig = lib.last (
+    lib.splitString " " config.systemd.services.telegraf.serviceConfig.ExecStart
+  );
+  smartctl = config.services.telegraf.extraConfig.inputs.smart.path_smartctl or null;
 in
 {
   imports = [ self.inputs.srvos.nixosModules.mixins-telegraf ];
@@ -109,6 +113,19 @@ in
   system.checks = [
     (pkgs.runCommand "fluent-bit-dry-run" { } ''
       ${lib.getExe config.services.fluent-bit.package} -c ${config.services.fluent-bit.configurationFile} --dry-run
+      touch $out
+    '')
+    (pkgs.runCommand "telegraf-config-check" { } ''
+      substitute ${telegrafConfig} config.toml ${
+        lib.optionalString (smartctl != null) (
+          lib.escapeShellArgs [
+            "--replace-fail"
+            "path_smartctl = \"${smartctl}\""
+            "path_smartctl = \"${config.security.wrappers.${baseNameOf smartctl}.source}\""
+          ]
+        )
+      }
+      ${lib.getExe config.services.telegraf.package} config check --config config.toml
       touch $out
     '')
   ];
