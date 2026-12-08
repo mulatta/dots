@@ -213,6 +213,28 @@ in
     };
   };
 
+  system.checks = lib.mapAttrsToList (
+    name: instance:
+    let
+      ruleFiles = map (
+        file:
+        let
+          path = toString file;
+        in
+        if lib.hasPrefix "/etc/" path then
+          config.environment.etc.${lib.removePrefix "/etc/" path}.source
+        else
+          path
+      ) instance.settings.rule;
+    in
+    pkgs.runCommand "vmalert-${name}-dry-run" { } ''
+      ${lib.getExe' config.services.vmalert.package "vmalert"} -dryRun \
+        -rule.defaultRuleType=${instance.settings."rule.defaultRuleType" or "prometheus"} \
+        ${lib.concatMapStringsSep " " (file: "-rule=${file}") ruleFiles}
+      touch $out
+    ''
+  ) config.services.vmalert.instances;
+
   services.prometheus.alertmanager = {
     enable = true;
     listenAddress = "127.0.0.1";
