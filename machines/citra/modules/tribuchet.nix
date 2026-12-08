@@ -64,7 +64,7 @@ in
 
   mulatta.reach.tribuchet-hub = {
     port = hubPort;
-    from = "mesh";
+    from = [ "psi" ];
   };
 
   # Each external build holds a uid slot.
