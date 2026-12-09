@@ -32,7 +32,8 @@
     self.inputs.dure.nixosModules.ca
   ];
 
-  srvos.flake = self;
+  srvos.flake = { inherit (self) inputs; };
+  srvos.registerSelf = false;
   clan.core.settings.state-version.enable = true;
 
   # Timezone - Asia/Seoul for all machines (override srvos UTC default)

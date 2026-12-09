@@ -53,5 +53,6 @@
 
   system.stateVersion = 6;
 
-  srvos.flake = self;
+  srvos.flake = { inherit (self) inputs; };
+  srvos.registerSelf = false;
 }

@@ -1033,7 +1033,7 @@ def dry_activate(_: Context, machine: str, pr: int = 0) -> None:
 
 
 SUMMARY = """m: let c = m.config; in {
-  system = (m.extendModules { modules = [ ({ lib, ... }: { nix.registry = lib.mkForce { }; }) ]; }).config.system.build.toplevel.drvPath;
+  system = c.system.build.toplevel.drvPath;
   units = builtins.mapAttrs (_: v: "${v.unit}") c.systemd.units;
   tcp = c.networking.firewall.allowedTCPPorts;
   udp = c.networking.firewall.allowedUDPPorts;
