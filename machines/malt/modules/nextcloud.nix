@@ -121,7 +121,7 @@ in
     };
 
     extraApps = {
-      rhwpviewer = self.inputs.rhwp-nextcloud.packages.${pkgs.stdenv.hostPlatform.system}.rhwp-viewer;
+      rhwpviewer = self.inputs.rhwp.packages.${pkgs.stdenv.hostPlatform.system}.rhwp-nextcloud;
       user_oidc = pkgs.nextcloud35Packages.apps.user_oidc;
     };
     extraAppsEnable = true;

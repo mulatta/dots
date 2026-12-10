@@ -757,48 +757,19 @@
         "nixpkgs": [
           "nixpkgs"
         ],
-        "rust-overlay": "rust-overlay",
-        "treefmt-nix": [
-          "treefmt-nix"
-        ]
+        "rust-overlay": "rust-overlay"
       },
       "locked": {
-        "lastModified": 1795674905,
-        "narHash": "sha256-CO9+Y4VS3BO87mYsK2vZkQnKqDxN0itTwDAW6ltXrTQ=",
+        "lastModified": 1796885421,
+        "narHash": "sha256-owFPAh2wefU9EzuaQSubQOLlQTrYz/C2OYBXjGz7HNw=",
         "owner": "mulatta",
         "repo": "rhwp.nix",
-        "rev": "a605ecac399fe0ef09b3e2a936c8bff8c5010084",
+        "rev": "c438ed3faa0afdb77216d668bcc6fff3b9de970d",
         "type": "github"
       },
       "original": {
         "owner": "mulatta",
         "repo": "rhwp.nix",
-        "type": "github"
-      }
-    },
-    "rhwp-nextcloud": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ],
-        "rhwp-nix": [
-          "rhwp"
-        ],
-        "treefmt-nix": [
-          "treefmt-nix"
-        ]
-      },
-      "locked": {
-        "lastModified": 1795729680,
-        "narHash": "sha256-nLwSlGIdN6hoSArWwWryuK7rjy9qZSv4+eacTGVFvjs=",
-        "owner": "mulatta",
-        "repo": "rhwp-nextcloud",
-        "rev": "ce031307bc1b44dad8f3207966731a19c643afa8",
-        "type": "github"
-      },
-      "original": {
-        "owner": "mulatta",
-        "repo": "rhwp-nextcloud",
         "type": "github"
       }
     },
@@ -831,7 +802,6 @@
         "paneru": "paneru",
         "radicle-mirror": "radicle-mirror",
         "rhwp": "rhwp",
-        "rhwp-nextcloud": "rhwp-nextcloud",
         "skillz": "skillz",
         "sofka": "sofka",
         "sops-nix": "sops-nix",
@@ -871,11 +841,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795340093,
-        "narHash": "sha256-fosvQ7eeQMrh6RvUXotBc6d92dHskAI6tu1EERJQ2LY=",
+        "lastModified": 1796551691,
+        "narHash": "sha256-6bXEjVZ9ZLtXiCQEyTBYIllCpCq3DokJT1bHLCYoWbw=",
         "owner": "oxalica",
         "repo": "rust-overlay",
-        "rev": "5aa410a1df0e4e9c25f3818320651c2bddf66aff",
+        "rev": "3634862b2b099c01fad1fad1be7896458f22a279",
         "type": "github"
       },
       "original": {
