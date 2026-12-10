@@ -24,6 +24,10 @@
     nix-darwin.url = "github:nix-darwin/nix-darwin";
     nix-darwin.inputs.nixpkgs.follows = "nixpkgs";
 
+    flops.url = "github:mulatta/flops";
+    flops.inputs.nixpkgs.follows = "nixpkgs";
+    flops.inputs.iets.follows = "iets";
+
     sops-nix.url = "github:Mic92/sops-nix";
     sops-nix.inputs.nixpkgs.follows = "nixpkgs";
 
@@ -245,8 +249,14 @@
         ./shells/flake-module.nix
         ./terraform/flake-module.nix
         inputs.clan-core.flakeModules.default
+        inputs.flops.flakeModules.default
         inputs.home-manager.flakeModules.home-manager
       ];
+
+      flops.imports = [ ./flops.nix ];
+      clan.machines = builtins.mapAttrs (_: module: {
+        imports = [ module ];
+      }) inputs.self.flops.externalModules;
 
       flake.nixosModules.default = ./nixosModules;
       flake.herculesCI = import ./checks/effects.nix { inherit inputs; };

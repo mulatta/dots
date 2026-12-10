@@ -12,6 +12,7 @@
       devShells.default = pkgs.mkShellNoCC {
         nativeBuildInputs = [
           inputs'.clan-core.packages.default
+          inputs'.flops.packages.default
           (clan.pythonRuntime.withPackages (ps: [
             ps.invoke
             ps.pyyaml

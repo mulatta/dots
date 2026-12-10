@@ -372,6 +372,29 @@
         "type": "github"
       }
     },
+    "flops": {
+      "inputs": {
+        "iets": [
+          "iets"
+        ],
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796965422,
+        "narHash": "sha256-LwaUq02N+nXvqtxaoYvPv45m2E56o4Dl83JUFQZN2/Y=",
+        "owner": "mulatta",
+        "repo": "flops",
+        "rev": "71bc645b48c6df272df46d35bc6a04b7c055569f",
+        "type": "github"
+      },
+      "original": {
+        "owner": "mulatta",
+        "repo": "flops",
+        "type": "github"
+      }
+    },
     "gitea-mq": {
       "inputs": {
         "nixpkgs": [
@@ -786,6 +809,7 @@
         "flake-parts": "flake-parts",
         "flake-utils": "flake-utils",
         "flakelet": "flakelet",
+        "flops": "flops",
         "gitea-mq": "gitea-mq",
         "hmods": "hmods",
         "home-manager": "home-manager",
