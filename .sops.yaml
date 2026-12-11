@@ -1,12 +1,12 @@
 keys:
   - &rhesus age1t6m6gwqnz06d64jucu8x0az3wjeq403f6aknm6uk0wtcjvhs7vtst3w5p2
-  - &rhesus_terraform age1730f3cxdyh56zw8xcvlmpa7u2x7353wu4u0e58kyx24rsefgp98sxehm6s
+  - &citra age15h90xndr3kn5d8et69y5hf54lclmvafhk5a0d3hgc0a9fvjexcaq0t9hvr
 creation_rules:
-  # Terraform deploy-time secrets (opentofu CLI on user laptop).
   - path_regex: terraform/secrets\.yaml
     key_groups:
       - age:
-          - *rhesus_terraform
+          - *rhesus
+          - *citra
   # Bootstrap age private keys for NixOS machines.
   # Decrypted on the user laptop and pushed to /var/lib/sops-nix/key.txt
   # during deploy. Machines never read these directly.

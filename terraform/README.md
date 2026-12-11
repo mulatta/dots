@@ -21,14 +21,19 @@ IP because no DNS or PTR record points at it.
 `terraform/secrets.yaml` (SOPS) holds every secret Terraform reads:
 
 - `VULTR_API`: the Vultr API key
+- `VULTR_SSH_PUBLIC_KEY_RHESUS`, `VULTR_SSH_PUBLIC_KEY_CITRA`: the operator SSH
+  public keys that Vultr injects into new instances
 - `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`: Cloudflare DNS and R2
 - `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`: the R2 state backend, and the
   vultr state the cloudflare unit reads
 - `HEALTHCHECKSIO_API_KEY`: a read-write API key of the healthchecks.io project
 
-Its only recipient is the user age key on rhesus (`.sops.yaml`), so plans and
-applies run there. The vultr unit also reads the provisioning public key from
-`~/.ssh/id_ed25519.pub`.
+Each operator derives an age identity from their local Ed25519 SSH key with
+`ssh-to-age`. The Terraform recipients in `.sops.yaml` are the public halves
+of those age identities. Each host uses the same local age identity for Clan
+and Terraform. If SOPS does not find it on macOS, set `SOPS_AGE_KEY_FILE` to
+`$HOME/.config/sops/age/keys.txt` for the command. Neither machine needs the
+other machine's private keys.
 
 ## Dependency order
 
@@ -46,6 +51,14 @@ apply the saved plan:
 nix develop .#terraform -c terragrunt --working-dir terraform/vultr plan -out <absolute-path>/vultr.tfplan
 nix develop .#terraform -c terragrunt --working-dir terraform/vultr apply <absolute-path>/vultr.tfplan
 ```
+
+The vultr unit uses the same two bootstrap public keys on either host. The
+existing `vultr_ssh_key.provisioning` resource keeps the rhesus key. The citra
+key uses a separate resource. Existing instances ignore changes to their
+bootstrap key IDs; their live SSH access is managed by NixOS.
+
+Use `umask 077` before Terragrunt commands because the generated backend
+configuration and saved plans can contain credentials.
 
 [Provider reproducibility](#provider-reproducibility) explains the shell and
 the saved plan.
@@ -83,7 +96,8 @@ existing address before adding this module to fresh Terraform state.
 
 State lives in the Cloudflare R2 bucket `dots-tfstate`, one object per unit at
 `<unit>/terraform.tfstate`, through the S3 backend that `root.hcl` generates.
-No state locking is configured, so run one operation on a unit at a time.
+No state locking is configured. Do not run concurrent operations on the
+same unit, even from different hosts.
 
 The `cloudflare` unit reads `vultr` state to get the address for DNS A records.
 This is a one-way dependency.

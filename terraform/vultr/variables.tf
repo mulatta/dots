@@ -31,9 +31,3 @@ variable "cask_hostname" {
   type        = string
   default     = "cask"
 }
-
-variable "ssh_provisioning_key_path" {
-  description = "Path to the private key used only while installing bootstrap images"
-  type        = string
-  default     = "~/.ssh/id_ed25519"
-}

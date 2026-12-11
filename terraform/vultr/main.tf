@@ -21,7 +21,16 @@ data "vultr_plan" "cask" {
 
 resource "vultr_ssh_key" "provisioning" {
   name    = "vultr-provisioning-key"
-  ssh_key = chomp(file("${pathexpand(var.ssh_provisioning_key_path)}.pub"))
+  ssh_key = data.sops_file.secrets.data["VULTR_SSH_PUBLIC_KEY_RHESUS"]
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+resource "vultr_ssh_key" "citra" {
+  name    = "vultr-provisioning-citra"
+  ssh_key = data.sops_file.secrets.data["VULTR_SSH_PUBLIC_KEY_CITRA"]
 
   lifecycle {
     prevent_destroy = true
@@ -35,7 +44,7 @@ resource "vultr_instance" "taps" {
   plan     = data.vultr_plan.taps.id
   os_id    = 1743 # Ubuntu 22.04 LTS x64 bootstrap image
 
-  ssh_key_ids = [vultr_ssh_key.provisioning.id]
+  ssh_key_ids = [vultr_ssh_key.provisioning.id, vultr_ssh_key.citra.id]
 
   enable_ipv6 = false
   backups     = "disabled"
@@ -57,7 +66,7 @@ resource "vultr_instance" "cask" {
   plan     = data.vultr_plan.cask.id
   os_id    = 1743 # Ubuntu 22.04 LTS x64 bootstrap image
 
-  ssh_key_ids = [vultr_ssh_key.provisioning.id]
+  ssh_key_ids = [vultr_ssh_key.provisioning.id, vultr_ssh_key.citra.id]
 
   enable_ipv6 = true
   backups     = "disabled"
