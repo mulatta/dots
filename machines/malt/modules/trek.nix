@@ -10,6 +10,7 @@ let
   domain = "trek.mulatta.io";
   kanidmDomain = "idm.mulatta.io";
   stateDir = "/var/lib/trek";
+  oidcEnv = "/run/trek-oidc.env";
   trek = self.packages.${pkgs.stdenv.hostPlatform.system}.trek.override { inherit stateDir; };
 in
 {
@@ -19,14 +20,6 @@ in
     runtimeInputs = [ pkgs.openssl ];
     script = ''
       openssl rand -hex 32 > "$out/secret"
-    '';
-  };
-
-  clan.core.vars.generators.trek = {
-    dependencies = [ "kanidm-trek-oidc" ];
-    files.env.secret = true;
-    script = ''
-      printf 'OIDC_CLIENT_SECRET=%s\n' "$(cat "$in/kanidm-trek-oidc/secret")" > "$out/env"
     '';
   };
 
@@ -60,7 +53,13 @@ in
 
     serviceConfig = {
       ExecStart = lib.getExe trek;
-      EnvironmentFile = config.clan.core.vars.generators.trek.files.env.path;
+      ExecStartPre = "+${pkgs.writeShellScript "trek-oidc-env" ''
+        set -eu
+        umask 077
+        secret=$(< ${config.clan.core.vars.generators.kanidm-trek-oidc.files.secret.path})
+        printf 'OIDC_CLIENT_SECRET=%s\n' "$secret" > ${oidcEnv}
+      ''}";
+      EnvironmentFile = "-${oidcEnv}";
       DynamicUser = true;
       StateDirectory = [
         "trek"
