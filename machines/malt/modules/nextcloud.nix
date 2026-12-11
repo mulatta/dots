@@ -66,9 +66,6 @@ in
 
   # Read-only token scoped to the research bucket.
   clan.core.vars.generators.nextcloud-research-r2 = {
-    # rustic already prompts for and validates the account ID.
-    dependencies = [ "rustic-r2" ];
-    files.account-id.owner = "nextcloud";
     files.access-key.owner = "nextcloud";
     files.secret-key.owner = "nextcloud";
     prompts.access-key = {
@@ -83,7 +80,6 @@ in
     };
     runtimeInputs = [ pkgs.coreutils ];
     script = ''
-      cat "$in/rustic-r2/r2_account_id" > "$out/account-id"
       cat "$prompts/access-key" > "$out/access-key"
       cat "$prompts/secret-key" > "$out/secret-key"
     '';
@@ -213,7 +209,7 @@ in
       # Uploads bypass Nextcloud; rescan instead of polling R2.
       if ! jq -e 'any(.[]; .mount_point == "/Research")' <<<"$existing" >/dev/null; then
         jq -n \
-          --rawfile account ${research.account-id.path} \
+          --rawfile account "$CREDENTIALS_DIRECTORY/r2-account-id" \
           --rawfile key ${research.access-key.path} \
           --rawfile secret ${research.secret-key.path} \
           '{
@@ -244,6 +240,8 @@ in
       Type = "oneshot";
       User = "nextcloud";
       RemainAfterExit = true;
+      # rustic already prompts for and validates the account ID.
+      LoadCredential = "r2-account-id:${config.clan.core.vars.generators.rustic-r2.files.r2_account_id.path}";
     };
   };
 
