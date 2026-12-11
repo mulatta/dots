@@ -28,6 +28,7 @@ let
     "var/lib/containerd"
     "var/lib/containers"
     "var/lib/docker"
+    "var/lib/msgvault/analytics"
     "var/lib/neko"
     "var/lib/nextcloud/data/*/files_trashbin"
     "var/lib/private/*/.cache"

@@ -15,6 +15,7 @@
     ./modules/disko.nix
     ./modules/hermes
     ./modules/hindsight.nix
+    ./modules/msgvault.nix
     ./modules/initrd.nix
     ./modules/nixbot.nix
     ./modules/tribuchet.nix

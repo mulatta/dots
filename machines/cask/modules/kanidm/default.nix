@@ -123,6 +123,9 @@ in
         agentsview_users = {
           members = [ "seungwon" ];
         };
+        msgvault_users = {
+          members = [ "seungwon" ];
+        };
         hermes_users = {
           members = [ "seungwon" ];
         };
