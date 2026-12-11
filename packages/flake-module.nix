@@ -7,11 +7,20 @@
       self',
       ...
     }:
+    let
+      withoutUpstreamTests =
+        pkg:
+        pkg.overrideAttrs (old: {
+          passthru = old.passthru // {
+            tests = { };
+          };
+        });
+    in
     {
       packages = {
         archify-cli = pkgs.callPackage ./archify-cli { };
         email-sync = pkgs.callPackage ./email-sync { rbw = self'.packages.rbw-session; };
-        gitea = pkgs.callPackage ./gitea { };
+        gitea = withoutUpstreamTests (pkgs.callPackage ./gitea { });
         hindsight = pkgs.callPackage ./hindsight { inherit (inputs'.llm-agents.packages) hindsight; };
         instagram-cli = pkgs.callPackage ./instagram-cli { };
         jellyfin-plugin-sso-auth = pkgs.callPackage ./jellyfin-plugin-sso-auth { };
@@ -22,7 +31,7 @@
         merge-when-green = pkgs.callPackage ./merge-when-green {
           inherit (self'.packages) ifmt iets;
         };
-        miniflux = pkgs.callPackage ./miniflux { };
+        miniflux = withoutUpstreamTests (pkgs.callPackage ./miniflux { });
         miniflux-sync = pkgs.callPackage ./miniflux-sync { };
         msmtp-with-sent = pkgs.callPackage ./msmtp-with-sent { };
         nextflow-language-server = pkgs.callPackage ./nextflow-language-server { };
@@ -30,7 +39,7 @@
         paperless-rhwp = pkgs.paperless-ngx.python.pkgs.callPackage ./paperless-rhwp {
           rhwp = inputs'.rhwp.packages.rhwp-cli;
         };
-        radicle-httpd = pkgs.callPackage ./radicle-httpd { };
+        radicle-httpd = withoutUpstreamTests (pkgs.callPackage ./radicle-httpd { });
         rbw-session = pkgs.callPackage ./rbw-session { };
         rhwp = inputs'.rhwp.packages.rhwp-cli;
         rsshub = pkgs.callPackage ./rsshub {

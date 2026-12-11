@@ -1,9 +1,5 @@
 { dbus-broker }:
-# NixOS lists both the system profile and some packages as D-Bus service
-# directories, so the launcher finds one service file through two paths and
-# logs every repeat at error level. The patch skips the warning only when both
-# paths resolve to the same file; NixOS/nixpkgs#549241 and
-# bus1/dbus-broker#474 are open and neither has a merged fix.
+# NixOS lists one service file under two D-Bus dirs: NixOS/nixpkgs#549241, bus1/dbus-broker#474
 dbus-broker.overrideAttrs (old: {
   patches = (old.patches or [ ]) ++ [
     ./same-file-duplicate.patch
