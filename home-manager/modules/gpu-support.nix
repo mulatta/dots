@@ -3,7 +3,6 @@
 # whose upstream package selects matching CUDA runtime libraries.
 {
   lib,
-  self,
   inputs,
   system,
   ...
@@ -16,9 +15,6 @@
         allowUnfree = true;
         cudaSupport = true;
       };
-      overlays = [
-        self.overlays.default
-      ];
     }
   );
 }

@@ -12,10 +12,6 @@ in
     self.inputs.fast-nix-gc.darwinModules.default
   ];
 
-  nixpkgs.overlays = [
-    self.overlays.default
-  ];
-
   # this extends srvos's common settings
   nix = {
     package = pkgs.nixVersions.latest;

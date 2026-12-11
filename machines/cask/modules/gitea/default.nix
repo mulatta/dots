@@ -1,4 +1,5 @@
 {
+  self,
   config,
   lib,
   pkgs,
@@ -49,6 +50,7 @@ in
 
   services.gitea = {
     enable = true;
+    package = self.packages.${pkgs.stdenv.hostPlatform.system}.gitea;
     database.type = "postgres";
     mailerPasswordFile = config.clan.core.vars.generators.gitea-mail.files.password.path;
     settings = {

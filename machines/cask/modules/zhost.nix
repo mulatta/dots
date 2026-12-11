@@ -13,11 +13,6 @@ in
 {
   imports = [ self.inputs.zhost.nixosModules.zhost ];
 
-  # zhost's nixosModule defaults services.zhost.package to pkgs.zhost, provided
-  # by the flake's overlay (which also re-points zotero and adds rustfs; both
-  # harmless on a server).
-  nixpkgs.overlays = [ self.inputs.zhost.overlays.default ];
-
   # Secrets: the API key is minted here (openssl); the R2 credentials are an
   # external capability (a bucket-scoped R2 API token created in the Cloudflare
   # dashboard) supplied once at deploy via hidden prompts and persisted.
@@ -60,6 +55,7 @@ in
 
   services.zhost = {
     enable = true;
+    package = pkgs.callPackage "${self.inputs.zhost}/pkgs/zhost" { };
     bind = addr;
     publicUrl = "https://${domain}";
     # Local PostgreSQL over the peer socket; createLocalDatabase (default true)

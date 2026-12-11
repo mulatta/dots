@@ -1,11 +1,13 @@
 # Web frontend for radicle-mirror: explorer, API, and search index.
 {
+  self,
   config,
   lib,
   pkgs,
   ...
 }:
 let
+  radicle-httpd = self.packages.${pkgs.stdenv.hostPlatform.system}.radicle-httpd;
   addr = "127.0.0.1:8889";
   meiliUrl = "http://127.0.0.1:${toString config.services.meilisearch.listenPort}";
   mirrorStateDirectory = "/var/lib/radicle-mirror";
@@ -63,7 +65,7 @@ in
     ];
     wants = [ "meilisearch.service" ];
     serviceConfig = sharedServiceConfig // {
-      ExecStart = "${pkgs.radicle-httpd}/bin/radicle-search";
+      ExecStart = "${radicle-httpd}/bin/radicle-search";
       Environment = [
         "RAD_HOME=${mirrorStateDirectory}/rad"
         "RADICLE_SEARCH_MEILI_URL=${meiliUrl}"
@@ -76,7 +78,7 @@ in
     wantedBy = [ "multi-user.target" ];
     after = [ "radicle-mirror.service" ];
     serviceConfig = sharedServiceConfig // {
-      ExecStart = "${pkgs.radicle-httpd}/bin/radicle-httpd --listen ${addr}";
+      ExecStart = "${radicle-httpd}/bin/radicle-httpd --listen ${addr}";
       Environment = [
         "RAD_HOME=${mirrorStateDirectory}/rad"
         "RADICLE_SEARCH_URL=${meiliUrl}"

@@ -37,6 +37,7 @@ in
 
   services.miniflux = {
     enable = true;
+    package = self.packages.${pkgs.stdenv.hostPlatform.system}.miniflux;
     createDatabaseLocally = true;
     adminCredentialsFile = config.clan.core.vars.generators.kanidm-miniflux-oidc.files.env.path;
     config = {

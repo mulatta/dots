@@ -80,8 +80,9 @@
   nixpkgs = {
     hostPlatform = "x86_64-linux";
     config.allowUnfree = true;
-    overlays = [ self.overlays.default ];
   };
+
+  services.dbus.brokerPackage = self.packages.x86_64-linux.dbus-broker;
 
   environment.systemPackages = with pkgs; [
     btop

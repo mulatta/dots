@@ -116,7 +116,7 @@ in
       HF_HOME = "${stateDir}/huggingface";
     };
     serviceConfig = {
-      ExecStart = lib.getExe' pkgs.hindsight "hindsight-api";
+      ExecStart = lib.getExe' self.packages.${pkgs.stdenv.hostPlatform.system}.hindsight "hindsight-api";
       EnvironmentFile = secrets."api.env".path;
       User = "hindsight";
       Group = "hindsight";
