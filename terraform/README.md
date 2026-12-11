@@ -26,9 +26,9 @@ IP because no DNS or PTR record points at it.
   vultr state the cloudflare unit reads
 - `HEALTHCHECKSIO_API_KEY`: a read-write API key of the healthchecks.io project
 
-Its only recipient is the user age key on rhesus (`.sops.yaml`), so plans and
-applies run there. The vultr unit also reads the provisioning public key from
-`~/.ssh/id_ed25519.pub`.
+The recipients are the operator's age keys on rhesus and citra (`.sops.yaml`).
+The citra operator uses the same age identity as the Clan user `seungwon`.
+The machine age key is not a recipient of the Terraform secrets.
 
 ## Dependency order
 
@@ -46,6 +46,13 @@ apply the saved plan:
 nix develop .#terraform -c terragrunt --working-dir terraform/vultr plan -out <absolute-path>/vultr.tfplan
 nix develop .#terraform -c terragrunt --working-dir terraform/vultr apply <absolute-path>/vultr.tfplan
 ```
+
+On rhesus, the vultr unit reads `~/.ssh/id_ed25519.pub`. On citra, keep the
+same provisioning public key at `~/.ssh/vultr-provisioning.pub` and add
+`-var='ssh_provisioning_key_path=~/.ssh/vultr-provisioning'` when creating the
+plan. OpenTofu appends `.pub` to this path; it does not read the private key.
+Use `umask 077` before Terragrunt commands because the generated backend
+configuration and saved plans can contain credentials.
 
 [Provider reproducibility](#provider-reproducibility) explains the shell and
 the saved plan.
@@ -83,7 +90,8 @@ existing address before adding this module to fresh Terraform state.
 
 State lives in the Cloudflare R2 bucket `dots-tfstate`, one object per unit at
 `<unit>/terraform.tfstate`, through the S3 backend that `root.hcl` generates.
-No state locking is configured, so run one operation on a unit at a time.
+No state locking is configured. Do not run concurrent operations on the
+same unit, even from different hosts.
 
 The `cloudflare` unit reads `vultr` state to get the address for DNS A records.
 This is a one-way dependency.
