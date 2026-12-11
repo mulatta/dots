@@ -250,35 +250,6 @@ in
     '';
   };
 
-  # Retain the old password material for rollback; OAuth never loads it.
-  clan.core.vars.generators.neko = {
-    files = {
-      env = {
-        secret = true;
-        deploy = false;
-      };
-      user-password = {
-        secret = true;
-        deploy = false;
-      };
-      admin-password = {
-        secret = true;
-        deploy = false;
-      };
-    };
-    runtimeInputs = [ pkgs.openssl ];
-    script = ''
-      set -euo pipefail
-
-      openssl rand -hex 24 > "$out/user-password"
-      openssl rand -hex 24 > "$out/admin-password"
-      {
-        printf 'NEKO_MEMBER_MULTIUSER_USER_PASSWORD=%s\n' "$(cat "$out/user-password")"
-        printf 'NEKO_MEMBER_MULTIUSER_ADMIN_PASSWORD=%s\n' "$(cat "$out/admin-password")"
-      } > "$out/env"
-    '';
-  };
-
   # Browser credentials stay local; offsite backup sources exclude this path.
   systemd.tmpfiles.rules = [
     "d ${state} 0700 1000 1000 -"
