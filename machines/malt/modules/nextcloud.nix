@@ -51,19 +51,6 @@ in
     };
   };
 
-  clan.core.vars.generators.nextcloud = {
-    files.admin-password = {
-      secret = true;
-      owner = "nextcloud";
-    };
-
-    runtimeInputs = [ pkgs.openssl ];
-
-    script = ''
-      openssl rand -hex 24 > "$out/admin-password"
-    '';
-  };
-
   # Read-only token scoped to the research bucket.
   clan.core.vars.generators.nextcloud-research-r2 = {
     files.access-key.owner = "nextcloud";
@@ -162,6 +149,8 @@ in
         --mapping-display-name="name" \
         --mapping-email="email" \
         --check-bearer="0"
+
+      nextcloud-occ config:app:set --value=0 user_oidc allow_multiple_user_backends
     '';
 
     serviceConfig = {
