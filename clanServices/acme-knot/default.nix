@@ -102,7 +102,12 @@ in
                 lib.nameValuePair "acme-tsig-${host}" (
                   lib.mkMerge [
                     (tsig pkgs host)
-                    { files."knot-key.conf".owner = "knot"; }
+                    {
+                      files."knot-key.conf" = {
+                        owner = "knot";
+                        restartUnits = [ "knot.service" ];
+                      };
+                    }
                   ]
                 )
               );

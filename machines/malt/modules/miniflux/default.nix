@@ -14,7 +14,10 @@ in
   clan.core.vars.generators.kanidm-miniflux-oidc = {
     share = true;
     files.client-secret.secret = true;
-    files.env.secret = true;
+    files.env = {
+      secret = true;
+      restartUnits = [ "miniflux.service" ];
+    };
     runtimeInputs = [ pkgs.openssl ];
     script = ''
       client_secret=$(openssl rand -hex 32 | tr -d '\n')

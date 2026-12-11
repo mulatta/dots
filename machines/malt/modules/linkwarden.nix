@@ -27,6 +27,7 @@ in
       secret = true;
       owner = "linkwarden";
       group = "linkwarden";
+      restartUnits = [ "linkwarden.service" ];
     };
     runtimeInputs = [ pkgs.openssl ];
     script = ''

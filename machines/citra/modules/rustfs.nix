@@ -25,7 +25,10 @@ in
         printf 'RUSTFS_SECRET_KEY=%s\n' "$(openssl rand -hex 32)" >> "$out/env"
       '';
     };
-    kanidm-rustfs-oidc = import ../../../nixosModules/rustfs/oidc-secret.nix { inherit pkgs; };
+    kanidm-rustfs-oidc = lib.mkMerge [
+      (import ../../../nixosModules/rustfs/oidc-secret.nix { inherit pkgs; })
+      { files.env.restartUnits = [ "rustfs.service" ]; }
+    ];
   };
 
   services.rustfs = {
