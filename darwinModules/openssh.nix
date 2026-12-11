@@ -26,6 +26,8 @@ in
   users.users.root.openssh.authorizedKeys.keys =
     config.users.users.seungwon.openssh.authorizedKeys.keys;
 
+  services.openssh.enable = true;
+
   programs.ssh.knownHosts.ssh-ca = {
     certAuthority = true;
     hostNames = [
