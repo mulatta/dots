@@ -16,6 +16,7 @@
     ./firewall.nix
     ./i18n.nix
     ./minimal-docs.nix
+    ./msgvault
     ./nginx.nix
     ./miniflux
     ./nftables.nix

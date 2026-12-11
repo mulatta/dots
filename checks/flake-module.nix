@@ -45,6 +45,7 @@
               agentsview-minimal = pkgs.callPackage ../nixosModules/agentsview/tests/minimal.nix {
                 inherit self;
               };
+              msgvault = pkgs.callPackage ../nixosModules/msgvault/tests { inherit self; };
               rustic-zfs = pkgs.callPackage ../nixosModules/rustic/tests/zfs.nix { };
             }
           );
