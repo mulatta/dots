@@ -1,5 +1,6 @@
 {
   config,
+  lib,
   pkgs,
   self,
   ...
@@ -9,6 +10,7 @@ let
   uiDomain = "paperless.mulatta.io";
   apiDomain = "paperless-api.mulatta.io";
   kanidmDomain = "idm.mulatta.io";
+  oidcEnv = "/run/paperless-web-oidc.env";
 in
 {
   clan.core.vars.generators.kanidm-paperless-oidc = {
@@ -21,7 +23,6 @@ in
   };
 
   clan.core.vars.generators.paperless = {
-    dependencies = [ "kanidm-paperless-oidc" ];
     files.admin-password = {
       secret = true;
       owner = "paperless";
@@ -38,26 +39,13 @@ in
       group = "paperless";
     };
 
-    runtimeInputs = with pkgs; [
-      jq
-      openssl
-    ];
+    runtimeInputs = [ pkgs.openssl ];
 
     script = ''
       openssl rand -base64 32 | tr -d '\n' > "$out/admin-password"
       secret_key=$(openssl rand -base64 64 | tr -d '\n')
       echo -n "$secret_key" > "$out/secret-key"
-
-      oidc_secret=$(cat "$in/kanidm-paperless-oidc/secret")
-      providers=$(jq -cn \
-        --arg secret "$oidc_secret" \
-        --arg server_url "https://${kanidmDomain}/oauth2/openid/paperless" \
-        '{openid_connect:{OAUTH_PKCE_ENABLED:true,APPS:[{provider_id:"kanidm",name:"Kanidm",client_id:"paperless",secret:$secret,settings:{server_url:$server_url,oauth_pkce_enabled:true,fetch_userinfo:true,token_auth_method:"client_secret_basic",uid_field:"sub"}}]}}')
-
-      {
-        printf 'PAPERLESS_SECRET_KEY=%s\n' "$secret_key"
-        printf "PAPERLESS_SOCIALACCOUNT_PROVIDERS='%s'\n" "$providers"
-      } > "$out/env"
+      printf 'PAPERLESS_SECRET_KEY=%s\n' "$secret_key" > "$out/env"
     '';
   };
 
@@ -118,6 +106,22 @@ in
     "a+ /var/lib/paperless/media/documents - - - - u:nextcloud:--x"
     "A+ /var/lib/paperless/media/documents/originals - - - - u:nextcloud:r-X,d:u:nextcloud:r-X"
   ];
+
+  # The stored env still carries PAPERLESS_SOCIALACCOUNT_PROVIDERS; this later file wins.
+  systemd.services.paperless-web.serviceConfig = {
+    ExecStartPre = [
+      "+${pkgs.writeShellScript "paperless-oidc-env" ''
+        set -eu
+        umask 077
+        providers=$(${lib.getExe pkgs.jq} -cn \
+          --rawfile secret ${config.clan.core.vars.generators.kanidm-paperless-oidc.files.secret.path} \
+          --arg server_url "https://${kanidmDomain}/oauth2/openid/paperless" \
+          '{openid_connect:{OAUTH_PKCE_ENABLED:true,APPS:[{provider_id:"kanidm",name:"Kanidm",client_id:"paperless",secret:($secret | rtrimstr("\n")),settings:{server_url:$server_url,oauth_pkce_enabled:true,fetch_userinfo:true,token_auth_method:"client_secret_basic",uid_field:"sub"}}]}}')
+        printf "PAPERLESS_SOCIALACCOUNT_PROVIDERS='%s'\n" "$providers" > ${oidcEnv}
+      ''}"
+    ];
+    EnvironmentFile = lib.mkAfter [ "-${oidcEnv}" ];
+  };
 
   systemd.services.paperless-scheduler = {
     after = [ "postgresql.service" ];

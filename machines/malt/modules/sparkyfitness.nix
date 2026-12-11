@@ -1,11 +1,13 @@
 {
   self,
   config,
+  lib,
   pkgs,
   ...
 }:
 let
   domain = "fitness.mulatta.io";
+  oidcEnv = "/run/sparkyfitness-oidc.env";
 in
 {
   imports = [ self.inputs.sparkyfitness.nixosModules.sparkyfitness ];
@@ -20,7 +22,6 @@ in
   };
 
   clan.core.vars.generators.sparkyfitness = {
-    dependencies = [ "kanidm-sparkyfitness-oidc" ];
     files.env = {
       secret = true;
       owner = "sparkyfitness";
@@ -32,7 +33,6 @@ in
       app_db_password=$(openssl rand -hex 32)
       encryption_key=$(openssl rand -hex 32)
       auth_secret=$(openssl rand -hex 32)
-      oidc_secret=$(cat "$in/kanidm-sparkyfitness-oidc/secret")
 
       cat > "$out/env" <<EOF
       SPARKY_FITNESS_DB_PASSWORD=$db_password
@@ -44,13 +44,25 @@ in
       SPARKY_FITNESS_OIDC_PROVIDER_SLUG=kanidm
       SPARKY_FITNESS_OIDC_ISSUER_URL=https://idm.mulatta.io/oauth2/openid/sparkyfitness
       SPARKY_FITNESS_OIDC_CLIENT_ID=sparkyfitness
-      SPARKY_FITNESS_OIDC_CLIENT_SECRET=$oidc_secret
       SPARKY_FITNESS_OIDC_ADMIN_GROUP=admins
       SPARKY_FITNESS_OIDC_SCOPE=openid email profile groups
       SPARKY_FITNESS_OIDC_AUTO_REGISTER=true
       SPARKY_FITNESS_OIDC_TOKEN_AUTH_METHOD=client_secret_basic
       EOF
     '';
+  };
+
+  # The stored env still carries SPARKY_FITNESS_OIDC_CLIENT_SECRET; this later file wins.
+  systemd.services.sparkyfitness.serviceConfig = {
+    ExecStartPre = [
+      "+${pkgs.writeShellScript "sparkyfitness-oidc-env" ''
+        set -eu
+        umask 077
+        secret=$(< ${config.clan.core.vars.generators.kanidm-sparkyfitness-oidc.files.secret.path})
+        printf 'SPARKY_FITNESS_OIDC_CLIENT_SECRET=%s\n' "$secret" > ${oidcEnv}
+      ''}"
+    ];
+    EnvironmentFile = lib.mkAfter [ "-${oidcEnv}" ];
   };
 
   mulatta.reach.sparkyfitness = {
