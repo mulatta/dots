@@ -77,10 +77,7 @@
     MaxRetentionSec = lib.mkForce "90day";
   };
 
-  nixpkgs = {
-    hostPlatform = "x86_64-linux";
-    config.allowUnfree = true;
-  };
+  nixpkgs.pkgs = self.inputs.nixpkgs.legacyPackages.x86_64-linux;
 
   services.dbus.brokerPackage = self.packages.x86_64-linux.dbus-broker;
 

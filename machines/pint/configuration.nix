@@ -72,8 +72,7 @@
     };
   };
 
-  nixpkgs.hostPlatform = "aarch64-linux";
-  nixpkgs.config.allowUnfree = true;
+  nixpkgs.pkgs = self.inputs.nixpkgs.legacyPackages.aarch64-linux;
 
   networking.hostName = "pint";
 

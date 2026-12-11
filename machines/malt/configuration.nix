@@ -27,8 +27,7 @@
   ];
 
   networking.hostName = "malt";
-  nixpkgs.hostPlatform = "x86_64-linux";
-  nixpkgs.config.allowUnfree = true;
+  nixpkgs.pkgs = self.inputs.nixpkgs.legacyPackages.x86_64-linux;
   services.dbus.brokerPackage = self.packages.x86_64-linux.dbus-broker;
 
   # Enable aarch64 emulation for building Raspberry Pi images

@@ -26,8 +26,7 @@
   system.primaryUser = "seungwon";
 
   networking.hostName = "rhesus";
-  nixpkgs.hostPlatform = "aarch64-darwin";
-  nixpkgs.config.allowUnfree = true;
+  nixpkgs.pkgs = self.inputs.nixpkgs.legacyPackages.aarch64-darwin;
 
   system.activationScripts.postActivation.text = ''
     # disable fseventsd on /nix volume
