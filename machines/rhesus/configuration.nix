@@ -13,6 +13,7 @@
     ../../darwinModules/desktop.nix
     ../../darwinModules/homebrew.nix
     ../../darwinModules/karabiner.nix
+    ../../darwinModules/msgvault-remote.nix
     ../../darwinModules/nix-daemon.nix
     ../../darwinModules/nix-index.nix
     ../../darwinModules/naru.nix
