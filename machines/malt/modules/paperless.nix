@@ -15,7 +15,10 @@ in
 {
   clan.core.vars.generators.kanidm-paperless-oidc = {
     share = true;
-    files.secret.secret = true;
+    files.secret = {
+      secret = true;
+      restartUnits = [ "paperless-web.service" ];
+    };
     runtimeInputs = [ pkgs.openssl ];
     script = ''
       openssl rand -hex 32 > "$out/secret"

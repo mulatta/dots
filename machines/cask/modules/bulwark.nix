@@ -170,6 +170,7 @@ in
     files.secret = {
       secret = true;
       owner = "kanidm";
+      restartUnits = [ "kanidm.service" ];
     };
     runtimeInputs = [ pkgs.openssl ];
     script = ''

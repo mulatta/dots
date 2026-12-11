@@ -467,18 +467,23 @@ in
   };
 
   generators = {
-    kanidm-rustfs-oidc = import ../../../../nixosModules/rustfs/oidc-secret.nix {
-      inherit pkgs;
-      owner = "kanidm";
-    };
+    kanidm-rustfs-oidc = pkgs.lib.mkMerge [
+      (import ../../../../nixosModules/rustfs/oidc-secret.nix {
+        inherit pkgs;
+        owner = "kanidm";
+      })
+      { files.client-secret.restartUnits = [ "kanidm.service" ]; }
+    ];
     kanidm-headscale-oidc = {
       files.kanidm-secret = {
         secret = true;
         owner = "kanidm";
+        restartUnits = [ "kanidm.service" ];
       };
       files.headscale-secret = {
         secret = true;
         owner = "headscale";
+        restartUnits = [ "headscale.service" ];
       };
       runtimeInputs = [ pkgs.openssl ];
       script = ''
@@ -491,10 +496,12 @@ in
       files.kanidm-secret = {
         secret = true;
         owner = "kanidm";
+        restartUnits = [ "kanidm.service" ];
       };
       files.grafana-secret = {
         secret = true;
         owner = "grafana";
+        restartUnits = [ "grafana.service" ];
       };
       runtimeInputs = [ pkgs.openssl ];
       script = ''
@@ -508,6 +515,7 @@ in
       files.client-secret = {
         secret = true;
         owner = "kanidm";
+        restartUnits = [ "kanidm.service" ];
       };
       files.env.secret = true;
       runtimeInputs = [ pkgs.openssl ];
@@ -524,6 +532,7 @@ in
       files.client-secret = {
         secret = true;
         owner = "kanidm";
+        restartUnits = [ "kanidm.service" ];
       };
       files.env.secret = true;
       runtimeInputs = [ pkgs.openssl ];
@@ -540,6 +549,7 @@ in
       files.secret = {
         secret = true;
         owner = "kanidm";
+        restartUnits = [ "kanidm.service" ];
       };
       runtimeInputs = [ pkgs.openssl ];
       script = ''
@@ -552,6 +562,7 @@ in
       files.secret = {
         secret = true;
         owner = "kanidm";
+        restartUnits = [ "kanidm.service" ];
       };
       runtimeInputs = [ pkgs.openssl ];
       script = ''
@@ -564,6 +575,7 @@ in
       files.secret = {
         secret = true;
         owner = "kanidm";
+        restartUnits = [ "kanidm.service" ];
       };
       runtimeInputs = [ pkgs.openssl ];
       script = ''
@@ -576,6 +588,7 @@ in
       files.secret = {
         secret = true;
         owner = "kanidm";
+        restartUnits = [ "kanidm.service" ];
       };
       runtimeInputs = [ pkgs.openssl ];
       script = ''
@@ -588,6 +601,7 @@ in
       files.secret = {
         secret = true;
         owner = "kanidm";
+        restartUnits = [ "kanidm.service" ];
       };
       runtimeInputs = [ pkgs.openssl ];
       script = ''

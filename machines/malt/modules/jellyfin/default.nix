@@ -85,6 +85,7 @@ in
       secret = true;
       owner = "jellyfin";
       group = "jellyfin";
+      restartUnits = [ "jellyfin.service" ];
     };
     runtimeInputs = [ pkgs.openssl ];
     script = ''

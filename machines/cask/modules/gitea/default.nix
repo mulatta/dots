@@ -17,10 +17,12 @@ in
       kanidm-secret = {
         secret = true;
         owner = "kanidm";
+        restartUnits = [ "kanidm.service" ];
       };
       gitea-secret = {
         secret = true;
         owner = "gitea";
+        restartUnits = [ "gitea.service" ];
       };
     };
     runtimeInputs = [ pkgs.openssl ];
