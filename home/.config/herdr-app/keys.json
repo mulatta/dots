@@ -13,7 +13,6 @@
     "cmd-[": "agent.prev",
     "cmd-n": "space.new",
     "cmd-p": "mod.open:picker",
-    "cmd-shift-t": "mod.open:atuin-threads",
     "cmd-shift-p": "app.palette",
     "cmd-,": "app.settings",
     "cmd-d": "pane.split:right",

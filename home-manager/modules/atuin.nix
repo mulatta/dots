@@ -17,7 +17,6 @@
         autostart = false;
         sync_frequency = 3600;
       };
-      threads.capture = true;
     };
   };
 }
