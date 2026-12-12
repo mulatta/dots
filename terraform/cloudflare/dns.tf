@@ -186,6 +186,16 @@ resource "cloudflare_dns_record" "agentsview_a" {
   comment = "agentsview session archive behind cask oauth2-proxy"
 }
 
+resource "cloudflare_dns_record" "msgvault_a" {
+  zone_id = local.zone_id
+  name    = "msgvault"
+  content = local.service_ip
+  type    = "A"
+  ttl     = 300
+  proxied = false
+  comment = "msgvault message archive behind cask oauth2-proxy"
+}
+
 resource "cloudflare_dns_record" "hindsight_a" {
   zone_id = local.zone_id
   name    = "hindsight"

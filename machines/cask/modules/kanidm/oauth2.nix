@@ -177,6 +177,23 @@ in
       ];
     };
 
+    # msgvault message archive, gated by oauth2-proxy (public client with PKCE).
+    msgvault = {
+      displayName = "msgvault";
+      originUrl = [
+        "https://msgvault.${baseDomain}"
+        "https://msgvault.${baseDomain}/oauth2/callback"
+      ];
+      originLanding = "https://msgvault.${baseDomain}";
+      public = true;
+      enableLocalhostRedirects = false;
+      scopeMaps.msgvault_users = [
+        "openid"
+        "email"
+        "profile"
+      ];
+    };
+
     # agentsview session archive, gated by oauth2-proxy (public client with PKCE).
     agentsview = {
       displayName = "agentsview";
