@@ -39,7 +39,7 @@ in
       trusted-public-keys = [
         "cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY="
         "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
-        "cache.mulatta.io-1:DrV+Oy2azNyVKM7ihhD1QoOetRUnW+1G6RWToUpSO4U="
+        "cache.mulatta.io-1:WKLhzuAB8FIbSVOPa0xQfnKvYiyWMQdsoH9tRZXRZZg="
       ];
 
       trusted-users = [
