@@ -55,9 +55,6 @@
     "console=ttyAMA10,115200"
   ];
 
-  # The RPi5 kernel (16K pages, VA_BITS=47) rejects vm.mmap_rnd_bits above 30 with EINVAL.
-  boot.kernel.sysctl."vm.mmap_rnd_bits" = lib.mkForce 30;
-
   hardware.raspberry-pi = {
     boot.enable = true;
     config.all = {
