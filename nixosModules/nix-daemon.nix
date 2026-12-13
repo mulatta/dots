@@ -87,7 +87,7 @@ in
     serviceConfig = {
       Type = "oneshot";
       ExecStart = [
-        # Delete automatic gcroots older than 14 days (aligned with nix gc and niks3 gc)
+        # Delete automatic gcroots older than 14 days (aligned with nix gc)
         "${pkgs.findutils}/bin/find /nix/var/nix/gcroots/auto /nix/var/nix/gcroots/per-user -type l -mtime +14 -delete"
         # Delete stale temproots (created by nix-collect-garbage)
         "${pkgs.findutils}/bin/find /nix/var/nix/temproots -type f -mtime +10 -delete"

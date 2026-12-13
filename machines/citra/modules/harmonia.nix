@@ -35,7 +35,7 @@ in
     FreeBind = true;
   };
 
-  # nixbot roots only default-branch builds; pull request outputs stay as long as niks3 kept them.
+  # nixbot roots only default-branch builds; pull request outputs stay for two weeks.
   services.harmonia-dev.gc.keepRecent = "14d";
 
   mulatta.reach.harmonia = {

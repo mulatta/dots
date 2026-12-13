@@ -507,18 +507,16 @@
     "niks3": {
       "inputs": {
         "nixpkgs": [
+          "nix-grpc-store",
           "nixpkgs"
-        ],
-        "treefmt-nix": [
-          "treefmt-nix"
         ]
       },
       "locked": {
-        "lastModified": 1795508181,
-        "narHash": "sha256-0UK2zbMuIonFykmzegOa4nrWwpJ+NrrJQcXP7JzWHO4=",
+        "lastModified": 1796718161,
+        "narHash": "sha256-EJqRQ/PTkGPe6HxHh68k3xgD4mxhdVy0nw+tOmjXYx4=",
         "owner": "Mic92",
         "repo": "niks3",
-        "rev": "dfb8db087ca0a5b488f18ed1a0652442876173e2",
+        "rev": "c3ca5367ce8110dad8f19ebdec0cab40f7cc6780",
         "type": "github"
       },
       "original": {
@@ -565,9 +563,7 @@
     },
     "nix-grpc-store": {
       "inputs": {
-        "niks3": [
-          "niks3"
-        ],
+        "niks3": "niks3",
         "nixpkgs": [
           "nixpkgs"
         ]
@@ -808,7 +804,6 @@
         "home-manager": "home-manager",
         "iets": "iets",
         "llm-agents": "llm-agents",
-        "niks3": "niks3",
         "nix-darwin": "nix-darwin",
         "nix-grpc-store": "nix-grpc-store",
         "nix-index-database": "nix-index-database",

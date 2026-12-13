@@ -41,19 +41,6 @@ in
     '';
   };
 
-  # Copy of cask's niks3/api-token.
-  clan.core.vars.generators.nixbot-niks3 = {
-    files.token.owner = "nixbot";
-    prompts.token = {
-      description = "niks3.mulatta.io API token (cask niks3/api-token)";
-      type = "hidden";
-      persist = true;
-    };
-    script = ''
-      cp "$prompts/token" "$out/token"
-    '';
-  };
-
   clan.core.vars.generators.nixbot-gitea = {
     prompts.token = {
       description = "git.mulatta.io access token of the nixbot user";
@@ -98,13 +85,6 @@ in
       # Topic import only runs on an empty repo table.
       topic = null;
       userAllowlist = [ "mulatta" ];
-    };
-
-    niks3 = {
-      enable = true;
-      package = self.inputs.niks3.packages.${pkgs.stdenv.hostPlatform.system}.default;
-      serverUrl = "https://niks3.mulatta.io";
-      authTokenFile = gen.nixbot-niks3.files.token.path;
     };
   };
 

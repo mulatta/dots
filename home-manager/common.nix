@@ -161,7 +161,6 @@ in
     in
     [
       # External flakes
-      inputs.niks3.packages.${system}.niks3
       inputs.zsh-helix-mode.packages.${system}.zsh-helix-mode
       inputs.direnv-instant.packages.${system}.default
     ]
@@ -171,7 +170,6 @@ in
 
   home.sessionVariables = {
     LC_COLLATE = "C.UTF-8";
-    NIKS3_SERVER_URL = "https://niks3.mulatta.io";
     GH_PATH = "gh";
   };
 

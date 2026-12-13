@@ -38,7 +38,6 @@ home          IN A @SERVICE_IPV4@
 cache         IN A @SERVICE_IPV4@
 mq            IN A @SERVICE_IPV4@
 git           IN A @SERVICE_IPV4@
-niks3         IN A @SERVICE_IPV4@
 atuin         IN A @SERVICE_IPV4@
 upterm        IN A @SERVICE_IPV4@
 rad           IN A @SERVICE_IPV4@
