@@ -61,6 +61,7 @@ in
 {
   imports = [
     ./agentsview.nix
+    ./cache.nix
     ./hermes.nix
     ./hindsight.nix
     ./home-assistant.nix
