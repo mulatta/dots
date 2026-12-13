@@ -7,6 +7,8 @@
 }:
 let
   asGB = size: toString (size * 1024 * 1024 * 1024);
+  citra = self.nixosConfigurations.citra.config;
+  harmonia = "http://citra.n:${toString citra.mulatta.reach.harmonia.port}";
   inherit (lib) mkDefault mkForce;
 in
 {
@@ -28,8 +30,8 @@ in
       substituters = [
         "https://cache.nixos.org"
         "https://nix-community.cachix.org"
-        "https://cache.mulatta.io"
-      ];
+      ]
+      ++ lib.optional (config.networking.hostName != "citra") harmonia;
 
       trusted-public-keys = [
         "cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY="

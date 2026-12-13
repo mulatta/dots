@@ -40,6 +40,12 @@ in
 
   mulatta.reach.harmonia = {
     inherit port;
-    from = [ "malt" ];
+    from = [
+      "cask"
+      "malt"
+      "pint"
+      "psi"
+      "rhesus"
+    ];
   };
 }
