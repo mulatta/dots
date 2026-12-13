@@ -13,6 +13,7 @@
     ../../nixosModules/postgresql.nix
     ./modules/agentsview.nix
     ./modules/disko.nix
+    ./modules/harmonia.nix
     ./modules/hermes
     ./modules/hindsight.nix
     ./modules/initrd.nix
