@@ -298,7 +298,7 @@ resource "cloudflare_dns_record" "cache_a" {
   type    = "A"
   ttl     = 300
   proxied = false
-  comment = "niks3 read endpoint"
+  comment = "Harmonia binary cache on citra, proxied by cask"
 }
 
 resource "cloudflare_dns_record" "mq_a" {
@@ -329,15 +329,6 @@ resource "cloudflare_dns_record" "git_a" {
   ttl     = 300
   proxied = false
   comment = "Gitea"
-}
-
-resource "cloudflare_dns_record" "niks3_a" {
-  zone_id = local.zone_id
-  name    = "niks3"
-  content = local.service_ip
-  type    = "A"
-  ttl     = 300
-  proxied = false
 }
 
 resource "cloudflare_dns_record" "atuin_a" {

@@ -9,7 +9,7 @@ Each directory is a Terragrunt unit that includes `root.hcl`.
 | Unit           | Manages                                                                                                                     | Credentials                                                        |
 | -------------- | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
 | vultr          | The cask and taps instances, cask's Reserved IP and PTR record, the provisioning SSH key, and a firewall group per instance | `VULTR_API`                                                        |
-| cloudflare     | `mulatta.io` DNS records and the R2 buckets `cache`, `backup`, `zotero`, and `research`                                     | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, the R2 access key |
+| cloudflare     | `mulatta.io` DNS records and the R2 buckets `backup`, `zotero`, and `research`                                              | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, the R2 access key |
 | rustfs         | The `neko-transfer` bucket on citra's RustFS                                                                                | citra's `rustfs` Clan var                                          |
 | healthchecksio | The dead-man check that taps' Alertmanager pings, attached to the project's Discord and email integrations                  | `HEALTHCHECKSIO_API_KEY`                                           |
 
