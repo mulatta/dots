@@ -8,7 +8,6 @@
   imports = [
     self.nixosModules.default
     self.inputs.disko.nixosModules.disko
-    self.inputs.fast-nix-gc.nixosModules.default
     self.inputs.srvos.nixosModules.server
     ../../nixosModules/auditd.nix
     ../../nixosModules/disko-vultr-zfs.nix

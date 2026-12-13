@@ -10,23 +10,16 @@ let
   inherit (lib) mkDefault mkForce;
 in
 {
-  services.fast-nix-gc = {
+  services.harmonia-dev.gc = {
     enable = mkDefault true;
     automatic = mkDefault true;
     dates = mkDefault "03:15";
     deleteOlderThan = mkDefault "14d";
   };
 
-  services.fast-nix-optimise = {
-    enable = mkDefault true;
-    automatic = mkDefault true;
-    dates = mkDefault "04:15";
-  };
-
   nix = {
-    # fast-nix-gc and fast-nix-optimise take the same gc.lock; keep stock
-    # timers off so srvos/nixpkgs do not run slower duplicate jobs.
     gc.automatic = mkForce false;
+    # auto-optimise-store already deduplicates on write.
     optimise.automatic = mkForce false;
 
     nixPath = [ "nixpkgs=${self.inputs.nixpkgs}" ];

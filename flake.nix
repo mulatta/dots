@@ -98,11 +98,11 @@
     };
 
     # Infra-level modules sources
-    fast-nix-gc = {
-      url = "github:Mic92/fast-nix-gc";
+    harmonia = {
+      url = "github:nix-community/harmonia";
+      inputs.crane.follows = "crane";
       inputs.nix-darwin.follows = "nix-darwin";
       inputs.nixpkgs.follows = "nixpkgs";
-      inputs.treefmt-nix.follows = "treefmt-nix";
     };
 
     niks3 = {

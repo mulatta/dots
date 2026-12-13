@@ -244,32 +244,6 @@
         "type": "github"
       }
     },
-    "fast-nix-gc": {
-      "inputs": {
-        "nix-darwin": [
-          "nix-darwin"
-        ],
-        "nixpkgs": [
-          "nixpkgs"
-        ],
-        "treefmt-nix": [
-          "treefmt-nix"
-        ]
-      },
-      "locked": {
-        "lastModified": 1795697072,
-        "narHash": "sha256-JX00SVX791kyU+WIUkRRZNHymQt8rrkWxAUCqzHRCys=",
-        "owner": "Mic92",
-        "repo": "fast-nix-gc",
-        "rev": "7e0e446e3dcb1c9454685f8d346e13e456e7fa84",
-        "type": "github"
-      },
-      "original": {
-        "owner": "Mic92",
-        "repo": "fast-nix-gc",
-        "type": "github"
-      }
-    },
     "fenix": {
       "inputs": {
         "nixpkgs": [
@@ -392,6 +366,33 @@
       "original": {
         "owner": "Mic92",
         "repo": "gitea-mq",
+        "type": "github"
+      }
+    },
+    "harmonia": {
+      "inputs": {
+        "crane": [
+          "crane"
+        ],
+        "nix": "nix",
+        "nix-darwin": [
+          "nix-darwin"
+        ],
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796857991,
+        "narHash": "sha256-/WSyQ+eT568y2x6YeY7Z0nJpjGd0XC0XcTBQkN7/vSE=",
+        "owner": "nix-community",
+        "repo": "harmonia",
+        "rev": "8e72d0a67df29cbc1a06ae0085416fe229225293",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nix-community",
+        "repo": "harmonia",
         "type": "github"
       }
     },
@@ -523,6 +524,22 @@
       "original": {
         "owner": "Mic92",
         "repo": "niks3",
+        "type": "github"
+      }
+    },
+    "nix": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796312190,
+        "narHash": "sha256-LBclbyqUL1ZFh7ZA3lG/2+VK47i9HUdxIxlj2fZ2t7E=",
+        "owner": "nixos",
+        "repo": "nix",
+        "rev": "6dae247d9bd6f294321fe5c80b647c36995b0b4d",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nixos",
+        "repo": "nix",
         "type": "github"
       }
     },
@@ -782,11 +799,11 @@
         "direnv-instant": "direnv-instant",
         "disko": "disko",
         "dure": "dure",
-        "fast-nix-gc": "fast-nix-gc",
         "flake-parts": "flake-parts",
         "flake-utils": "flake-utils",
         "flakelet": "flakelet",
         "gitea-mq": "gitea-mq",
+        "harmonia": "harmonia",
         "hmods": "hmods",
         "home-manager": "home-manager",
         "iets": "iets",

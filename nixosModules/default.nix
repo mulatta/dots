@@ -9,7 +9,7 @@
     self.inputs.srvos.nixosModules.mixins-terminfo
     self.inputs.srvos.nixosModules.mixins-nix-experimental
     self.inputs.srvos.nixosModules.mixins-trusted-nix-caches
-    self.inputs.fast-nix-gc.nixosModules.default
+    self.inputs.harmonia.nixosModules.harmonia
     ./acme.nix
     ./agentsview
     ./dns-client.nix

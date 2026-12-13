@@ -9,17 +9,14 @@ let
 in
 {
   imports = [
-    self.inputs.fast-nix-gc.darwinModules.default
+    self.inputs.harmonia.darwinModules.harmonia
   ];
 
   # this extends srvos's common settings
   nix = {
     package = pkgs.nixVersions.latest;
 
-    # fast-nix-gc and fast-nix-optimise take the same gc.lock; keep stock
-    # launchd jobs off so nix-darwin does not run slower duplicate jobs.
     gc.automatic = mkForce false;
-    optimise.automatic = mkForce false;
 
     settings = {
       min-free = toString (10 * 1024 * 1024 * 1024); # 10 GB
@@ -55,7 +52,7 @@ in
     };
   };
 
-  services.fast-nix-gc = {
+  services.harmonia-dev.gc = {
     enable = mkDefault true;
     automatic = mkDefault true;
     startCalendarInterval = mkDefault [
@@ -66,18 +63,6 @@ in
       }
     ];
     deleteOlderThan = mkDefault "14d";
-  };
-
-  services.fast-nix-optimise = {
-    enable = mkDefault true;
-    automatic = mkDefault true;
-    startCalendarInterval = mkDefault [
-      {
-        Weekday = 1;
-        Hour = 1;
-        Minute = 15;
-      }
-    ];
   };
 
   launchd.daemons.nix-daemon = {
