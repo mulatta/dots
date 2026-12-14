@@ -30,9 +30,6 @@
   nixpkgs.pkgs = self.inputs.nixpkgs.legacyPackages.x86_64-linux;
   services.dbus.brokerPackage = self.packages.x86_64-linux.dbus-broker;
 
-  # Enable aarch64 emulation for building Raspberry Pi images
-  boot.binfmt.emulatedSystems = [ "aarch64-linux" ];
-
   hardware.graphics = {
     enable = true;
     extraPackages = with pkgs; [
