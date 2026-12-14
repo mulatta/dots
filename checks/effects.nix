@@ -88,7 +88,8 @@ in
       if [ "$(gh pr list --head "$branch" --state open --json number --jq length)" -eq 0 ]; then
         gh pr create --head "$branch" \
           --title "flake: update nixpkgs" \
-          --body "Move nixpkgs to the current tip of the fork, which rebase-fork.yml rebases onto nixos-unstable every week."
+          --body "Move nixpkgs to the current tip of the fork, which rebase-fork.yml rebases onto nixos-unstable every week." \
+          --label dependencies
       fi
     '';
   };
