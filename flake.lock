@@ -870,11 +870,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795716295,
-        "narHash": "sha256-Z7zVW0n7Uj+V6ng4txWGdpBYCsCUQwe/vHNsOOrlIC0=",
+        "lastModified": 1797185062,
+        "narHash": "sha256-UnSLRNRSlRmzuyUxq/izdEhHn6h2XOC3YXp5xXvVDus=",
         "owner": "mulatta",
         "repo": "skillz",
-        "rev": "0c38d2e2a763e02f234f126d301d5372a4fa58be",
+        "rev": "c0cda95d503fa005fc11ebaafa7bda574e94787a",
         "type": "github"
       },
       "original": {
