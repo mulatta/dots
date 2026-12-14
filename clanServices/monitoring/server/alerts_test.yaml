@@ -110,3 +110,49 @@ tests:
               org: dots
             exp_annotations:
               description: The nixpkgs on d is over two weeks old; the weekly update-nixpkgs pull request was not merged and deployed.
+  - name: ServedCertificateExpiring scales with the certificate's lifetime
+    interval: 1m
+    input_series:
+      - series: 'x509_cert_startdate{host="h",source="s",common_name="long-ok",san="long-ok"}'
+        values: 0x10
+      - series: 'x509_cert_enddate{host="h",source="s",common_name="long-ok",san="long-ok"}'
+        values: 7776000x10
+      - series: 'x509_cert_expiry{host="h",source="s",common_name="long-ok",san="long-ok"}'
+        values: 1382400x10
+      - series: 'x509_cert_startdate{host="h",source="s",common_name="long-late",san="long-late"}'
+        values: 0x10
+      - series: 'x509_cert_enddate{host="h",source="s",common_name="long-late",san="long-late"}'
+        values: 7776000x10
+      - series: 'x509_cert_expiry{host="h",source="s",common_name="long-late",san="long-late"}'
+        values: 1209600x10
+      - series: 'x509_cert_startdate{host="h",source="s",common_name="short-ok",san="short-ok"}'
+        values: 0x10
+      - series: 'x509_cert_enddate{host="h",source="s",common_name="short-ok",san="short-ok"}'
+        values: 3888000x10
+      - series: 'x509_cert_expiry{host="h",source="s",common_name="short-ok",san="short-ok"}'
+        values: 864000x10
+      - series: 'x509_cert_startdate{host="h",source="s",common_name="short-late",san="short-late"}'
+        values: 0x10
+      - series: 'x509_cert_enddate{host="h",source="s",common_name="short-late",san="short-late"}'
+        values: 3888000x10
+      - series: 'x509_cert_expiry{host="h",source="s",common_name="short-late",san="short-late"}'
+        values: 604800x10
+    alert_rule_test:
+      - eval_time: 5m
+        groupname: dots
+        alertname: ServedCertificateExpiring
+        exp_alerts:
+          - exp_labels:
+              host: h
+              source: s
+              common_name: long-late
+              san: long-late
+            exp_annotations:
+              description: s on h serves a certificate for long-late that expires in 14d 0h 0m 0s. ACME renews a certificate once a third of its lifetime is left, so renewal has kept failing for half of that time. Read the acme-order-renew units on h.
+          - exp_labels:
+              host: h
+              source: s
+              common_name: short-late
+              san: short-late
+            exp_annotations:
+              description: s on h serves a certificate for short-late that expires in 7d 0h 0m 0s. ACME renews a certificate once a third of its lifetime is left, so renewal has kept failing for half of that time. Read the acme-order-renew units on h.

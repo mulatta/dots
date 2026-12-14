@@ -60,8 +60,8 @@ let
       annotations.description = "The dure intermediate certificate expires in {{ $value | humanizeDuration }}. Run `inv renew-intermediate` from a dots checkout that can decrypt the root key.";
     };
     ServedCertificateExpiring = {
-      expr = ''x509_cert_expiry{san!=""} < 14 * 86400'';
-      annotations.description = "{{ $labels.source }} on {{ $labels.host }} serves a certificate for {{ $labels.common_name }} that expires in {{ $value | humanizeDuration }}. ACME renews 30 days before expiry, so renewal has failed for over two weeks. Read the acme-order-renew units on {{ $labels.host }}.";
+      expr = ''x509_cert_expiry{san!=""} < (x509_cert_enddate - x509_cert_startdate) / 6'';
+      annotations.description = "{{ $labels.source }} on {{ $labels.host }} serves a certificate for {{ $labels.common_name }} that expires in {{ $value | humanizeDuration }}. ACME renews a certificate once a third of its lifetime is left, so renewal has kept failing for half of that time. Read the acme-order-renew units on {{ $labels.host }}.";
     };
     SecurityTxtExpiring = {
       expr = "security_txt_expires - time() < 60 * 86400";
