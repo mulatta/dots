@@ -1,6 +1,6 @@
 # Monitoring
 
-Collects host metrics and journals over Naru. Each agent runs the srvos telegraf mixin, adds the kernel's pressure stall information, and exposes Prometheus metrics on port 9273, accepted only from the server's Naru addresses. The server runs VictoriaMetrics, scrapes every agent once a minute, labels each target with `host` and `org = "dots"`, and keeps 30 days of samples.
+Collects host metrics and journals over Naru. Each agent runs the srvos telegraf mixin, adds the kernel's pressure stall information, and exposes Prometheus metrics on port 9273, accepted only from the server's Naru addresses. The server runs VictoriaMetrics, scrapes every agent once a minute, labels each target with `host` and `org = "dots"`, and keeps 30 days of samples. It also scrapes the hosts dure lists under the `sbee` owner, the SBEE Lab machines, which run the same telegraf mixin and admit taps on port 9273 over Naru; their targets carry `org = "sbee"`. The Rustic backup and nixpkgs age rules apply only to `org = "dots"`, since the lab backs up and deploys on its own schedule.
 
 Each agent's fluent-bit reads the journal, collapses generated unit instances such as `session-42.scope` and `user@1000.service`, and posts JSON lines over HTTPS to VictoriaLogs on the server with `host` and `unit` as stream fields. It also sends a heartbeat every minute, so a host that goes quiet still shows that shipping works. A disk buffer of up to 256M holds logs while the server is unreachable. VictoriaLogs keeps 30 days within 15GiB.
 

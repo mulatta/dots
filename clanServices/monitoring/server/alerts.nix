@@ -68,7 +68,7 @@ let
       annotations.description = "security.txt on {{ $labels.host }} expires in {{ $value | humanizeDuration }}. Raise expires in machines/cask/modules/nginx/mulatta-io.nix and deploy cask.";
     };
     RusticBackupMissing = {
-      expr = ''count by (host) (up{job="telegraf"}) unless count by (host) (systemd_timer_active{timer="${backupJob}.timer"})'';
+      expr = ''count by (host) (up{job="telegraf", org="dots"}) unless count by (host) (systemd_timer_active{timer="${backupJob}.timer"})'';
       for = "1h";
       annotations.description = "{{ $labels.host }} has no Rustic backup timer.";
     };
@@ -122,7 +122,7 @@ let
     };
     # The update-nixpkgs nixbot effect moves the lock weekly, so a week-old lock is normal.
     NixpkgsOutOfDate = {
-      expr = ''(time() - flake_input_last_modified{input="nixpkgs"}) / 86400 > 14'';
+      expr = ''(time() - flake_input_last_modified{input="nixpkgs", org="dots"}) / 86400 > 14'';
       annotations.description = "The nixpkgs on {{ $labels.host }} is over two weeks old; the weekly update-nixpkgs pull request was not merged and deployed.";
     };
     VmalertRuleErrors = {
