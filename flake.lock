@@ -773,11 +773,11 @@
         "rust-overlay": "rust-overlay"
       },
       "locked": {
-        "lastModified": 1796885421,
-        "narHash": "sha256-owFPAh2wefU9EzuaQSubQOLlQTrYz/C2OYBXjGz7HNw=",
+        "lastModified": 1796887979,
+        "narHash": "sha256-3Z+7adGPbqT5HC8qUI6Kc3Ajr92oEyLUjzUUelCLr6k=",
         "owner": "mulatta",
         "repo": "rhwp.nix",
-        "rev": "c438ed3faa0afdb77216d668bcc6fff3b9de970d",
+        "rev": "a8a8d141198f540ee53ff9cca20c4f191bc11bfe",
         "type": "github"
       },
       "original": {
