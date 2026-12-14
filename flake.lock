@@ -329,16 +329,15 @@
         ]
       },
       "locked": {
-        "lastModified": 1792335941,
-        "narHash": "sha256-wQ7ucsOWjb1v7qxMA1FSfP856zsnxeDq7/rAeAFhUdk=",
-        "owner": "mulatta",
+        "lastModified": 1797195445,
+        "narHash": "sha256-GmoHeWucAFxn8mvRtN/I/XQToqQfaLcxBZaBvTD8S8g=",
+        "owner": "Mic92",
         "repo": "flakelet",
-        "rev": "461593b0a79b738e7546bf7f042d8147d69bee68",
+        "rev": "160984a6d02753ca48e850dfb987e2e14bbcda21",
         "type": "github"
       },
       "original": {
-        "owner": "mulatta",
-        "ref": "fix-git-flake-narhash",
+        "owner": "Mic92",
         "repo": "flakelet",
         "type": "github"
       }

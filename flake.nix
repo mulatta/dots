@@ -119,8 +119,7 @@
     };
 
     flakelet = {
-      # Keep Git flake updates working until the narHash URL fix lands upstream.
-      url = "github:mulatta/flakelet/fix-git-flake-narhash";
+      url = "github:Mic92/flakelet";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
