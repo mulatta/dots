@@ -35,7 +35,6 @@
     tincr = {
       url = "github:Mic92/tincr";
       inputs.nixpkgs.follows = "nixpkgs";
-      inputs.treefmt-nix.follows = "treefmt-nix";
       inputs.crane.follows = "crane";
     };
 
@@ -107,7 +106,6 @@
     nixbot = {
       url = "github:Mic92/nixbot";
       inputs.nixpkgs.follows = "nixpkgs";
-      inputs.treefmt-nix.follows = "treefmt-nix";
     };
 
     tribuchet = {
@@ -126,13 +124,11 @@
     gitea-mq = {
       url = "github:Mic92/gitea-mq";
       inputs.nixpkgs.follows = "nixpkgs";
-      inputs.treefmt-nix.follows = "treefmt-nix";
     };
 
     radicle-mirror = {
       url = "github:Mic92/radicle-mirror";
       inputs.nixpkgs.follows = "nixpkgs";
-      inputs.treefmt-nix.follows = "treefmt-nix";
     };
 
     design-system = {
@@ -162,7 +158,6 @@
       url = "github:Mic92/direnv-instant";
       inputs.flake-parts.follows = "flake-parts";
       inputs.nixpkgs.follows = "nixpkgs";
-      inputs.treefmt-nix.follows = "treefmt-nix";
     };
 
     paneru = {
