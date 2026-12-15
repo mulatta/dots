@@ -18,7 +18,6 @@ python3Packages.buildPythonApplication {
   version = "0.1.0";
   pyproject = false;
 
-  # Regression tests exercise sibling update scripts using their real layout.
   src = lib.fileset.toSource {
     root = ../.;
     fileset = lib.fileset.unions [

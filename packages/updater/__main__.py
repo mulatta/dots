@@ -1,26 +1,9 @@
-"""
-Update third-party packages in ./packages directory, or flake inputs.
-
-This script auto-discovers updatable packages:
-1. Packages with `nix-update-args` file -> run nix-update with those args
-2. Packages with `update.py` file -> import and call main()
-
-With --inputs it updates each flake input instead, one pull request per input.
-
-Usage:
-    python3 -m updater [--dry-run] [--package NAME] [--list] [--pr]
-    python3 -m updater --inputs [--dry-run]
-"""
-
 import argparse
-import importlib.util
 import json
 import re
-import ssl
 import subprocess
 import sys
 import tempfile
-import urllib.error
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -31,18 +14,12 @@ SEPARATELY_UPDATED_INPUTS = {"nixpkgs"}
 @dataclass
 class Package:
     name: str
-    method: str  # "nix-update" or "custom"
+    method: str
     path: Path
     extra_args: list[str] | None = None
 
 
 def get_flake_root() -> Path:
-    """Discover the flake root via git rev-parse.
-
-    When installed via Nix, __file__ is in /nix/store, so we cannot
-    derive the repo layout from the script location. Instead we find
-    the git toplevel, which is the flake root.
-    """
     result = run_cmd(["git", "rev-parse", "--show-toplevel"], check=False)
     if result.returncode != 0:
         sys.exit("Error: not inside a git repository")
@@ -52,18 +29,15 @@ def get_flake_root() -> Path:
 def run_cmd(
     cmd: list[str], cwd: Path | None = None, check: bool = True
 ) -> subprocess.CompletedProcess[str]:
-    """Run a command and return the result."""
     return subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, check=check)
 
 
 def git_has_changes(flake_root: Path) -> bool:
-    """Check if there are uncommitted changes."""
     result = run_cmd(["git", "status", "--porcelain"], cwd=flake_root, check=False)
     return bool(result.stdout.strip())
 
 
 def get_current_version(pkg: Package) -> str | None:
-    """Get current version from srcs.json or default.nix."""
     srcs_file = pkg.path / "srcs.json"
     if srcs_file.exists():
         try:
@@ -72,7 +46,6 @@ def get_current_version(pkg: Package) -> str | None:
         except json.JSONDecodeError:
             pass
 
-    # Fallback: parse version from default.nix
     nix_file = pkg.path / "default.nix"
     if nix_file.exists():
         import re
@@ -85,14 +58,12 @@ def get_current_version(pkg: Package) -> str | None:
 
 
 def discover_packages(pkgs_dir: Path) -> list[Package]:
-    """Discover all updatable packages."""
     packages: list[Package] = []
 
     for pkg_dir in pkgs_dir.iterdir():
         if not pkg_dir.is_dir():
             continue
 
-        # Check for nix-update-args file
         nix_update_args_file = pkg_dir / "nix-update-args"
         if nix_update_args_file.exists():
             args = nix_update_args_file.read_text().strip().split()
@@ -106,7 +77,6 @@ def discover_packages(pkgs_dir: Path) -> list[Package]:
             )
             continue
 
-        # Check for update.py file
         update_script = pkg_dir / "update.py"
         if update_script.exists():
             packages.append(
@@ -121,7 +91,6 @@ def discover_packages(pkgs_dir: Path) -> list[Package]:
 
 
 def run_nix_update(pkg: Package, flake_root: Path, dry_run: bool = False) -> bool:
-    """Run nix-update for a package."""
     cmd = [
         "nix-update",
         "--flake",
@@ -152,7 +121,6 @@ def run_nix_update(pkg: Package, flake_root: Path, dry_run: bool = False) -> boo
 
 
 def run_custom_update(pkg: Package, dry_run: bool = False) -> bool:
-    """Import and run main() from update.py."""
     update_script = pkg.path / "update.py"
 
     print(f"  Running: {update_script}")
@@ -161,51 +129,14 @@ def run_custom_update(pkg: Package, dry_run: bool = False) -> bool:
         print("  (dry-run, skipping)")
         return True
 
-    spec = importlib.util.spec_from_file_location(f"update_{pkg.name}", update_script)
-    if spec is None or spec.loader is None:
-        print(f"  Error: Could not load {update_script}")
+    result = subprocess.run([sys.executable, str(update_script)], check=False)
+    if result.returncode != 0:
+        print(f"  Error: update.py exited with code {result.returncode}")
         return False
-
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[f"update_{pkg.name}"] = module
-    spec.loader.exec_module(module)
-
-    if not hasattr(module, "main"):
-        print(f"  Error: {update_script} has no main() function")
-        return False
-
-    # Isolate per-package failures: one update.py crashing must not abort the
-    # whole run. Transient upstream problems (network, expired TLS certs) are
-    # not our bug, so skip them instead of failing the scheduled job.
-    #
-    # An update.py is imported into this process, so it inherits our sys.argv.
-    # Scripts that argparse their own flags (e.g. rsshub's --check) would parse
-    # the updater's argv ("--pr") and argparse.exit(2) on the unknown flag.
-    # Hide our argv behind the script path so each main() parses no extra args,
-    # and catch SystemExit so such an exit() is a per-package failure rather
-    # than a BaseException that escapes and aborts the scheduled job.
-    saved_argv = sys.argv
-    sys.argv = [str(update_script)]
-    try:
-        module.main()
-    except (urllib.error.URLError, ssl.SSLError) as e:
-        print(f"  Skipped: upstream fetch failed (network/TLS): {e}")
-        return True
-    except SystemExit as e:
-        if e.code in (None, 0):
-            return True
-        print(f"  Error: update.py exited with code {e.code}")
-        return False
-    except Exception as e:  # noqa: BLE001
-        print(f"  Error: update.py raised {type(e).__name__}: {e}")
-        return False
-    finally:
-        sys.argv = saved_argv
     return True
 
 
 def fix_placeholder_hash(pkg: Package, flake_root: Path) -> bool:
-    """Fix placeholder npmDepsHash by building the package and extracting the correct hash."""
     target_file = None
     for filename in ("default.nix", "srcs.json"):
         filepath = pkg.path / filename
@@ -240,7 +171,6 @@ def fix_placeholder_hash(pkg: Package, flake_root: Path) -> bool:
 
 
 def update_package(pkg: Package, flake_root: Path, dry_run: bool = False) -> bool:
-    """Update a single package in place. Returns True on success."""
     print(f"\nUpdating {pkg.name} (method: {pkg.method})...")
 
     if pkg.method == "nix-update":
@@ -259,12 +189,10 @@ def update_package(pkg: Package, flake_root: Path, dry_run: bool = False) -> boo
 def create_pr_for_package(
     pkg: Package, flake_root: Path, dry_run: bool = False
 ) -> bool:
-    """Create a PR for a package update using a git worktree."""
     branch_name = f"update/{pkg.name}"
 
     print(f"\nCreating PR for {pkg.name}...")
 
-    # Check if branch already exists on remote
     check_branch = run_cmd(
         ["git", "ls-remote", "--heads", "origin", branch_name],
         cwd=flake_root,
@@ -282,11 +210,9 @@ def create_pr_for_package(
 
 
 def _create_pr_in_worktree(pkg: Package, flake_root: Path, branch_name: str) -> bool:
-    """Create PR using a temporary worktree."""
     with tempfile.TemporaryDirectory() as tmpdir:
         worktree_path = Path(tmpdir) / "worktree"
 
-        # Create worktree with new branch
         result = run_cmd(
             ["git", "worktree", "add", "-b", branch_name, str(worktree_path)],
             cwd=flake_root,
@@ -301,7 +227,6 @@ def _create_pr_in_worktree(pkg: Package, flake_root: Path, branch_name: str) -> 
                 pkg, flake_root, worktree_path, branch_name
             )
         finally:
-            # Clean up worktree and branch
             run_cmd(
                 ["git", "worktree", "remove", "--force", str(worktree_path)],
                 cwd=flake_root,
@@ -313,10 +238,8 @@ def _create_pr_in_worktree(pkg: Package, flake_root: Path, branch_name: str) -> 
 def _run_update_and_create_pr(
     pkg: Package, flake_root: Path, worktree_path: Path, branch_name: str
 ) -> bool:
-    """Run update in worktree and create PR."""
     old_version = get_current_version(pkg)
 
-    # Run the update in the worktree
     worktree_pkg = Package(
         name=pkg.name,
         method=pkg.method,
@@ -339,17 +262,15 @@ def _run_update_and_create_pr(
 
     if not git_has_changes(worktree_path):
         print("  No changes, already up to date")
-        return True  # Not a failure, just nothing to do
+        return True
 
     new_version = get_current_version(worktree_pkg)
     old_ver = old_version or "unknown"
     new_ver = new_version or "unknown"
 
-    # Commit and push
     run_cmd(["git", "add", "-A"], cwd=worktree_path)
     commit_msg = f"{pkg.name}: {old_ver} -> {new_ver}"
 
-    # Ensure git identity is configured (worktrees may not inherit CI config)
     for key, val in [
         ("user.name", "github-actions[bot]"),
         ("user.email", "41898282+github-actions[bot]@users.noreply.github.com"),
@@ -367,7 +288,6 @@ def _run_update_and_create_pr(
         print(f"  Error pushing: {push_result.stderr}")
         return False
 
-    # Create PR
     pr_body = f"Automated update of {pkg.name} from {old_ver} to {new_ver}."
     pr_result = run_cmd(
         [
@@ -394,7 +314,6 @@ def _run_update_and_create_pr(
 
 
 def updatable_inputs(lock: dict) -> list[str]:
-    """Root inputs that have their own lock entry, minus those updated elsewhere."""
     root = lock["nodes"]["root"]["inputs"]
     return sorted(
         name
@@ -404,8 +323,6 @@ def updatable_inputs(lock: dict) -> list[str]:
 
 
 def describe_input_change(old: dict, new: dict, name: str) -> tuple[str, str]:
-    """Title and body of the pull request that moves one input."""
-
     def locked(lock: dict) -> dict:
         return lock["nodes"][lock["nodes"]["root"]["inputs"][name]]["locked"]
 
@@ -419,7 +336,6 @@ def describe_input_change(old: dict, new: dict, name: str) -> tuple[str, str]:
 
 
 def create_pr_for_input(name: str, flake_root: Path, dry_run: bool = False) -> bool:
-    """Update one flake input in a worktree and open or refresh its pull request."""
     branch = f"update-input/{name}"
     print(f"\n{name}:")
     with tempfile.TemporaryDirectory() as tmpdir:
@@ -526,7 +442,6 @@ def update_inputs(flake_root: Path, dry_run: bool) -> int:
 
 
 def list_packages(packages: list[Package]) -> None:
-    """List all discovered packages."""
     print("Packages with nix-update:")
     for pkg in packages:
         if pkg.method == "nix-update":
@@ -594,13 +509,11 @@ def main() -> int:
 
     for pkg in packages:
         if args.pr:
-            # PR mode: use worktree to create PR without touching current checkout
             if create_pr_for_package(pkg, flake_root, args.dry_run):
                 success_count += 1
             else:
                 failure_count += 1
         else:
-            # Normal mode: update in place
             if update_package(pkg, flake_root, args.dry_run):
                 success_count += 1
             else:

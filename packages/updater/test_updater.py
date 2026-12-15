@@ -1,5 +1,3 @@
-"""Regression tests for updater."""
-
 import importlib.util
 import json
 import subprocess
@@ -20,7 +18,6 @@ from updater.__main__ import (
 
 @pytest.fixture
 def pkg_dir(tmp_path: Path) -> Path:
-    """Create a minimal package directory with srcs.json."""
     d = tmp_path / "packages" / "test-pkg"
     d.mkdir(parents=True)
     return d
@@ -30,12 +27,8 @@ def make_package(pkg_dir: Path) -> Package:
     return Package(name="test-pkg", method="custom", path=pkg_dir)
 
 
-# -- Regression: fix_placeholder_hash must detect placeholder and replace it --
-
-
 class TestFixPlaceholderHash:
     def test_replaces_placeholder_in_srcs_json(self, pkg_dir: Path, tmp_path: Path):
-        """fix_placeholder_hash should replace PLACEHOLDER_HASH with the real hash."""
         srcs = {
             "version": "0-unstable-2026-01-01",
             "rev": "abc123",
@@ -56,7 +49,6 @@ class TestFixPlaceholderHash:
         assert result["npmDepsHash"] == correct_hash
 
     def test_skips_when_no_placeholder(self, pkg_dir: Path, tmp_path: Path):
-        """fix_placeholder_hash should be a no-op when npmDepsHash is already a real hash."""
         existing_hash = "sha256-ExistingOldHash00000000000000000000000000="
         srcs = {
             "version": "0-unstable-2026-01-01",
@@ -69,14 +61,10 @@ class TestFixPlaceholderHash:
         pkg = make_package(pkg_dir)
         with patch("updater.__main__.run_cmd") as mock_cmd:
             assert fix_placeholder_hash(pkg, tmp_path) is True
-            # Should NOT call nix build since no placeholder is present
             mock_cmd.assert_not_called()
 
         result = json.loads((pkg_dir / "srcs.json").read_text())
         assert result["npmDepsHash"] == existing_hash
-
-
-# -- Regression: radicle-desktop update.py must match the DMG package schema --
 
 
 def load_radicle_update_module():
@@ -94,8 +82,6 @@ def load_radicle_update_module():
 
 
 class TestRadicleDesktopUpdatePy:
-    """Verify radicle-desktop update.py writes the fetchurl DMG schema."""
-
     def test_writes_version_url_hash_without_npm_placeholder(
         self, tmp_path: Path, monkeypatch
     ):
@@ -178,12 +164,7 @@ class TestRadicleDesktopUpdatePy:
         get_nix_hash.assert_not_called()
 
 
-# -- Regression: run_nix_update must pass bare attribute path to nix-update --
-
-
 class TestRunNixUpdateAttrPath:
-    """nix-update >=1.14 rejects leading '.#' on the attribute argument."""
-
     def test_attr_has_no_flake_prefix(self, tmp_path: Path):
         pkg = Package(
             name="example-pkg", method="nix-update", path=tmp_path, extra_args=[]
@@ -204,15 +185,10 @@ class TestRunNixUpdateAttrPath:
         assert attr == "packages.x86_64-linux.example-pkg"
 
 
-# -- Regression: branch-exists skip must not count as failure --
-
-
 class TestCreatePrBranchExists:
     def test_existing_branch_returns_true(self, tmp_path: Path):
-        """When remote branch already exists, create_pr_for_package should return True (not False)."""
         pkg = Package(name="test-pkg", method="custom", path=tmp_path)
 
-        # Mock git ls-remote to return a matching branch
         fake_result = subprocess.CompletedProcess(
             [], 0, stdout="abc123\trefs/heads/update/test-pkg\n", stderr=""
         )
@@ -225,7 +201,6 @@ class TestCreatePrBranchExists:
         )
 
     def test_no_existing_branch_proceeds(self, tmp_path: Path):
-        """When no remote branch exists and not dry_run, should proceed to create worktree."""
         pkg = Package(name="test-pkg", method="custom", path=tmp_path)
 
         empty_result = subprocess.CompletedProcess([], 0, stdout="", stderr="")
@@ -242,43 +217,36 @@ class TestCreatePrBranchExists:
         mock_create.assert_called_once()
 
 
-# -- Regression: a child update.py parsing argparse must not see the parent's
-# argv, and its SystemExit must not abort the whole run. rsshub/update.py uses
-# argparse; when imported it parsed the updater's sys.argv (`--pr`), which
-# argparse rejected with sys.exit(2) — SystemExit is BaseException, escaped the
-# except Exception guard, and crashed the scheduled job with exit code 2. --
-
-
 class TestRunCustomUpdateArgvIsolation:
     def _write_update_py(self, pkg_dir: Path, body: str) -> None:
         (pkg_dir / "update.py").write_text(body)
 
     def test_argparse_child_does_not_see_parent_argv(self, pkg_dir: Path, monkeypatch):
-        """An update.py using argparse must not inherit the updater's argv."""
         self._write_update_py(
             pkg_dir,
             "import argparse\n"
-            "def main():\n"
-            "    p = argparse.ArgumentParser()\n"
-            "    p.add_argument('--check', action='store_true')\n"
-            "    p.parse_args()\n",
+            "p = argparse.ArgumentParser()\n"
+            "p.add_argument('--check', action='store_true')\n"
+            "p.parse_args()\n",
         )
-        # Simulate the updater being invoked as `updater --pr`.
         monkeypatch.setattr("sys.argv", ["updater", "--pr"])
 
         assert run_custom_update(make_package(pkg_dir)) is True
 
-    def test_child_systemexit_does_not_propagate(self, pkg_dir: Path):
-        """A SystemExit inside update.py is a per-package failure, not a crash."""
-        self._write_update_py(
-            pkg_dir,
-            "def main():\n    raise SystemExit('boom')\n",
-        )
-        # Must return False (failure) rather than raising out of the loop.
+    def test_child_exit_code_is_a_failure(self, pkg_dir: Path):
+        self._write_update_py(pkg_dir, "raise SystemExit('boom')\n")
         assert run_custom_update(make_package(pkg_dir)) is False
 
+    def test_child_exception_is_a_failure(self, pkg_dir: Path):
+        self._write_update_py(pkg_dir, "raise RuntimeError('boom')\n")
+        assert run_custom_update(make_package(pkg_dir)) is False
 
-# -- Flake inputs: one PR per input --
+    def test_child_runs_as_main(self, pkg_dir: Path):
+        self._write_update_py(
+            pkg_dir,
+            "if __name__ == '__main__':\n    raise SystemExit(3)\n",
+        )
+        assert run_custom_update(make_package(pkg_dir)) is False
 
 
 def lock_with(nodes: dict, root_inputs: dict) -> dict:

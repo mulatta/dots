@@ -1,5 +1,3 @@
-"""Shared utilities for package update scripts."""
-
 import json
 import subprocess
 from pathlib import Path
@@ -43,12 +41,7 @@ def write_srcs(pkg_dir: Path, data: dict) -> None:
 def update_srcs(
     pkg_dir: Path, version: str, url: str, hash_value: str | None = None
 ) -> bool:
-    """
-    Update srcs.json if version changed.
-
-    If hash_value is None, it will be fetched using nix-prefetch-url.
-    Returns True if updated, False if already up to date.
-    """
+    """Write srcs.json when the version changed, prefetching a missing hash; return whether it did."""
     current = read_srcs(pkg_dir)
 
     if current.get("version") == version:
