@@ -1,5 +1,4 @@
-# Karabiner-Elements via homebrew cask (TCC/Input Monitoring works properly)
-# Config managed by home-manager (home-manager/modules/karabiner.nix)
+# Karabiner-Elements comes from the homebrew cask, where TCC Input Monitoring works.
 {
   homebrew.casks = [ "karabiner-elements" ];
 }

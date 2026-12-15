@@ -53,8 +53,7 @@ in
       NEXTAUTH_URL = "https://${domain}/api/v1/auth";
       NEXT_PUBLIC_CREDENTIALS_ENABLED = "false";
 
-      # Linkwarden exposes only provider-specific OIDC integrations. Its
-      # Authentik provider is standard OIDC, so Kanidm can back it directly.
+      # Linkwarden has only provider-specific OIDC; its Authentik provider is plain OIDC.
       NEXT_PUBLIC_AUTHENTIK_ENABLED = "true";
       AUTHENTIK_CUSTOM_NAME = "Kanidm";
       AUTHENTIK_ISSUER = "https://${kanidmDomain}/oauth2/openid/linkwarden";

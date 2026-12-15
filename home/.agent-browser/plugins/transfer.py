@@ -1,6 +1,4 @@
 #!/usr/bin/env python3
-"""Bounded staging transfers through RustFS."""
-
 import errno
 import hashlib
 import json
@@ -513,7 +511,7 @@ def main() -> None:
         }
     finally:
         signal.setitimer(signal.ITIMER_REAL, 0)
-    # Bound stdout too: a parent that stops draining must not keep us alive.
+    # A parent that stops draining stdout must not keep this process alive.
     output = (json.dumps({"protocol": PROTOCOL, **body}) + "\n").encode("utf-8")
     fd = sys.stdout.fileno()
     os.set_blocking(fd, False)

@@ -1,20 +1,14 @@
-# fish config - managed by dotfiles (not home-manager)
-
-# Only execute this file once per shell
 set -q __fish_config_sourced; and return
 set -g __fish_config_sourced 1
 
-# Session variables (from nix-profile if available)
 if test -f ~/.nix-profile/etc/profile.d/hm-session-vars.fish
     source ~/.nix-profile/etc/profile.d/hm-session-vars.fish
 end
 
 status is-login; and begin
-    # Login shell initialisation
 end
 
 status is-interactive; and begin
-    # PATH setup
     set -gx PATH \
         $HOME/.nix-profile/bin \
         /nix/var/nix/profiles/default/bin \
@@ -23,12 +17,10 @@ status is-interactive; and begin
         ~/.local/bin \
         $PATH
 
-    # Environment variables
     set -gx NH_FLAKE "$HOME/dots"
     set -gx EDITOR hx
     set -gx VISUAL hx
 
-    # Abbreviations
     abbr --add -- ... 'cd ../..'
     abbr --add -- c clear
     abbr --add -- cat bat
@@ -58,14 +50,12 @@ status is-interactive; and begin
     abbr --add -- zjka 'zellij ka'
     abbr --add -- zjls 'zellij ls'
 
-    # Aliases
     alias eza 'eza --icons always --git --group-directories-first --header --color=always --long --no-filesize --no-time --no-user --no-permissions'
     alias la 'eza -a'
     alias ll 'eza -l'
     alias lla 'eza -la'
     alias lt 'eza --tree'
 
-    # Tool initializations (PATH-based, Mic92 style)
     if type -q sk
         sk --shell fish --shell-bindings | source
     end
@@ -93,7 +83,6 @@ status is-interactive; and begin
         direnv hook fish | source
     end
 
-    # fifc setup (if available)
     if type -q _fifc
         set -Ux fifc_editor hx
         set -U fifc_keybinding \cx
@@ -104,20 +93,17 @@ status is-interactive; and begin
         set -U fifc_exa_opts --icons --tree --git --group-directories-first --header --all
     end
 
-    # Zellij tab name auto-update
     function __auto_zellij_update_tabname --on-variable PWD --description "Update zellij tab name on directory change"
         if type -q _zellij_update_tabname
             _zellij_update_tabname
         end
     end
 
-    # Ghostty shell integration
     if set -q GHOSTTY_RESOURCES_DIR
         if test -f "$GHOSTTY_RESOURCES_DIR/shell-integration/fish/vendor_conf.d/ghostty-shell-integration.fish"
             source "$GHOSTTY_RESOURCES_DIR/shell-integration/fish/vendor_conf.d/ghostty-shell-integration.fish"
         end
     end
 
-    # Fish theme
     fish_config theme choose "Catppuccin Mocha"
 end

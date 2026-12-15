@@ -1,5 +1,4 @@
-# Raspberry Pi direct kernel boot module
-# Based on nixos-raspberrypi
+# Based on nixos-raspberrypi.
 {
   lib,
   config,

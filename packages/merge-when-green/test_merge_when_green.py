@@ -1,5 +1,3 @@
-"""Exercise platform detection without authenticated forge clients."""
-
 import json
 import os
 import runpy
@@ -99,7 +97,6 @@ class DetectPlatformTest(unittest.TestCase):
                 cwd=root,
                 check=True,
             )
-            # Only git is available: remote identity must not depend on gh login.
             bin_dir = root / "bin"
             bin_dir.mkdir()
             (bin_dir / "git").symlink_to(git)

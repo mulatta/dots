@@ -16,8 +16,6 @@ from miniflux_sync.cli import default_config_path, load_manifest, sync_feeds
 
 
 class FakeResponse(requests.Response):
-    """requests.Response carrying a Miniflux JSON error body."""
-
     def __init__(self, status_code: int, error_message: str) -> None:
         super().__init__()
         self.status_code = status_code
@@ -266,9 +264,6 @@ def test_sync_feeds_reports_orphans_without_deleting(tmp_path: Path) -> None:
 
 
 def test_sync_feeds_tolerates_duplicate_feed_and_continues(tmp_path: Path) -> None:
-    # Miniflux can reject create_feed with "duplicated feed" for a URL that
-    # get_feeds() did not list at the start of the run. That must not abort the
-    # whole manifest: every later feed still has to be synced.
     duplicate = "https://example.com/cell.xml"
     later = "https://example.com/science.xml"
     client = FakeClient(duplicate_urls={duplicate})

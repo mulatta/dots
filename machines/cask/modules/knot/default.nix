@@ -82,8 +82,6 @@ in
           }
         ];
 
-        # Shadow answers establish cask before delegation or resolver changes
-        # make these zones part of production resolution.
         zone = [
           {
             domain = "n";

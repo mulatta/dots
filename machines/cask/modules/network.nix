@@ -51,7 +51,7 @@ in
     };
   };
 
-  # nginx and knot bind the static addresses before networkd has assigned them at boot.
+  # nginx and knot bind the static addresses before networkd assigns them at boot.
   config.boot.kernel.sysctl = {
     "net.ipv4.ip_nonlocal_bind" = 1;
     "net.ipv6.ip_nonlocal_bind" = 1;

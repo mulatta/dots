@@ -1,6 +1,3 @@
-# GPU support profile
-# Rebuilds pkgs with cudaSupport=true; ai.nix forwards this to qmd,
-# whose upstream package selects matching CUDA runtime libraries.
 {
   lib,
   inputs,

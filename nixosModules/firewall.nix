@@ -26,7 +26,6 @@ let
   };
   meshInterfaces = lib.attrNames peerAddresses;
   machines = self.nixosConfigurations // self.darwinConfigurations;
-  # Naru members with no configuration here, such as psi, are known only to dure.
   naruOnly = removeAttrs (lib.filterAttrs (_: host: host.nets ? naru)
     (import self.inputs.dure { inherit lib; }).hosts
   ) (lib.attrNames machines);

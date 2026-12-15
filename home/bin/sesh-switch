@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Open the sesh switcher inside a tmux popup. tmux owns the border title;
-# skim only handles selection so this stays independent of fzf.
 set -euo pipefail
 
 choice=$(

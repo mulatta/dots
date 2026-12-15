@@ -1,6 +1,5 @@
 { reach, ... }:
 {
-  # UI/signalling only. Media stays on Naru; Chromium CDP stays off the public proxy.
   services.nginx.virtualHosts."neko.mulatta.io" = {
     useACMEHost = "mulatta.io";
     forceSSL = true;

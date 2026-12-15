@@ -21,7 +21,6 @@
           content = {
             type = "gpt";
             partitions = {
-              # Firmware partition for Raspberry Pi bootloader
               firmware = {
                 priority = 1;
                 size = "512M";
@@ -36,7 +35,6 @@
                   ];
                 };
               };
-              # Root partition
               root = {
                 size = "100%";
                 content = {

@@ -1,15 +1,5 @@
 #!/usr/bin/env python3
-"""Bridge agent-browser credential.resolve requests to the rbw vault.
-
-Configure command="python3", args=["/absolute/path/to/plugins/rbw.py"],
-name="rbw", capabilities=["credential.read"]. Use the default rbw profile;
-an explicitly inherited RBW_PROFILE is respected. Pass the vault item name with --item.
-Only HTTPS URIs are supported. Domain/default rules are narrowed to origin;
-Host uses origin, Exact uses the full URL. Other match rules are rejected.
-Unlock rbw yourself before use. stdout is a private protocol channel containing
-credentials: do not run credential.resolve interactively or log its output.
-"""
-
+# stdout carries credentials over the plugin protocol, so never log it or run this by hand.
 import json
 import subprocess
 import sys
@@ -61,7 +51,6 @@ def credential(entry: dict[str, Any], requested_url: Any) -> dict[str, str]:
     if requested_url is not None:
         if not isinstance(requested_url, str):
             raise ValueError("invalid_url")
-        # A CLI URL override must not release a vault item to an unrelated origin.
         target_origin = origin(requested_url)
         if not any(
             origin(url) == target_origin and (rule != 3 or url == requested_url)
@@ -122,7 +111,7 @@ def main() -> None:
             raise ValueError("request_too_large")
         body = {"success": True, **handle(json.loads(raw))}
     except (ValueError, TypeError, OSError, subprocess.SubprocessError):
-        # rbw errors and malformed item data can contain secrets or private URLs.
+        # rbw errors and malformed item data can carry secrets or private URLs.
         body = {
             "success": False,
             "error": "Could not resolve credential; check request, rbw unlock, item and URL",

@@ -47,7 +47,6 @@
                 exit 0
               fi
 
-              # stow all of home, file by file
               exec stow \
                 -d "$HOME/dots" \
                 -t "$HOME" \

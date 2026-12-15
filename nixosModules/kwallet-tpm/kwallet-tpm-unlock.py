@@ -1,10 +1,5 @@
 #!/usr/bin/env python3
-"""Start ksecretd with the KWallet password unsealed from the TPM.
-
-Emulates pam_kwallet: ksecretd is exec'd with PAM_KWALLET5_LOGIN set and
-`--pam-login <pipefd> <sockfd>`, reads the PBKDF2 hash from the pipe and env
-vars from one connection on the listening socket before registering on D-Bus.
-"""
+"""Start ksecretd unlocked from the TPM through pam_kwallet's `--pam-login <pipefd> <sockfd>` handoff."""
 
 from __future__ import annotations
 
@@ -49,15 +44,13 @@ def derive_hash(password: bytes, salt: bytes) -> bytes:
 
 
 def exec_ksecretd(ksecretd: str, password_hash: bytes) -> None:
-    # Hash and env connection are queued in the kernel before exec, so no
-    # helper process is needed.
+    # The kernel queues the hash and env connection before exec, so no helper process is needed.
     hash_r, hash_w = os.pipe()
     os.set_inheritable(hash_r, True)
     os.write(hash_w, password_hash)
     os.close(hash_w)
 
-    # A path in the 0700 runtime dir, not an abstract name, so no other user
-    # can queue a connection (and its env) ahead of ours.
+    # Abstract socket names have no permissions; the 0700 runtime dir keeps other users out.
     addr = (
         Path(os.environ["XDG_RUNTIME_DIR"]) / f"kwallet-tpm-unlock-{os.getpid()}.sock"
     )

@@ -1,6 +1,3 @@
-# sane defaults for a Forgejo instance
-# - https://codeberg.org/robots.txt
-
 User-agent: *
 Disallow: /api/*
 Disallow: /avatars
@@ -81,8 +78,7 @@ Disallow: /*tab=*
 Disallow: /*q=*
 Disallow: /*repo-search-archived=*
 
-# Codeberg-specific changes
-Disallow: /mirror   ## huge linux mirror, pointless to index
+Disallow: /mirror
 
 Crawl-delay: 2
 

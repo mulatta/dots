@@ -1,5 +1,3 @@
-# Renders the options into the files Hermes reads and runs the gateway and
-# dashboard. The host owns the state directory, credential files and ingress.
 {
   config,
   lib,
@@ -12,12 +10,10 @@ let
   yaml = pkgs.formats.yaml { };
   hindsight = cfg.memory.hindsight;
 
-  # Hermes' package manager installs plugin dependencies only into venvs it
-  # manages, and a Nix install has none.
+  # Hermes installs plugin dependencies only into venvs it manages, and a Nix install has none.
   package =
     if hindsight.enable then cfg.package.withPythonPackages (_: [ hindsight.client ]) else cfg.package;
 
-  # A credential name like `sparkyfitness-api-key` becomes SPARKYFITNESS_API_KEY.
   envName = name: lib.toUpper (lib.replaceStrings [ "-" ] [ "_" ] name);
   optional = cond: attrs: lib.optionalAttrs cond attrs;
 
@@ -38,8 +34,6 @@ let
       tool_progress = "off";
     };
 
-  # What each enabled platform adds to a profile: config.yaml values, plain
-  # .env values, and .env credentials (variable -> credential name).
   platformParts =
     p:
     let
@@ -154,8 +148,6 @@ let
     name: p: yaml.generate "hermes-${name}.yaml" (profileSettings name p)
   ) cfg.profiles;
 
-  # Profile secrets stay out of the store: built from $CREDENTIALS_DIRECTORY
-  # into tmpfs at start, and each profile's .env links there.
   writeEnvFiles = pkgs.writeShellScript "hermes-env" ''
     set -euo pipefail
     umask 077
@@ -174,7 +166,6 @@ let
 
   profileCredentials = map (p: lib.attrValues (profileSecrets p)) (lib.attrValues cfg.profiles);
   credentials = lib.unique (lib.concatLists profileCredentials);
-  # Hindsight's key is instance-wide and may repeat; everything else names one profile's bot.
   duplicateCredentials = lib.filter (c: lib.count (lib.elem c) profileCredentials > 1) (
     lib.subtractLists (lib.optional hindsight.enable hindsight.apiKeyCredential) credentials
   );
@@ -184,17 +175,15 @@ let
     let
       home = homeOf name;
     in
-    # The default profile's home is $HERMES_HOME, created below.
     lib.optional (name != cfg.defaultProfile) "d ${home} 0750 hermes hermes -"
     ++ [
       "d ${home}/skills 0750 hermes hermes -"
-      # Preserve curated skills without syncing upstream bundles.
       "f ${home}/.no-bundled-skills 0640 hermes hermes -"
       "d ${home}/plugins 0750 hermes hermes -"
       "L+ ${home}/config.yaml - - - - ${configFiles.${name}}"
       "L+ ${home}/.env - - - - /run/hermes/${name}.env"
     ]
-    # hindsight-client builds from the whole Hindsight repository, which carries the Hermes plugin.
+    # hindsight-client's source is the whole Hindsight repository, which carries the Hermes plugin.
     ++ lib.optional hindsight.enable "L+ ${home}/plugins/hindsight - - - - ${hindsight.client.src}/hindsight-integrations/hermes";
 
   hardening = {
@@ -222,7 +211,6 @@ let
     wants = [ "network-online.target" ];
     partOf = [ "hermes-env.service" ];
     path = [ "/run/current-system/sw" ];
-    # Only process-global values; profile values come from the files above.
     environment = {
       HOME = cfg.stateDir;
       HERMES_HOME = hermesHome;
@@ -267,13 +255,10 @@ in
       // lib.mapAttrs' (name: lib.nameValuePair "profiles/${name}/config.yaml") configFiles
     );
 
-    # Hermes' managed scope: read by every profile and the launch process.
     environment.etc."hermes/config.yaml".source = yaml.generate "hermes-managed.yaml" managedSettings;
     environment.etc."hermes/.env".text = toEnvFile managedEnv;
 
-    # Hermes runs terminal commands in a login shell, and NixOS' /etc/profile
-    # resets PATH there, so tools must live in the system profile rather than
-    # only in the units' PATH.
+    # Hermes runs commands in a login shell, where NixOS' /etc/profile resets PATH.
     environment.systemPackages = [
       package
     ]

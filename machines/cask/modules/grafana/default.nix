@@ -10,7 +10,6 @@ let
   port = 3001;
   idm = config.services.kanidm.server.settings.origin;
   vars = config.clan.core.vars.generators;
-  # cask is a monitoring viewer, so taps answers these paths for it.
   monitoring = "https://taps.n";
   dashboards = pkgs.linkFarm "grafana-dashboards" {
     "hosts.json" = pkgs.writeText "hosts.json" (builtins.toJSON (import ./hosts.nix));

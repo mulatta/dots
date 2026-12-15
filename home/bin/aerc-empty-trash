@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Empty trash: permanently delete messages tagged with 'trash'
 set -euo pipefail
 
 export NOTMUCH_CONFIG="${NOTMUCH_CONFIG:-$HOME/.config/notmuch/default/config}"

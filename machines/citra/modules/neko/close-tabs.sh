@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Attachment and document identity are conservative proxies for activity, not leases.
 set -euo pipefail
 
 update_seen() {
@@ -26,7 +25,6 @@ close_candidate() {
 
 viewer_connected() {
   local connections
-  # A failed socket inspection is not evidence that the browser is unattended.
   connections=$(nsenter -t "$pid" -n ss -Htn state established "( sport = :$UI_PORT )") || exit 1
   [[ -n $connections ]]
 }
@@ -50,7 +48,6 @@ main() {
   state="$STATE_DIRECTORY/seen.json"
   pid=$(podman inspect --format '{{.State.Pid}}' neko)
 
-  # A person leaving must get a fresh grace period, not inherit old idle evidence.
   if viewer_connected; then
     save_seen '{}'
     return

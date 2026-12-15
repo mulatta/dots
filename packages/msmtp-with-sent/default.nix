@@ -4,7 +4,6 @@
   notmuch,
 }:
 
-# Wrapper for msmtp that saves sent mail to the local maildir.
 writeShellScriptBin "msmtp" ''
   tmpfile=$(mktemp)
   trap 'rm -f "$tmpfile"' EXIT

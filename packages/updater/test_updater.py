@@ -164,6 +164,7 @@ class TestRadicleDesktopUpdatePy:
         get_nix_hash.assert_not_called()
 
 
+# nix-update >= 1.14 rejects a leading .# on the attribute argument.
 class TestRunNixUpdateAttrPath:
     def test_attr_has_no_flake_prefix(self, tmp_path: Path):
         pkg = Package(

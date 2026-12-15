@@ -1,7 +1,3 @@
-# afew cleanup configuration
-# Runs with: afew --tag --all (processes ALL messages, not just new)
-# Applies retention policies to auto-trash old notifications
-
 [Filter.1]
 message = Clean up old CI failures (2 days)
 query = tag:ci AND date:..2days AND NOT tag:trash

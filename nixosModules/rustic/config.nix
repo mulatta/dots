@@ -9,7 +9,6 @@ let
   tomlFormat = pkgs.formats.toml { };
   cfg = config.services.rustic;
 
-  # Default retention policy applied to all profiles
   defaultProfileSettings = {
     forget = {
       keep-daily = 7;
@@ -18,7 +17,6 @@ let
     };
   };
 
-  # Merge defaults into each profile (user settings override defaults)
   mergedProfiles = lib.mapAttrs (_: v: lib.recursiveUpdate defaultProfileSettings v) cfg.profiles;
 
   configFiles = lib.mapAttrs (k: v: tomlFormat.generate "rustic-${k}.toml" v) mergedProfiles;
@@ -121,7 +119,6 @@ let
 in
 {
   config = lib.mkIf cfg.enable {
-    # Dedicated user/group for running backups
     users.groups.rustic = { };
     users.users.rustic = {
       isSystemUser = true;

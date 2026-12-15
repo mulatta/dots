@@ -26,7 +26,7 @@ in
       mountpoint = "/var/lib/qdrant";
       options = {
         compression = "lz4";
-        recordsize = "128K"; # Good for sequential vector reads
+        recordsize = "128K";
         "com.sun:auto-snapshot" = "true";
       };
     };
@@ -34,38 +34,32 @@ in
     services.qdrant = {
       settings = {
         service = {
-          # Reachability is restricted by the Naru interface firewall below.
           host = "::";
           http_port = httpPort;
           grpc_port = grpcPort;
-          # Performance settings
-          max_workers = 2; # Conservative for N100
+          max_workers = 2;
           enable_cors = true;
         };
 
         storage = {
           storage_path = "/var/lib/qdrant/storage";
           snapshots_path = "/var/lib/qdrant/snapshots";
-          # Performance: keep HNSW index on disk for memory efficiency
           on_disk_payload = true;
         };
 
-        # HNSW index settings (memory efficient)
         hnsw_index = {
           on_disk = true;
         };
 
-        # Disable telemetry
         telemetry_disabled = true;
 
         log_level = "INFO";
       };
     };
 
-    # Resource limits for N100 + 32GB
     systemd.services.qdrant.serviceConfig = {
       MemoryMax = "6G";
-      CPUQuota = "200%"; # 2 cores
+      CPUQuota = "200%";
     };
 
     # ZFS auto-creates the dataset root-owned; reset it to the service user.

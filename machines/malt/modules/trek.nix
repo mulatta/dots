@@ -48,7 +48,7 @@ in
       OIDC_CLIENT_ID = "trek";
       OIDC_DISPLAY_NAME = "Kanidm";
       OIDC_ONLY = "true";
-      # groups_name yields plain group names instead of SPNs and UUIDs.
+      # Kanidm's groups claim carries UUIDs and SPNs; groups_name carries plain names.
       OIDC_SCOPE = "openid email profile groups_name";
       OIDC_ADMIN_CLAIM = "groups";
       OIDC_ADMIN_VALUE = "admins";

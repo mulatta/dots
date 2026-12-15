@@ -1,4 +1,3 @@
-# Shared defaults for LLM agent containers, imported inside container configs.
 { pkgs, ... }:
 {
   environment.systemPackages = with pkgs; [
@@ -39,8 +38,7 @@
     zstd
   ];
 
-  # nixos-containers bind-mount the host store and daemon socket, so agent
-  # containers use the host daemon instead of owning an inner store.
+  # nixos-containers bind-mount the host store and daemon socket, so this uses the host daemon.
   nix = {
     enable = true;
     settings.experimental-features = [

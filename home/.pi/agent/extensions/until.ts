@@ -1,20 +1,4 @@
-/**
- * /until — retry-until-success loop for TDD and iterative workflows.
- *
- * Keeps re-prompting the agent after each agent_end until it calls the
- * signal_loop_success tool. State persists across /resume via custom
- * session entries, and compaction is hooked so the breakout condition
- * survives context squashing.
- *
- * Usage:
- *   /until               → interactive picker
- *   /until tests         → re-run tests until green
- *   /until self          → agent decides when done
- *   /until <condition>   → until user-defined condition
- *   /until stop          → stop the active loop
- *
- * Ported from aldoborrero/agent-kit (extensions/until).
- */
+// Ported from aldoborrero/agent-kit (extensions/until).
 import {
   type Api,
   complete,
@@ -66,8 +50,6 @@ const PRESETS: SelectItem[] = [
 
 const STATE_ENTRY = "until-state";
 
-// Prefer the configured Codex model so summaries use the same authenticated
-// provider as the main agent instead of requiring unrelated credentials.
 const SUMMARY_MODELS: Array<[provider: string, id: string]> = [
   ["openai-codex", "gpt-5.6-sol"],
 ];
@@ -218,8 +200,6 @@ export default function (pi: ExtensionAPI): void {
     );
   }
 
-  // Fetch a short widget label out-of-band; ignore the result if the loop
-  // it was requested for has been replaced or stopped meanwhile.
   function refreshSummary(
     ctx: ExtensionContext,
     mode: LoopMode,
@@ -306,10 +286,8 @@ export default function (pi: ExtensionAPI): void {
       case "off":
         return "stop";
       case "custom":
-        // Back-compat: explicit `custom` keyword still accepted.
         return rest.length ? makeState("custom", rest.join(" ")) : null;
       default:
-        // Any other free text is the breakout condition itself.
         return makeState("custom", trimmed);
     }
   }
@@ -408,13 +386,10 @@ export default function (pi: ExtensionAPI): void {
         return;
       }
     }
-    // isStreaming stays true while agent_end listeners run; defer past
-    // finishRun() so triggerTurn takes the prompt() path and re-prompts.
+    // pi keeps isStreaming true until every agent_end listener settles.
     setTimeout(() => fire(ctx), 0);
   });
 
-  // Preserve loop state across compaction so the agent doesn't forget
-  // what condition it's working towards.
   pi.on("session_before_compact", async (ev, ctx) => {
     if (!state.active || !state.mode || !ctx.model) return;
     const auth = await ctx.modelRegistry.getApiKeyAndHeaders(ctx.model);

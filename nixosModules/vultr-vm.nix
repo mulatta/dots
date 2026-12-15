@@ -6,7 +6,6 @@
   srvos.boot.consoles = [ "tty0" ];
   boot.loader.grub.extraConfig = lib.mkForce "";
 
-  # Firmware blobs serve no device on a VM.
   hardware.enableRedistributableFirmware = false;
 
   # Hyper-V module probing fails on Vultr.

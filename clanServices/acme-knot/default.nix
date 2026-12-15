@@ -112,7 +112,7 @@ in
                 )
               );
 
-              # These records mirror terraform/cloudflare/dns.tf until mulatta.io moves to knot.
+              # Mirrors terraform/cloudflare/dns.tf while Cloudflare stays authoritative, until #435.
               mulatta.acmeZoneRecords = ''
                 acme IN NS ns1.mulatta.io.
                 ${lib.concatMapStrings (

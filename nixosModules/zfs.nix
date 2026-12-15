@@ -15,8 +15,7 @@
 
     boot.zfs.package = pkgs.zfs_unstable;
 
-    # Local pools cannot be imported concurrently by another machine, so
-    # recovery environments must not make the next boot fail on hostId drift.
+    # Only this machine imports its pools, so a rescue boot's hostId drift must not block boot.
     boot.zfs.forceImportRoot = true;
 
     services.zfs.autoSnapshot.enable = true;

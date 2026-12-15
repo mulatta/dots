@@ -1,10 +1,4 @@
 #!/usr/bin/env bash
-# sievectl: ManageSieve client wrapper for mail.mulatta.io
-#
-# Server is the source of truth. Local files in ~/.local/share/sieve/
-# are working copies — pull, edit, push back.
-#
-# Requires: sieve-connect, rbw (in PATH via home-manager).
 
 set -euo pipefail
 
@@ -40,8 +34,7 @@ require_password() {
   fi
 }
 
-# Invoke sieve-connect with creds via stdin (--passwordfd 0).
-# printf %s avoids trailing newline that here-string adds.
+# A here-string would append a newline to the password.
 sc() {
   printf '%s' "$PASSWORD" | sieve-connect \
     --server "$SERVER" --port "$PORT" \
@@ -98,7 +91,7 @@ cmd_check() {
       echo "  skip $name (no $path)"
       continue
     fi
-    # --checkscript is silent on success; print explicit OK/FAIL marker.
+    # --checkscript prints nothing on success.
     if sc --remotesieve "$name" --localsieve "$path" --checkscript; then
       echo "  ok    $name"
     else

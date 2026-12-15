@@ -18,8 +18,7 @@ buildDotnetModule (finalAttrs: {
   };
 
   prePatch = ''
-    # The plugin no longer needs its F# helper library for the Jellyfin 10.11 build,
-    # and dropping it keeps the package on the standard .NET SDK path.
+    # The Jellyfin 10.11 build needs no F# helper library, which the standard .NET SDK path lacks.
     rm -rf SSO-Auth/Lib
     substituteInPlace SSO-Auth/Api/SSOController.cs \
       --replace-fail 'using SSO_Auth.Lib;' ""

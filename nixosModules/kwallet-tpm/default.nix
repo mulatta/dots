@@ -1,4 +1,3 @@
-# Unlocks KWallet from a TPM-sealed password, without a login.
 # Setup: echo -n '<pw>' | systemd-creds encrypt --user - ~/.config/kwallet-tpm/password.cred
 { pkgs, ... }:
 let
@@ -21,15 +20,12 @@ let
   };
 in
 {
-  # Starts the user manager, and with it the wallet, at boot without a login.
   users.users.seungwon.linger = true;
 
   environment.systemPackages = [ kwallet-tpm-unlock ];
 
   systemd.user.services.kwallet-tpm-unlock = {
     description = "KWallet secret service (ksecretd) unlocked via TPM-sealed credentials";
-    # Not tied to the desktop: headless secret-service clients need the wallet too.
-    # ksecretd then has no display for dialogs; TPM unlock needs none.
     wantedBy = [ "default.target" ];
     # Early secret-service clients must not D-Bus-activate a locked ksecretd.
     aliases = [
@@ -54,7 +50,6 @@ in
     };
   };
 
-  # Route D-Bus activation through the unit above.
   services.dbus.packages = [
     (pkgs.runCommand "ksecretd-dbus-activation" { } ''
       dir=$out/share/dbus-1/services

@@ -4,9 +4,6 @@ let
   apiDomain = "paperless-api.mulatta.io";
 in
 {
-  # Paperless uses native OIDC against Kanidm. Keep nginx as a plain reverse
-  # proxy so SSO state stays in Paperless/django-allauth instead of trusting
-  # reverse-proxy auth headers.
   services.nginx.virtualHosts.${uiDomain} = {
     useACMEHost = "mulatta.io";
     forceSSL = true;
@@ -27,9 +24,6 @@ in
     };
   };
 
-  # Token-auth API surface for automation. Keep this narrower than the UI
-  # vhost: Paperless REST endpoints live under /api/, including document
-  # download/preview endpoints used by clients after token authentication.
   services.nginx.virtualHosts.${apiDomain} = {
     useACMEHost = "mulatta.io";
     forceSSL = true;

@@ -1,8 +1,6 @@
 #:schema https://yazi-rs.github.io/schemas/yazi.json
 
-# Only overrides live here; yazi merges these over its built-in defaults.
-# A full default dump breaks on every schema change (see yazi 26.x: $schema
-# key, fetchers `group`, renamed task workers).
+# Only overrides: yazi merges them over its defaults, and a full dump breaks on schema changes.
 
 [mgr]
 ratio = [2, 4, 3]
@@ -12,7 +10,6 @@ show_hidden = true
 max_width = 1200
 max_height = 1000
 
-# Custom previewers via the `piper` plugin (prepend = take priority over defaults).
 [[plugin.prepend_previewers]]
 url = "*.md"
 run = 'piper -- CLICOLOR_FORCE=1 glow -w=$w -s=dark "$1"'
@@ -50,7 +47,6 @@ run = 'piper -- bat -p --color=always "$1"'
 mime = "text/*"
 run = 'piper -- bat -p --color=always "$1"'
 
-# Fallback hex preview for everything else.
 [[plugin.append_previewers]]
 url = "*"
 run = 'piper -- hexyl --border=none --terminal-width=$w "$1"'

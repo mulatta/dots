@@ -68,7 +68,6 @@ in
         worktrees = "/home/seungwon/.worktrees";
       };
     };
-    # agentsview has no OIDC; cask fronts it with oauth2-proxy.
     relay = {
       enable = true;
       listen = map (listenOn webRelayPort) [
@@ -104,7 +103,6 @@ in
       port = webRelayPort;
       from = [ "cask" ];
     };
-    # Each MCP client arrives on the network it pushes sessions on.
     agentsview-mcp = {
       port = mcpRelayPort;
       via = [ "wireguard" ];
@@ -117,7 +115,6 @@ in
       port = mcpRelayPort;
       from = [ "psi" ];
     };
-    # Other hosts already reach SSH; psi reaches it only to push sessions.
     agentsview-push = {
       port = lib.head config.services.openssh.ports;
       from = [ "psi" ];

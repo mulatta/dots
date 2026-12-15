@@ -85,7 +85,6 @@ in
             # disko cannot answer a passphrase prompt; clan uploads the key only for install.
             keylocation = "file://${config.clan.core.vars.generators.zfs.files.key.path}";
           };
-          # Later boots prompt on the console or over initrd ssh.
           postCreateHook = "zfs set keylocation=prompt zroot/root";
         };
         "root/nixos" = {

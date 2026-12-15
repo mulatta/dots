@@ -22,7 +22,6 @@ let
       HELIX_STANDALONE_XDG="''${XDG_CONFIG_HOME:-$HOME/.config}/helix-standalone"
       HELIX_STANDALONE="$HELIX_STANDALONE_XDG/helix"
 
-      # Fresh copy each run so the isolated config cannot drift from its source.
       rm -rf "$HELIX_STANDALONE_XDG"
       mkdir -p "$HELIX_STANDALONE"
       cp -arfT '${helix-config}'/ "$HELIX_STANDALONE"
@@ -37,7 +36,6 @@ symlinkJoin {
   name = "hx";
   paths = [
     hxWrapper
-    # Preserve Helix completions while replacing its hx binary with the wrapper.
     "${helix}"
   ];
   postBuild = ''

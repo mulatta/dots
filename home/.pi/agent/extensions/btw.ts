@@ -1,16 +1,4 @@
-/**
- * BTW — ephemeral side questions that don't pollute context.
- *
- * Ask a quick tangential question mid-task without it accumulating in
- * history. The Q&A is stripped from the LLM's context on the next turn,
- * so it costs tokens once instead of compounding forever.
- *
- * Usage:
- *   /btw what's the difference between rebase and merge?
- *   /btw is argon2 still the recommended password hash?
- *
- * Ported from aldoborrero/agent-kit.
- */
+// Ported from aldoborrero/agent-kit.
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 
 export default function (pi: ExtensionAPI) {
@@ -36,9 +24,6 @@ export default function (pi: ExtensionAPI) {
     },
   });
 
-  // Strip btw messages from subsequent turns so they don't accumulate.
-  // Also strip the assistant reply that immediately follows — otherwise we'd
-  // drop the Q but keep the A, leaving a dangling answer in context forever.
   pi.on("context", async (event) => {
     const drop = new Set<number>();
     const msgs = event.messages as Array<{
@@ -47,9 +32,7 @@ export default function (pi: ExtensionAPI) {
     }>;
     for (let i = 0; i < msgs.length; i++) {
       if (msgs[i].customType !== "btw") continue;
-      // Don't strip the current turn's question — only past Q&As. If the btw
-      // message is last, it's the one we're about to answer; removing it would
-      // leave the convo ending on an assistant message (API rejects that).
+      // The API rejects a conversation that ends on an assistant message.
       if (i === msgs.length - 1) continue;
       drop.add(i);
       if (msgs[i + 1]?.role === "assistant") drop.add(i + 1);

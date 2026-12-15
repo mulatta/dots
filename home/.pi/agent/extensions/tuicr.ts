@@ -1,11 +1,3 @@
-/**
- * tuicr Extension
- *
- * Registers a `tuicr` tool that the LLM can call to launch the tuicr TUI
- * for interactive code review. Suspends the pi TUI and runs tuicr full-screen
- * with terminal access. Captures exported instructions via --stdout.
- */
-
 import { execSync, spawnSync } from "node:child_process";
 import { closeSync, openSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -28,7 +20,6 @@ export default function (pi: ExtensionAPI) {
     }),
 
     async execute(toolCallId, params, signal, onUpdate, ctx) {
-      // Check tuicr is installed
       try {
         execSync("command -v tuicr", { stdio: "ignore" });
       } catch {
@@ -45,7 +36,6 @@ export default function (pi: ExtensionAPI) {
 
       const targetDir = params.directory || ctx.cwd;
 
-      // Check it's a git repo
       try {
         execSync("git rev-parse --git-dir", {
           cwd: targetDir,
@@ -69,16 +59,14 @@ export default function (pi: ExtensionAPI) {
         };
       }
 
-      // Build tuicr args
       const tuicrArgs: string[] = ["--stdout"];
       if (params.revisions) {
         tuicrArgs.push("-r", params.revisions);
       }
 
-      // --stdout writes export to stdout; redirect to file so TUI uses stderr
+      // With --stdout, tuicr writes the export to stdout and draws its TUI on stderr.
       const outputFile = join(tmpdir(), `tuicr-${Date.now()}.md`);
 
-      // Run tuicr with full terminal access
       try {
         await ctx.ui.custom<number | null>((tui, _theme, _kb, done) => {
           tui.stop();
@@ -100,12 +88,8 @@ export default function (pi: ExtensionAPI) {
 
           return { render: () => [], invalidate: () => {} };
         });
-      } catch {
-        // ui.custom can throw on cancel
-      }
+      } catch {}
 
-      // Read captured instructions, stripping any terminal escape sequences
-      // Covers CSI (ESC[..X), OSC (ESC]...ST), and ESC+char sequences
       const ansiRegex =
         /(?:\x1b\].*?(?:\x1b\\|\x07)|\x1b[\[()#;?]*[0-9;]*[A-Za-z@`\^\[\]{}|~=><]|\x9b[0-9;]*[A-Za-z@`\^\[\]{}|~=><])/g;
       let instructions = "";

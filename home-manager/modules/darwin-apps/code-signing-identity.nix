@@ -1,5 +1,3 @@
-# This makes side-effects on your MacOS system keychain
-# to manage your MacOS Apps with permissions declaratively.
 {
   lib,
   writeShellApplication,
@@ -34,8 +32,7 @@ writeShellApplication {
       -addext "extendedKeyUsage=critical,codeSigning" \
       -keyout "$stage/key.pem" -out "$stage/cert.pem" 2> /dev/null
 
-    # The transport password only lives in this process; security(1) rejects
-    # OpenSSL 3's default PKCS#12 ciphers, hence -legacy.
+    # security(1) rejects OpenSSL 3's default PKCS#12 ciphers, hence -legacy.
     CODE_SIGNING_P12_PASSWORD=$(openssl rand -hex 24)
     export CODE_SIGNING_P12_PASSWORD
     openssl pkcs12 -export -legacy -name "$identity" \

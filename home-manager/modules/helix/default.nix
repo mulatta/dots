@@ -1,4 +1,3 @@
-# Helix editor with config managed by Stow under home/.config/helix/.
 {
   pkgs,
   self,

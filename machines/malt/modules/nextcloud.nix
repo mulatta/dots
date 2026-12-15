@@ -6,11 +6,9 @@
   ...
 }:
 let
-  # Kanidm OIDC settings
   kanidmDomain = "idm.mulatta.io";
   kanidmIssuer = "https://${kanidmDomain}/oauth2/openid/nextcloud";
 
-  # Only the edge proxy may supply client identity headers.
   cask = self.nixosConfigurations.cask.config.networking.naru;
 
   filesUser = "seungwon";
@@ -39,7 +37,6 @@ let
   ];
 in
 {
-  # Not backed up to R2.
   disko.devices.zpool.zroot.datasets."files" = {
     type = "zfs_fs";
     mountpoint = "/srv/files";
@@ -51,7 +48,6 @@ in
     };
   };
 
-  # Read-only token scoped to the research bucket.
   clan.core.vars.generators.nextcloud-research-r2 = {
     files.access-key.owner = "nextcloud";
     files.secret-key.owner = "nextcloud";
@@ -91,12 +87,13 @@ in
         cask.ipv6
       ];
       default_phone_region = "KR";
-      maintenance_window_start = 3; # 3 AM UTC
+      # Nextcloud reads this hour in UTC.
+      maintenance_window_start = 3;
       files_external_allow_create_new_local = true;
-      # File-based logging for logreader app compatibility
+      # File-based logging for logreader app compatibility.
       log_type = "file";
       logfile = "/var/lib/nextcloud/data/nextcloud.log";
-      loglevel = 2; # 0=DEBUG, 1=INFO, 2=WARN, 3=ERROR
+      loglevel = 2;
     };
 
     phpOptions = {
@@ -110,7 +107,7 @@ in
     extraAppsEnable = true;
   };
 
-  # ZFS auto-creates the dataset root-owned; reset it to the service user.
+  # ZFS creates the dataset root-owned.
   systemd.tmpfiles.rules = [
     "Z /var/lib/nextcloud 0750 nextcloud nextcloud -"
     # chmod sets the ACL mask from the group bits; --x keeps the entries below effective.
@@ -120,8 +117,6 @@ in
     "a+ ${filesDir} - - - - u:${filesUser}:rwx,d:u:${filesUser}:rwx,d:u:nextcloud:rwx"
   ];
 
-  # OIDC configuration via occ commands
-  # Using Kanidm public client with PKCE (no client secret needed)
   systemd.services.nextcloud-oidc-config = {
     description = "Configure Nextcloud OIDC integration with Kanidm";
     after = [
@@ -134,11 +129,9 @@ in
     path = [ config.services.nextcloud.occ ];
 
     script = ''
-      # Enable OIDC app
       nextcloud-occ app:enable user_oidc || true
 
-      # user_oidc requires the clientsecret flag even for a PKCE public client,
-      # so pass an empty string.
+      # user_oidc requires --clientsecret even for a PKCE public client.
       nextcloud-occ user_oidc:provider kanidm \
         --clientid="nextcloud" \
         --clientsecret="" \
@@ -194,7 +187,7 @@ in
 
       ${lib.concatMapStrings (mount: "add_mount ${lib.escapeShellArgs mount}\n") externalMounts}
 
-      # stdin keeps the secret out of process arguments.
+      # occ reads the mount, secret included, from stdin to keep it out of process arguments.
       # Uploads bypass Nextcloud; rescan instead of polling R2.
       if ! jq -e 'any(.[]; .mount_point == "/Research")' <<<"$existing" >/dev/null; then
         jq -n \
@@ -229,12 +222,10 @@ in
       Type = "oneshot";
       User = "nextcloud";
       RemainAfterExit = true;
-      # rustic already prompts for and validates the account ID.
       LoadCredential = "r2-account-id:${config.clan.core.vars.generators.rustic-r2.files.r2_account_id.path}";
     };
   };
 
-  # Paperless adds files behind Nextcloud's back.
   systemd.services.nextcloud-scan-documents = {
     description = "Index Paperless originals in Nextcloud";
     after = [ "nextcloud-external-storage.service" ];

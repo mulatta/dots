@@ -44,16 +44,13 @@ in
     ];
   };
 
-  # Allow root login and TCP forwarding from internal networks only
   services.openssh.extraConfig = ''
-    # Private mesh networks
     Match Address ${privateMeshMatch}
         PermitRootLogin prohibit-password
         AllowTcpForwarding yes
 
   '';
 
-  # Fail2ban for VPS protection
   services.fail2ban = {
     enable = true;
     maxretry = 3;
@@ -76,8 +73,7 @@ in
         maxretry = 3;
         findtime = 3600;
         bantime = 86400;
-        # Restrict the reader to the system journal so user-journal file
-        # descriptors cannot mask a lost system journal after rotation.
+        # Only the system journal, so user-journal fds cannot mask its loss after rotation.
         backend = "systemd[journalflags=4]";
       };
     };

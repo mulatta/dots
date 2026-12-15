@@ -1,5 +1,3 @@
-"""Bootstrap Miniflux users and API keys with parameterized SQL."""
-
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -40,7 +38,6 @@ def read_secret_file(path: Path) -> str:
 
 
 def ensure_user_and_api_key(request: BootstrapRequest) -> int:
-    """Ensure the minimal DB state required for Miniflux API provisioning."""
     if not request.username:
         raise BootstrapError("username must not be empty")
     if not request.api_token:

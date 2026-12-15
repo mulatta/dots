@@ -3,7 +3,6 @@ locals {
   r2_account_id = local.secrets.CLOUDFLARE_ACCOUNT_ID
 }
 
-# Keep both lock files and provider links scoped to the Nix package.
 download_dir = "${get_original_terragrunt_dir()}/.terragrunt-cache/${get_env("DOTS_TERRAFORM_CACHE_KEY")}"
 
 terraform {
@@ -39,7 +38,6 @@ remote_state {
     key    = "${path_relative_to_include()}/terraform.tfstate"
     region = "auto"
 
-    # Cloudflare R2 credentials
     access_key = local.secrets.R2_ACCESS_KEY_ID
     secret_key = local.secrets.R2_SECRET_ACCESS_KEY
 
@@ -75,7 +73,6 @@ terraform {
 EOF
 }
 
-# Generate secrets.tf for modules that use the shared secrets.yaml
 generate "secrets" {
   path      = "secrets.tf"
   if_exists = "overwrite_terragrunt"

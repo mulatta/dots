@@ -3,7 +3,6 @@ let
   domain = "trek.mulatta.io";
 in
 {
-  # TREK speaks OIDC to Kanidm itself; nginx stays a plain reverse proxy.
   services.nginx.virtualHosts.${domain} = {
     useACMEHost = "mulatta.io";
     forceSSL = true;
@@ -11,7 +10,7 @@ in
     mulatta.securityHeaders = "deny";
     extraConfig = ''
       if ($block_dotted) { return 404; }
-      # Matches TREK's default BACKUP_UPLOAD_LIMIT_MB for backup restores.
+      # TREK's default BACKUP_UPLOAD_LIMIT_MB, for backup restores.
       client_max_body_size 500M;
     '';
 
@@ -24,8 +23,7 @@ in
       '';
     };
 
-    # MCP streams tool results over SSE, and TREK sends no
-    # X-Accel-Buffering header, so buffering would hold events back.
+    # MCP streams results over SSE, and TREK sends no X-Accel-Buffering header.
     locations."/mcp" = {
       proxyPass = reach "malt" "trek";
       extraConfig = ''

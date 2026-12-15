@@ -14,12 +14,10 @@ in
 
   services.displayManager.gdm = {
     enable = true;
-    # Never suspend a build host from the login screen.
     autoSuspend = false;
   };
   services.desktopManager.gnome.enable = true;
 
-  # KWallet, unlocked from the TPM, is the secret service even without a session.
   services.gnome.gnome-keyring.enable = false;
 
   # srvos.server turns these off.
@@ -32,7 +30,6 @@ in
     sounds.enable = true;
   };
 
-  # Remote login: an RDP client reaches the GDM login screen, which starts a headless session.
   clan.core.vars.generators.gnome-remote-desktop = {
     files."tls.crt".secret = false;
     files."tls.key".owner = "gnome-remote-desktop";
@@ -80,7 +77,6 @@ in
     };
   };
 
-  # Naru is direct on the LAN; WireGuard is steadier from outside.
   mulatta.reach = lib.genAttrs' [ "tcp" "udp" ] (
     proto:
     lib.nameValuePair "rdp-${proto}" {

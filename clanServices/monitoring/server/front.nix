@@ -73,7 +73,6 @@ in
       port = 443;
       from = agents ++ viewers;
     };
-    # cask serves ca.n, whose ACME server fetches the HTTP-01 challenge.
     acme-challenge = {
       port = 80;
       from = [ "cask" ];

@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-"""Update OpenLogi from its latest signed macOS release."""
 
 import json
 import subprocess
@@ -11,7 +10,6 @@ GITHUB_API = "https://api.github.com/repos/AprilNEA/OpenLogi/releases/latest"
 
 
 def fetch_latest_release() -> dict[str, Any]:
-    """Fetch latest GitHub release metadata."""
     request = urllib.request.Request(
         GITHUB_API,
         headers={"User-Agent": "dots-openlogi-updater"},
@@ -22,7 +20,6 @@ def fetch_latest_release() -> dict[str, Any]:
 
 
 def get_latest_release() -> tuple[str, str]:
-    """Return latest version and Apple Silicon DMG URL."""
     release = fetch_latest_release()
     version = str(release["tag_name"]).removeprefix("v")
     asset_name = f"OpenLogi-v{version}-macos-arm64.dmg"
@@ -35,7 +32,6 @@ def get_latest_release() -> tuple[str, str]:
 
 
 def get_nix_hash(url: str) -> str:
-    """Prefetch URL and return its SRI hash."""
     result = subprocess.run(
         ["nix", "store", "prefetch-file", "--json", url],
         capture_output=True,

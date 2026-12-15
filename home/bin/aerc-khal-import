@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# Import a single .ics MIME part from aerc to khal
-# Usage in aerc [view]: :pipe aerc-khal-import [calendar]
-# Default calendar: personal
 
 set -euo pipefail
 

@@ -22,7 +22,6 @@ def mas_env(user: str) -> dict[str, str]:
 
 
 def mas(env: dict[str, str], *args: str) -> bool:
-    """Run mas and report success; a failed app must not abort activation."""
     maybe_sudo = ["sudo"] if os.geteuid() != 0 else []
     return (
         subprocess.run([*maybe_sudo, "mas", *args], env=env, check=False).returncode

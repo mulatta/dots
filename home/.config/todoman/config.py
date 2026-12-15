@@ -1,6 +1,3 @@
-# Todoman configuration
-# https://todoman.readthedocs.io/en/stable/configure.html
-
 from __future__ import annotations
 
 import os
@@ -10,56 +7,41 @@ from typing import Any
 
 import click
 
-# Path to calendar directories synced by vdirsyncer
 path = "~/.local/share/calendars/*"
 
-# Default list for new todos (must match a calendar name)
+# Must match a calendar name.
 default_list = "personal"
 
-# Date format
 date_format = "%Y-%m-%d"
 
-# Time format
 time_format = "%H:%M"
 
-# Datetime format
 dt_separator = " "
 
-# Default priority for new todos (1-9, where 1 is highest)
 default_priority = 5
 
-# Do not invent due dates. Use -d/--due only for real deadlines.
 default_due = 0
 
-# Start of the week (0 = Monday, 6 = Sunday)
 startofweek = 0
 
-# Color output
 color = "auto"
 
-# Only show todos whose start date is today or in the past.
-# Use future start dates as backlog review dates.
 startable = True
 
-# Show completed todos by default
 show_completed = False
 
-# Humanize dates (show "tomorrow" instead of date)
 humanize = True
 
 
-# Monkeypatch todoman's hardcoded colors for Catppuccin Mocha.
-# This keeps todoman's native field coloring without the previous alpha/fade
-# formatter override.
 _original_style = click.style
 
 
 def _mocha_style(text: str, **kwargs: Any) -> str:
     color_map: dict[str, tuple[int, int, int]] = {
-        "magenta": (203, 166, 247),  # priority markers: mauve
-        "red": (243, 139, 168),  # overdue: red
-        "yellow": (249, 226, 175),  # due soon: yellow
-        "white": (186, 194, 222),  # future dates: subtext1
+        "magenta": (203, 166, 247),
+        "red": (243, 139, 168),
+        "yellow": (249, 226, 175),
+        "white": (186, 194, 222),
     }
 
     fg = kwargs.get("fg")
@@ -72,9 +54,7 @@ def _mocha_style(text: str, **kwargs: Any) -> str:
 click.style = _mocha_style  # ty: ignore[invalid-assignment]
 
 
-# Todoman's default sort puts undated tasks before dated tasks and orders due
-# dates farthest first. Keep a small query-result sort so `todo list` shows
-# higher priority and nearer due dates first while retaining native formatting.
+# Todoman sorts undated tasks first and due dates farthest first.
 if os.environ.get("TODOMAN_DISABLE_CUSTOM_LIST") != "1":
     from todoman.model import Database, Todo
 

@@ -13,7 +13,6 @@ writeShellScriptBin "yazi" ''
   XDG_CONFIG_HOME=''${XDG_CONFIG_HOME:-$HOME/.config}
   YAZI_CONFIG="$XDG_CONFIG_HOME/yazi-standalone"
 
-  # Fresh copy each run so the standalone config never drifts from source.
   rm -rf "$YAZI_CONFIG"
   mkdir -p "$YAZI_CONFIG"
   cp -arfT '${yazi-config}'/ "$YAZI_CONFIG"

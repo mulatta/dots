@@ -8,7 +8,6 @@ let
   vars = config.clan.core.vars.generators;
   citra = self.nixosConfigurations.citra.config.networking.naru;
   cdpPort = self.nixosConfigurations.citra.config.mulatta.reach.neko-cdp.port;
-  # Gitea is served by cask's sshd, so its host key is cask's.
   giteaKnownHosts = builtins.toFile "gitea-known-hosts" ''
     git.mulatta.io ${builtins.readFile ../../../vars/per-machine/cask/openssh/ssh.id_ed25519.pub/value}
   '';
@@ -43,7 +42,6 @@ in
   };
 
   users.users.job-01 = {
-    # Preserve existing media ownership.
     uid = 950;
     isSystemUser = true;
     group = "media";
@@ -51,10 +49,8 @@ in
 
   systemd.tmpfiles.rules = [ "d ${mediaDir} 2750 job-01 media -" ];
 
-  # Neko's DevTools port controls a signed-in browser without authentication,
-  # and citra admits it by source address alone. Keep it to job-01 rather
-  # than every process and guest on malt. A numeric uid keeps the build-time
-  # ruleset check independent of the passwd database.
+  # Neko's CDP drives a signed-in browser without auth, and citra admits it by source address.
+  # A numeric uid keeps the build-time ruleset check independent of the passwd database.
   networking.nftables.tables.neko-cdp-egress = {
     family = "inet";
     content = ''

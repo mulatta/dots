@@ -120,7 +120,6 @@ let
       expr = "ipv6_dad_failures_count > 0";
       annotations.description = "{{ $labels.host }} has IPv6 addresses that failed duplicate address detection.";
     };
-    # The update-nixpkgs nixbot effect moves the lock weekly, so a week-old lock is normal.
     NixpkgsOutOfDate = {
       expr = ''(time() - flake_input_last_modified{input="nixpkgs", org="dots"}) / 86400 > 14'';
       annotations.description = "The nixpkgs on {{ $labels.host }} is over two weeks old; the weekly update-nixpkgs pull request was not merged and deployed.";

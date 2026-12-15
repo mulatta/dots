@@ -13,15 +13,12 @@ let
   };
 in
 {
-  # Naru members trust dure's copies of the root and intermediate, not the ones cask holds.
   assertions = [
     (published "step-ca" "ca.crt" config.dure.ca.rootCA)
     (published "step-intermediate-cert" "intermediate.crt" config.dure.ca.intermediateCA)
   ];
 
   clan.core.vars.generators = {
-    # Root CA generator. Its key stays off every machine; regenerate the
-    # intermediate from a checkout that can decrypt it.
     "step-ca" = {
       files."ca.key" = {
         secret = true;
@@ -51,7 +48,6 @@ in
       '';
     };
 
-    # Intermediate key generator
     "step-intermediate-key" = {
       files."intermediate.key" = {
         secret = true;
@@ -65,7 +61,6 @@ in
       '';
     };
 
-    # Intermediate certificate generator
     "step-intermediate-cert" = {
       files."intermediate.crt".secret = false;
       dependencies = [
@@ -124,7 +119,7 @@ in
           }
         ];
         claims = {
-          maxTLSCertDuration = "2160h"; # 90 days
+          maxTLSCertDuration = "2160h";
           defaultTLSCertDuration = "2160h";
         };
         backdate = "1m0s";

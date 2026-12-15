@@ -30,12 +30,10 @@
   nixpkgs.pkgs = self.inputs.nixpkgs.legacyPackages.aarch64-darwin;
 
   system.activationScripts.postActivation.text = ''
-    # disable fseventsd on /nix volume
     mkdir -p /nix/.fseventsd
     test -e /nix/.fseventsd/no_log || touch /nix/.fseventsd/no_log
   '';
 
-  # Use user's existing age key for sops-nix
   sops.age.keyFile = "/Users/seungwon/.config/sops/age/keys.txt";
   sops.age.sshKeyPaths = [ ];
   sops.gnupg.sshKeyPaths = [ ];

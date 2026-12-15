@@ -7,8 +7,7 @@ in
     useACMEHost = "mulatta.io";
     forceSSL = true;
 
-    # Miniflux emits its own security headers; only add the shared scanner
-    # filter here to avoid duplicate response headers.
+    # Miniflux sends its own security headers, so this vhost adds only the scanner filter.
     extraConfig = ''
       if ($block_dotted) { return 404; }
     '';

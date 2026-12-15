@@ -63,17 +63,14 @@ in
     passwordFile = config.clan.core.vars.generators.paperless.files.admin-password.path;
     environmentFile = config.clan.core.vars.generators.paperless.files.env.path;
     database.createLocally = true;
-    # Office formats (docx, xlsx, pptx, odt) via Tika + Gotenberg.
     configureTika = true;
-    # Every wrapper and service builds PYTHONPATH from passthru.dependencies.
-    # overrideAttrs keeps .override, which the module calls.
+    # Wrappers build PYTHONPATH from passthru.dependencies; overrideAttrs keeps .override.
     package = pkgs.paperless-ngx.overrideAttrs (old: {
       passthru = old.passthru // {
         dependencies = old.passthru.dependencies ++ [
           self.packages.${pkgs.stdenv.hostPlatform.system}.paperless-rhwp
         ];
       };
-      # Only the wrapper changes; upstream already tested this source.
       doCheck = false;
     });
 
@@ -92,7 +89,6 @@ in
       PAPERLESS_REDIRECT_LOGIN_TO_SSO = true;
       PAPERLESS_CONSUMER_RECURSIVE = true;
       PAPERLESS_CONSUMER_SUBDIRS_AS_TAGS = true;
-      # A private/ root lets a later share exclude personal documents; date-first names sort.
       PAPERLESS_FILENAME_FORMAT = "{% if 'private' in tag_name_list %}private/{% endif %}{{ document_type }}/{{ created }} {{ correspondent }} {{ title }}";
     };
   };

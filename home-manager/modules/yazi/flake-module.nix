@@ -42,7 +42,6 @@
       packages = {
         yazi-plugins = plugins;
         yazi-preview-tools = previewTools;
-        # Standalone Yazi for `nix run`, separate from Home Manager.
         yazi = pkgs.callPackage ./yazi-standalone.nix {
           yazi-plugins = plugins;
           yazi-preview-tools = previewTools;

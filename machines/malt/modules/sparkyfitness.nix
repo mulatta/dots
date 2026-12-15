@@ -73,7 +73,6 @@ in
     from = [ "cask" ];
   };
 
-  # Keep automatic redirect disabled until first login proves end-to-end OIDC.
   # Environment-backed configuration upserts Kanidm on every service start.
   services.sparkyfitness = {
     enable = true;

@@ -15,7 +15,7 @@ in
       mountpoint = "/var/lib/neo4j";
       options = {
         compression = "lz4";
-        recordsize = "16K"; # Optimized for graph DB random access
+        recordsize = "16K";
         "com.sun:auto-snapshot" = "true";
       };
     };
@@ -26,43 +26,32 @@ in
         data = "/var/lib/neo4j/data";
       };
 
-      # Memory settings for N100 + 32GB
       extraServerConfig = ''
-        # Memory configuration
-        # - heap: query processing, GC headroom
-        # - pagecache: graph data cache (larger = less disk I/O)
         dbms.memory.heap.initial_size=2g
         dbms.memory.heap.max_size=6g
         dbms.memory.pagecache.size=8g
 
-        # Disable telemetry
         dbms.usage_report.enabled=false
 
-        # Transaction timeout
         dbms.transaction.timeout=60s
 
-        # Query logging for debugging
         db.logs.query.enabled=INFO
         db.logs.query.threshold=1s
       '';
 
-      # Reachability is restricted by the Naru interface firewall below.
       defaultListenAddress = "::";
 
-      # Bolt protocol (for drivers)
       bolt = {
         enable = true;
         listenAddress = "[::]:${toString boltPort}";
-        tlsLevel = "DISABLED"; # Internal network, TLS not needed
+        tlsLevel = "DISABLED";
       };
 
-      # HTTP API
       http = {
         enable = true;
         listenAddress = "[::]:${toString httpPort}";
       };
 
-      # Disable HTTPS (internal network)
       https.enable = false;
     };
 

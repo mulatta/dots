@@ -9,14 +9,11 @@ result
 result-*
 .direnv/
 
-# ck semantic search
 .ck/
 .ckignore
 
-# ctx graph index
 .graf/
 
-# CLAUDE.md
 CLAUDE.md
 CLAUDE.local.md
 AGENTS.md

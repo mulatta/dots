@@ -7,7 +7,6 @@
 let
   inherit (config.networking) hostName;
 
-  # What each other machine opens to this host.
   backends = lib.mapAttrsToList (
     name: machine:
     let
@@ -33,7 +32,6 @@ let
     }
   ) (removeAttrs self.nixosConfigurations [ hostName ]);
 
-  # Upstreams aimed at a port the other machine keeps closed.
   closed = lib.filter (
     { host, port, ... }:
     lib.any (backend: lib.elem host backend.hosts && !lib.elem "${host}:${port}" backend.open) backends

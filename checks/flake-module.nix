@@ -11,7 +11,6 @@
     {
       checks =
         let
-          # System configuration checks (filter by current system)
           nixosMachines =
             lib.mapAttrs' (name: cfg: lib.nameValuePair "nixos-${name}" cfg.config.system.build.toplevel)
               (
@@ -26,19 +25,16 @@
             )
           );
 
-          # Home-manager configuration checks
           homeConfigurations = lib.mapAttrs' (
             name: cfg: lib.nameValuePair "home-manager-${name}" cfg.activationPackage
           ) (config.legacyPackages.homeConfigurations or { });
 
-          # Build local packages even when no system or home profile uses them.
           packages = lib.mapAttrs' (name: lib.nameValuePair "package-${name}") config.packages;
           packageTests = lib.concatMapAttrs (
             name: pkg: lib.mapAttrs' (test: lib.nameValuePair "package-${name}-test-${test}") (pkg.tests or { })
           ) config.packages;
           devShells = lib.mapAttrs' (name: lib.nameValuePair "devShell-${name}") config.devShells;
 
-          # NixOS module VM tests only run on Linux.
           nixosModules = lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux (
             lib.mapAttrs' (name: lib.nameValuePair "nixosModule-${name}") {
               agentsview = pkgs.callPackage ../nixosModules/agentsview/tests/full.nix { inherit self; };

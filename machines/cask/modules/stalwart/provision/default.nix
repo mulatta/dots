@@ -34,7 +34,7 @@ in
     ];
     serviceConfig = {
       Type = "oneshot";
-      # Active oneshots are restarted when deployment changes restartTriggers.
+      # Deployment restarts active oneshots whose restartTriggers change.
       RemainAfterExit = true;
       User = "stalwart-mail";
       Group = "stalwart-mail";

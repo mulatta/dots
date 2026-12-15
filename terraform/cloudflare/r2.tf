@@ -1,5 +1,3 @@
-# backup
-
 resource "cloudflare_r2_bucket" "backup" {
   account_id = local.account_id
   name       = "backup"
@@ -17,14 +15,12 @@ resource "cloudflare_r2_bucket_lifecycle" "backup" {
     }
     abort_multipart_uploads_transition = {
       condition = {
-        max_age = 86400 # 1 day in seconds
+        max_age = 86400
         type    = "Age"
       }
     }
   }]
 }
-
-# zotero - zhost attachment storage (private; served via zhost presigned URLs)
 
 resource "cloudflare_r2_bucket" "zotero" {
   account_id = local.account_id
@@ -43,14 +39,13 @@ resource "cloudflare_r2_bucket_lifecycle" "zotero" {
     }
     abort_multipart_uploads_transition = {
       condition = {
-        max_age = 86400 # 1 day in seconds
+        max_age = 86400
         type    = "Age"
       }
     }
   }]
 }
 
-# Immutable research archive, one top-level folder per finished project.
 resource "cloudflare_r2_bucket" "research" {
   account_id = local.account_id
   name       = "research"
@@ -76,12 +71,11 @@ resource "cloudflare_r2_bucket_lifecycle" "research" {
       }
       abort_multipart_uploads_transition = {
         condition = {
-          max_age = 86400 # 1 day in seconds
+          max_age = 86400
           type    = "Age"
         }
       }
     }],
-    # Raw data is rarely read after verification.
     [for prefix in local.research_raw_prefixes : {
       id      = "raw-infrequent-access-${trimsuffix(replace(prefix, "/", "-"), "-")}"
       enabled = true
@@ -90,7 +84,7 @@ resource "cloudflare_r2_bucket_lifecycle" "research" {
       }
       storage_class_transitions = [{
         condition = {
-          max_age = 2592000 # 30 days in seconds
+          max_age = 2592000
           type    = "Age"
         }
         storage_class = "InfrequentAccess"
@@ -99,7 +93,6 @@ resource "cloudflare_r2_bucket_lifecycle" "research" {
   )
 }
 
-# Object tokens cannot delete verified raw data.
 resource "cloudflare_r2_bucket_lock" "research" {
   account_id  = local.account_id
   bucket_name = cloudflare_r2_bucket.research.name

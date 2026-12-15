@@ -3,7 +3,6 @@ data "healthchecksio_channel" "discord" {
   kind = "discord"
 }
 
-# The account's address, added when the project was created, still reaches someone if Discord is down.
 data "healthchecksio_channel" "email" {
   kind = "email"
 }

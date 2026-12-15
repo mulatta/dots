@@ -14,15 +14,14 @@ in
     self.inputs.harmonia.darwinModules.harmonia
   ];
 
-  # this extends srvos's common settings
   nix = {
     package = pkgs.nixVersions.latest;
 
     gc.automatic = mkForce false;
 
     settings = {
-      min-free = toString (10 * 1024 * 1024 * 1024); # 10 GB
-      max-free = toString (50 * 1024 * 1024 * 1024); # 50 GB
+      min-free = toString (10 * 1024 * 1024 * 1024);
+      max-free = toString (50 * 1024 * 1024 * 1024);
       extra-system-features = [ "big-parallel" ];
       # for nix-direnv
       keep-outputs = true;
@@ -71,15 +70,11 @@ in
     serviceConfig.Nice = -10;
   };
 
-  # Cleanup stale gcroots weekly (matches NixOS systemd equivalent)
   launchd.daemons.nix-cleanup-gcroots = {
     command = toString (
       pkgs.writeShellScript "nix-cleanup-gcroots" ''
-        # Delete automatic gcroots older than 30 days
         find /nix/var/nix/gcroots/auto /nix/var/nix/gcroots/per-user -type l -mtime +30 -delete 2>/dev/null
-        # Delete stale temproots
         find /nix/var/nix/temproots -type f -mtime +10 -delete 2>/dev/null
-        # Delete broken symlinks
         find /nix/var/nix/gcroots -xtype l -delete 2>/dev/null
       ''
     );

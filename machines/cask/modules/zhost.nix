@@ -6,16 +6,12 @@
 }:
 let
   domain = "zotero.mulatta.io";
-  # zhost's internal listen address (kept off the public interface; nginx fronts it).
   addr = "127.0.0.1:8189";
   zhostUpstream = "http://${addr}";
 in
 {
   imports = [ self.inputs.zhost.nixosModules.zhost ];
 
-  # Secrets: the API key is minted here (openssl); the R2 credentials are an
-  # external capability (a bucket-scoped R2 API token created in the Cloudflare
-  # dashboard) supplied once at deploy via hidden prompts and persisted.
   clan.core.vars.generators.zhost = {
     files.api-key = {
       secret = true;
@@ -58,8 +54,6 @@ in
     package = pkgs.callPackage "${self.inputs.zhost}/pkgs/zhost" { };
     bind = addr;
     publicUrl = "https://${domain}";
-    # Local PostgreSQL over the peer socket; createLocalDatabase (default true)
-    # provisions the zhost database and role on cask's postgres.
     loginAuthorizedUser = "seungwon@mulatta.io";
 
     apiKeyFile = config.clan.core.vars.generators.zhost.files.api-key.path;
@@ -75,7 +69,6 @@ in
     };
   };
 
-  # zhost is public for sync; only enrollment at /login needs a Kanidm identity.
   mulatta.oauth2Proxy.zhost = {
     description = "OAuth2 Proxy for zhost enrollment (/login)";
     inherit domain;

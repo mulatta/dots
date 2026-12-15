@@ -31,30 +31,25 @@ in
   programs.ssh.knownHosts.ssh-ca = {
     certAuthority = true;
     hostNames = [
-      "*.i" # Internet bootstrap
-      "*.x" # WireGuard mesh
-      "*.n" # Tinc mesh
-      "*.local" # mDNS/Bonjour
+      "*.i"
+      "*.x"
+      "*.n"
+      "*.local"
       "*.sjanglab.org"
     ];
     publicKeyFile = sshCaPubKey;
   };
 
   environment.etc."ssh/ssh_config.d/mesh.conf".text = ''
-    # WireGuard mesh
     Host *.x
       StrictHostKeyChecking accept-new
 
-    # SBEE Tinc mesh
     Host eta.n psi.n rho.n tau.n
       Port 10022
 
-    # Local network
     Host *.local
       StrictHostKeyChecking accept-new
   '';
-  # Darwin's SSH socket remains reachable, but only citra may authenticate
-  # remotely. Keep loopback usable for local maintenance.
   services.openssh.extraConfig = ''
     AllowUsers ${lib.concatMapStringsSep " " (address: "*@${address}") allowedSources}
   '';

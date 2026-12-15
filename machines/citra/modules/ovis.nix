@@ -1,10 +1,8 @@
-# ovis runs on demand from home-manager; tailnet devices reach it through this proxy only.
 { config, ... }:
 let
   cert = "${config.networking.hostName}.ts.mulatta.io";
 in
 {
-  # A service name keeps the origin, and so the pairings, if ovis moves to another host.
   mulatta.tailnetNames = [ "ovis" ];
   security.acme.certs.${cert}.group = config.services.nginx.group;
   services.telegraf.extraConfig.inputs.x509_cert = [
@@ -23,7 +21,7 @@ in
     locations."/" = {
       proxyPass = "http://127.0.0.1:7317";
       proxyWebsockets = true;
-      # ovis checks Origin against Host and X-Forwarded-Proto, and pairs proxied clients by X-Forwarded-For.
+      # ovis checks Origin against Host and X-Forwarded-Proto, and pairs clients by X-Forwarded-For.
       recommendedProxySettings = true;
       extraConfig = ''
         proxy_buffering off;

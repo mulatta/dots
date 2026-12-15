@@ -28,7 +28,6 @@ in
     ovis
   ];
 
-  # No [Install]: `systemctl --user start ovis` when needed; nginx serves it to the tailnet.
   systemd.user.services.ovis = {
     Unit.Description = "ovis web UI for herdr-core";
     Service = {
@@ -44,8 +43,6 @@ in
     };
   };
 
-  # The RDP session draws on a virtual monitor, not the TV, and RDP credentials
-  # already gate it; a lock on every reconnect only repeats the login.
   dconf.enable = true;
   dconf.settings = {
     "org/gnome/desktop/screensaver".lock-enabled = false;

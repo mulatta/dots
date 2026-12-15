@@ -1,9 +1,3 @@
-/**
- * /review command — self-review the current branch's diff before merge.
- *
- * Injects base branch and diff stat so the agent has full context without
- * wasting a tool-call turn.
- */
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { git, localBase } from "./_git.ts";
 

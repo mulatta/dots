@@ -25,25 +25,19 @@ buildNpmPackage (finalAttrs: {
 
   nativeBuildInputs = [ makeWrapper ];
 
-  # Skip lifecycle scripts during npm install to avoid:
-  # - sharp trying to download/build native bindings (prebuilt @img/sharp-* suffices)
-  # - esbuild install.js version check (binary comes from @esbuild/*)
+  # sharp and esbuild install scripts fetch binaries that @img/sharp-* and @esbuild/* already ship.
   npmInstallFlags = [ "--ignore-scripts" ];
 
-  # Keep dontNpmPrune so buildNpmPackage doesn't prune before build
-  # (devDeps like esbuild/typescript are needed). Manual prune after build.
+  # buildNpmPackage prunes before the build, which needs devDependencies.
   dontNpmPrune = true;
 
   buildPhase = ''
     runHook preBuild
 
-    # patch-package postinstall was skipped, run manually
     node node_modules/.bin/patch-package
 
-    # tsc --noEmit && node esbuild.config.mjs --production
     npm run build
 
-    # Remove devDependencies to shrink closure
     npm prune --omit=dev --ignore-scripts
 
     runHook postBuild

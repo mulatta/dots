@@ -1,15 +1,7 @@
-/**
- * Shared git helpers for pi extensions.
- *
- * Git commands need consistent branch/base discovery, ref validation, and
- * failure handling. Centralising these policies keeps fallback order and
- * required-operation semantics from drifting between extensions.
- */
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 
 export type Exec = ExtensionAPI["exec"];
 
-/** Run git, return trimmed stdout on success or "" on failure. */
 export async function git(
   exec: Exec,
   args: string[],
@@ -19,7 +11,6 @@ export async function git(
   return r.code === 0 ? r.stdout.trim() : "";
 }
 
-/** Run git and surface failures. Use for mutations and required reads. */
 export async function gitRequired(
   exec: Exec,
   args: string[],
@@ -32,7 +23,6 @@ export async function gitRequired(
   return r.stdout.trim();
 }
 
-/** Resolve a ref to an immutable commit object ID. */
 export async function resolveCommit(exec: Exec, ref: string): Promise<string> {
   return gitRequired(exec, ["rev-parse", "--verify", `${ref}^{commit}`]);
 }
@@ -41,7 +31,6 @@ export async function currentBranch(exec: Exec): Promise<string> {
   return git(exec, ["branch", "--show-current"]);
 }
 
-/** Resolve the remote's configured default branch, or "". */
 export async function remoteDefault(exec: Exec): Promise<string> {
   return git(exec, [
     "symbolic-ref",
@@ -50,7 +39,6 @@ export async function remoteDefault(exec: Exec): Promise<string> {
   ]);
 }
 
-/** Local default branch for rebase/diff: origin/HEAD → main → master. */
 export async function localBase(exec: Exec): Promise<string> {
   const remote = await remoteDefault(exec);
   if (remote.startsWith("origin/")) {
@@ -64,7 +52,6 @@ export async function localBase(exec: Exec): Promise<string> {
   return "main";
 }
 
-/** Remote default branch for PR diffs, with local branches as a fallback. */
 export async function prBase(exec: Exec): Promise<string> {
   const remote = await remoteDefault(exec);
   if (remote) return remote;
@@ -75,7 +62,5 @@ export async function prBase(exec: Exec): Promise<string> {
   return localBase(exec);
 }
 
-// pi's loader treats every *.ts in extensions/ as an extension and errors on
-// modules without a default export. This file is a helper library, so export
-// a no-op factory to keep the loader quiet.
+// pi loads every *.ts here as an extension and rejects one without a default factory.
 export default function (_pi: ExtensionAPI) {}

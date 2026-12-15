@@ -155,7 +155,6 @@ class GitHub(Forge):
         if self._repo_info is not None:
             return self._repo_info
 
-        # gh repo view --json parent
         res = run(
             [
                 "gh",
@@ -216,7 +215,6 @@ class GitHub(Forge):
         reviewers: list[str],
     ) -> None:
         repo_info = self._get_repo_info()
-        # check if a pull request already exists
         res = run(
             [
                 "gh",
@@ -263,11 +261,9 @@ class GitHub(Forge):
         if labels:
             query_params["labels"] = ",".join(labels)
 
-        # Combine URL parts
         if query_params:
             compare_url += "?" + urlencode(query_params)
 
-        # add label
         webbrowser.open_new_tab(compare_url)
 
     @override
@@ -364,7 +360,7 @@ def detect_forge() -> Forge:
         ).stdout.strip()
         if "github.com" in url:
             return GitHub()
-        if "gitlab.com" in url:  # TODO: self-hosted GitLab
+        if "gitlab.com" in url:
             return GitLab()
         if "bitbucket.org" in url:
             msg = "Bitbucket is not supported."
@@ -453,7 +449,6 @@ def create_pr(args: CreateArgs) -> None:
         first_commit, last_commit = commit_range
         commit_range_str = f"{first_commit}^..{last_commit}"
     first_commit = commit_range[0]
-    # get title
     title = run(
         ["git", "log", "-1", "--format=%s", first_commit],
         quiet=True,
@@ -461,13 +456,9 @@ def create_pr(args: CreateArgs) -> None:
     ).stdout.strip()
 
     branch_name = title.translate(BRANCH_NAME_TABLE).lower()
-    # replace -- with -
     branch_name = re.sub(r"-+", "-", branch_name)
-    # replace leading/trailing -
     branch_name = re.sub(r"^-+|-+$", "", branch_name)
     branch_name = branch_name[:50]
-
-    # if we have the current branch checkout out, error out
 
     if (
         run(
@@ -490,7 +481,6 @@ def create_pr(args: CreateArgs) -> None:
         ],
     )
 
-    # rebase our commits on top of the merge base onto branch_name
     run(
         ["git", "checkout", branch_name],
     )
@@ -592,7 +582,6 @@ def apply_pr(args: ApplyArgs) -> None:
         stdout=subprocess.PIPE,
     ).stdout.strip()
 
-    # rebase the PR on top of the merge base of the current branch
     run(
         [
             "git",

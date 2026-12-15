@@ -13,7 +13,7 @@ in
 {
   imports = [ self.inputs.nixbot.nixosModules.nixbot ];
 
-  # nixbot does not push the webhook secret; copy it into the App.
+  # nixbot does not push the webhook secret; copy it into the GitHub App.
   clan.core.vars.generators.nixbot-github = {
     files.app-id.secret = false;
     files.oauth-id.secret = false;
@@ -55,7 +55,6 @@ in
   services.nixbot = {
     enable = true;
     inherit domain;
-    # TLS ends on cask.
     useHTTPS = true;
     admins = [ "github:mulatta" ];
     database.createLocally = true;
@@ -82,13 +81,12 @@ in
       enable = true;
       instanceUrl = "https://git.mulatta.io";
       tokenFile = gen.nixbot-gitea.files.token.path;
-      # Topic import only runs on an empty repo table.
+      # nixbot imports topics only into an empty repo table.
       topic = null;
       userAllowlist = [ "mulatta" ];
     };
   };
 
-  # Reached only through cask's proxy.
   services.nginx.virtualHosts.${domain}.listen = [
     {
       addr = naru.ipv4;

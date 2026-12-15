@@ -10,7 +10,6 @@
       ...
     }:
     let
-      # Stow commands have no extension; select by interpreter, not filename.
       shebangs = lib.mapAttrs (
         name: _: builtins.head (lib.splitString "\n" (builtins.readFile (../home/bin + "/${name}")))
       ) (lib.filterAttrs (_: type: type == "regular") (builtins.readDir ../home/bin));
@@ -57,7 +56,7 @@
     in
     {
       treefmt = {
-        # Worktrees use a .git file, so anchor formatting on the flake root.
+        # A worktree's .git is a file, so no root marker under .git exists there.
         projectRootFile = "flake.nix";
 
         programs.keep-sorted.enable = true;
@@ -81,7 +80,6 @@
         programs.rustfmt.enable = true;
         programs.shellcheck.enable = true;
 
-        # Limit source formatting to maintained integrations; YAML uses yamlfmt.
         programs.prettier = {
           enable = true;
           includes = [
@@ -106,7 +104,6 @@
             "--source-path=SCRIPTDIR"
           ];
 
-          # ruff-isort: organize imports before ruff-format.
           ruff-isort = {
             command = lib.getExe pkgs.ruff;
             options = [
@@ -121,7 +118,8 @@
               "*.pyi"
             ]
             ++ pythonScripts;
-            priority = 1; # run before ruff format
+            # Imports are sorted before ruff format runs.
+            priority = 1;
           };
 
           ty = {
@@ -149,11 +147,11 @@
           "**/.direnv/**"
           "**/secrets.yaml"
           "**/secrets.yml"
-          # Chromium's vendored OSC 52 helper retains its upstream shell style.
+          # osc52 is vendored from Chromium and keeps its upstream shell style.
           "home/bin/osc52"
           # pi rewrites this on every run with its own style
           "home/.pi/**"
-          # vendored pnpm lockfiles are generated; yamlfmt churns them
+          # pnpm lockfiles are generated, and yamlfmt churns them.
           "**/pnpm-lock.yaml"
         ];
       };

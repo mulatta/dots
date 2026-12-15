@@ -1,5 +1,3 @@
-"""Calendar notification daemon - checks for upcoming events and sends alerts."""
-
 import dbm
 import logging
 import os
@@ -14,7 +12,6 @@ from dateutil.rrule import rrulebase, rrulestr
 from icalendar import Calendar, Event
 from icalendar.prop import vDDDTypes, vDuration
 
-# XDG Base Directory paths
 XDG_STATE_HOME = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local/state"))
 XDG_DATA_HOME = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share"))
 
@@ -22,7 +19,6 @@ STATE_DIR = XDG_STATE_HOME / "calendar-notify"
 STATE_FILE = STATE_DIR / "notified-events.db"
 CALENDAR_DIR = XDG_DATA_HOME / "calendars"
 
-# Type aliases
 type DateOrDateTime = date | datetime
 type DurationLike = timedelta | vDuration | vDDDTypes
 type TriggerType = datetime | timedelta | vDDDTypes
@@ -32,15 +28,12 @@ logger = logging.getLogger(__name__)
 
 
 class EventOccurrenceProcessor:
-    """Handles event occurrence calculations."""
-
     def __init__(self, event: Event) -> None:
         self.event = event
 
     def get_occurrences(
         self, start_date: datetime, end_date: datetime
     ) -> list[tuple[datetime, timedelta]]:
-        """Get all occurrences of an event within a date range."""
         dtstart = self.event.get("DTSTART")
         if not dtstart:
             return []
@@ -59,7 +52,6 @@ class EventOccurrenceProcessor:
         return occurrences
 
     def _calculate_duration(self, dtstart_dt: DateOrDateTime) -> timedelta:
-        """Calculate event duration from DTEND or DURATION properties."""
         dtend = self.event.get("DTEND")
         duration = self.event.get("DURATION")
 
@@ -80,7 +72,6 @@ class EventOccurrenceProcessor:
         start_date: datetime,
         end_date: datetime,
     ) -> None:
-        """Add occurrence to list if it's within the date range."""
         if isinstance(dt, datetime):
             if start_date <= dt <= end_date:
                 occurrences.append((dt, duration))
@@ -97,7 +88,6 @@ class EventOccurrenceProcessor:
         start_date: datetime,
         end_date: datetime,
     ) -> list[tuple[datetime, timedelta]]:
-        """Process RRULE and return occurrences."""
         occurrences: list[tuple[datetime, timedelta]] = []
         try:
             if hasattr(rrule, "to_ical"):
@@ -120,7 +110,6 @@ class EventOccurrenceProcessor:
 
 
 def parse_duration(duration: DurationLike) -> timedelta:
-    """Parse duration from icalendar vDuration to timedelta."""
     if isinstance(duration, timedelta):
         return duration
     if hasattr(duration, "td"):
@@ -129,7 +118,6 @@ def parse_duration(duration: DurationLike) -> timedelta:
 
 
 def parse_trigger_time(trigger: TriggerType, event_start: datetime) -> datetime | None:
-    """Parse alarm trigger to get alarm time."""
     alarm_time: datetime | None = None
 
     if hasattr(trigger, "dt"):
@@ -144,13 +132,10 @@ def parse_trigger_time(trigger: TriggerType, event_start: datetime) -> datetime 
     elif isinstance(trigger, timedelta):
         alarm_time = event_start + trigger
 
-    # Unknown trigger shapes leave alarm_time None; the caller falls back to a
-    # -15min default when an event yields no parseable alarm.
     return alarm_time
 
 
 def get_alarm_times(event: Event, event_start: datetime) -> list[datetime]:
-    """Extract alarm times from a VEVENT component."""
     alarm_times: list[datetime] = []
 
     for component in event.walk():
@@ -165,7 +150,6 @@ def get_alarm_times(event: Event, event_start: datetime) -> list[datetime]:
 
 
 def parse_recurrence_rule(rrule_str: str, dtstart: DateOrDateTime) -> RRuleType:
-    """Parse RRULE string safely."""
     try:
         rrule_str = rrule_str.removeprefix("RRULE:")
         return rrulestr(rrule_str, dtstart=dtstart)
@@ -175,7 +159,6 @@ def parse_recurrence_rule(rrule_str: str, dtstart: DateOrDateTime) -> RRuleType:
 
 
 def normalize_datetime(dt: DateOrDateTime) -> datetime:
-    """Ensure datetime has timezone information."""
     if isinstance(dt, datetime):
         if dt.tzinfo is None:
             return pytz.UTC.localize(dt)
@@ -185,30 +168,24 @@ def normalize_datetime(dt: DateOrDateTime) -> datetime:
 
 
 def should_notify(alarm_time: datetime) -> bool:
-    """Check if we should notify for this alarm time."""
     now = datetime.now(UTC)
     return alarm_time <= now + timedelta(minutes=5)
 
 
 def was_notified(db: Any, event_id: str) -> bool:
-    """Check if an event was already notified."""
     return event_id.encode("utf-8") in db
 
 
 def save_notified_event(db: Any, event_id: str) -> None:
-    """Mark event as notified in the database."""
     timestamp = str(int(datetime.now(UTC).timestamp()))
     db[event_id.encode("utf-8")] = timestamp.encode("utf-8")
 
 
 def send_notification(title: str, time_str: str, body: str = "") -> None:
-    """Send desktop notification."""
     logger.info(f"Sending notification: '{title}' at {time_str}")
 
     if platform.system() == "Darwin":
-        # macOS notification using osascript. Pass the title/message as argv
-        # rather than interpolating into the AppleScript source, so event
-        # fields cannot break out of the string or inject script.
+        # Event fields go in as argv so they cannot break out of the AppleScript string.
         notification_title = f"Event at {time_str}"
         notification_text = title + ("\n" + body if body else "")
         script = (
@@ -243,7 +220,6 @@ def send_notification(title: str, time_str: str, body: str = "") -> None:
 
 
 def format_notification_time(event_start: datetime, duration: timedelta) -> str:
-    """Format the time string for notification."""
     now = datetime.now(UTC)
     time_str = event_start.strftime("%H:%M")
     date_str = event_start.strftime("%Y-%m-%d")
@@ -263,7 +239,6 @@ def process_event_alarms(
     occurrence_start: DateOrDateTime,
     duration: timedelta,
 ) -> None:
-    """Process alarms for a single event occurrence."""
     uid = str(event.get("UID", ""))
     summary = str(event.get("SUMMARY", "Untitled Event"))
     location = str(event.get("LOCATION", ""))
@@ -290,7 +265,6 @@ def process_event_alarms(
 
 
 def process_calendar_file(db: Any, ics_path: Path) -> None:
-    """Process a single calendar file."""
     now = datetime.now(UTC)
     start_date = now - timedelta(hours=1)
     end_date = now + timedelta(days=7)
@@ -311,7 +285,6 @@ def process_calendar_file(db: Any, ics_path: Path) -> None:
 
 
 def main() -> None:
-    """Main function to check for calendar events with alarms."""
     STATE_DIR.mkdir(parents=True, exist_ok=True)
 
     logging.basicConfig(

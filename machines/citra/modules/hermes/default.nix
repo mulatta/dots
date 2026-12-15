@@ -1,5 +1,3 @@
-# Hermes runs in a container with its own network namespace; SOUL.md and
-# skills stay mutable state in its state directory, outside this public repo.
 {
   config,
   lib,
@@ -53,7 +51,6 @@ in
       hostPath = hermes.stateDir;
       isReadOnly = false;
     };
-    # A credential the container needs but the host lacks fails evaluation here.
     extraFlags = map (
       name: "--load-credential=${name}:${credentials.${name}}"
     ) hermes.requiredCredentials;
@@ -72,10 +69,7 @@ in
 
       services.hermes = {
         enable = true;
-        # Hermes keeps its own ChatGPT login in its state directory. Log in from
-        # `sudo nixos-container root-login hermes` via
-        # `runuser -u hermes -- env HOME=/var/lib/hermes hermes auth add openai-codex`;
-        # runuser keeps root's HOME, and -l fails on the nologin shell.
+        # For `hermes auth add`, runuser keeps root's HOME and -l fails on the nologin shell.
         package = aiPkgs.hermes-agent.override {
           extras = [
             "mcp"
@@ -85,8 +79,7 @@ in
         defaultProfile = "noa";
 
         settings = {
-          # Codex CLI and Claude Code refresh their own logins with single-use
-          # refresh tokens; if Hermes borrowed them, each would log the other out.
+          # Codex CLI and Claude Code use single-use refresh tokens, so sharing them logs one out.
           auth.adopt_external_logins = false;
           onboarding.profile_build = "off";
         };
@@ -112,7 +105,7 @@ in
           apiUrl = url loopbackServices.hindsight-api;
           client = aiPkgs.hindsight-client;
         };
-        # Hermes' browser tools shell out to agent-browser, which attaches to Neko.
+        # Hermes' browser tools shell out to agent-browser.
         packages = [ aiPkgs.agent-browser ];
         browser.cdpUrl = url loopbackServices.neko-cdp;
         search.searxngUrl = url loopbackServices.searxng;
@@ -169,7 +162,7 @@ in
     enable = true;
     allowPrivateNetworks = false;
     extraNftablesRules = [
-      # resolved.nix only opens UDP.
+      # nixpkgs' resolved.nix opens only UDP to the stub.
       "ip daddr { 127.0.0.53, 127.0.0.54 } tcp dport 53 accept"
       # Missing from nixpkgs' private ranges.
       "ip daddr 100.64.0.0/10 counter drop"

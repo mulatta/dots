@@ -16,11 +16,10 @@ let
 
   people = membersOf "people";
 
-  # Mailbox access must not escalate to admin, so admins never get reset links.
+  # A reset link mailed to an admin would turn mailbox access into admin access.
   onboarded = lib.subtractLists (membersOf "admins") people;
 in
 {
-  # Minted once by hand (see the prompt), so no unit parses kanidm CLI output.
   clan.core.vars.generators.kanidm-onboarding = {
     files.token.secret = true;
     prompts.token = {
@@ -32,13 +31,11 @@ in
     '';
   };
 
-  # One reset mail per person; markers prevent resends. Self-service
-  # recovery stays off because it cannot exclude admins.
+  # Kanidm's self-service recovery cannot exclude admins, so it stays off.
   systemd.services.kanidm-onboarding = {
     description = "Mail initial Kanidm credential reset links to people";
     after = [ "kanidm.service" ];
     requires = [ "kanidm.service" ];
-    # Re-runs after each kanidm start, i.e. after provisioning adds a person.
     wantedBy = [ "kanidm.service" ];
     path = [ pkgs.curl ];
     serviceConfig = {
@@ -53,7 +50,7 @@ in
       for name in ${lib.escapeShellArgs onboarded}; do
         marker="$STATE_DIRECTORY/$name"
         [ -e "$marker" ] && continue
-        # 86400 s is Kanidm's max TTL; the header file keeps the token out of argv.
+        # 86400 s is Kanidm's maximum TTL; the header file keeps the token out of argv.
         if curl --silent --show-error --fail-with-body \
           -H @<(printf 'Authorization: Bearer %s\n' "$(< "$CREDENTIALS_DIRECTORY/token")") \
           -H 'Content-Type: application/json' \

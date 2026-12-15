@@ -19,9 +19,7 @@
       ];
     };
 
-    # delta uses bat's syntax theme set, and home/.gitconfig points it
-    # at tokyonight_night. Fetch the upstream tmTheme so the activation
-    # `bat cache --build` picks it up.
+    # delta reads its syntax themes from bat's theme cache.
     themes.tokyonight_night = {
       src = pkgs.fetchFromGitHub {
         owner = "folke";

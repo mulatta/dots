@@ -8,7 +8,6 @@
     '';
   };
 
-  # Local agents need JSON without exposing an unauthenticated search proxy.
   services.searx = {
     enable = true;
     environmentFile = config.clan.core.vars.generators.searxng.files.env.path;

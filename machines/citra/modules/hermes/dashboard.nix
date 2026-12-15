@@ -18,11 +18,9 @@ in
         clientId = "hermes";
       };
     };
-    # The veth is the only way in, and only this host's relay uses it.
     networking.firewall.allowedTCPPorts = [ hermes.config.services.hermes.dashboard.port ];
   };
 
-  # Only cask can reach this Naru relay.
   services.nginx.enable = true;
   services.nginx.virtualHosts."hermes.mulatta.io" = {
     listen = [
@@ -44,8 +42,7 @@ in
       proxyPass = "http://${hermes.localAddress}:${toString hermes.config.services.hermes.dashboard.port}";
       proxyWebsockets = true;
       recommendedProxySettings = false;
-      # Cask terminates TLS. Do not replace its https scheme with this
-      # private HTTP hop: Hermes needs it to issue Secure session cookies.
+      # Hermes issues Secure session cookies only when the forwarded scheme stays https.
       extraConfig = ''
         proxy_set_header Host hermes.mulatta.io;
         proxy_set_header X-Forwarded-Host hermes.mulatta.io;

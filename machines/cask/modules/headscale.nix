@@ -1,4 +1,3 @@
-# Keep the personal tailnet separate from the existing .x management mesh.
 {
   self,
   config,
@@ -8,7 +7,7 @@
 }:
 let
   domain = "hs.mulatta.io";
-  # headscale assigns these at registration; re-registering a node changes them.
+  # headscale assigns this at registration; re-registering citra changes it.
   tailnetIPs.citra = "100.64.0.1";
   # MagicDNS takes only A and AAAA records, so service names point at addresses.
   extraRecords = lib.concatLists (
@@ -30,10 +29,8 @@ let
   oidcSecretPath = config.clan.core.vars.generators.kanidm-headscale-oidc.files.headscale-secret.path;
   aclPolicy = {
     tagOwners."tag:citra" = [ "seungwon@" ];
-    # Only explicitly selected services belong on this network.
     acls = [
       {
-        # ovis on citra, behind nginx with a knot-issued certificate.
         action = "accept";
         src = [ "seungwon@" ];
         dst = [ "tag:citra:443" ];
@@ -80,7 +77,7 @@ in
           method = "S256";
         };
       };
-      # Personal devices must periodically reauthenticate; tagged servers do not.
+      # Tagged nodes such as citra do not expire.
       node.expiry = "30d";
       logtail.enabled = false;
       policy = {
@@ -110,7 +107,7 @@ in
     )
   ];
 
-  # Keep long-lived Noise streams unbuffered. Public DERP relays only ciphertext.
+  # headscale's Noise streams are long-lived and must stay unbuffered.
   services.nginx.virtualHosts.${domain} = {
     useACMEHost = "mulatta.io";
     forceSSL = true;
@@ -126,7 +123,7 @@ in
     };
   };
 
-  # OIDC discovery at startup goes through nginx to kanidm; started earlier, headscale exits.
+  # headscale exits if OIDC discovery through nginx to kanidm fails at startup.
   systemd.services.headscale = {
     after = [
       "kanidm.service"

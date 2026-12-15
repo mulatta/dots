@@ -107,7 +107,7 @@ in
           };
 
           config = {
-            # The wildcard covers the Naru IPv4 address, but a vhost that names it would hide every vhost that does not.
+            # A vhost naming the Naru IPv4 would hide every vhost that has only the wildcard.
             listen = lib.mkDefault (both ([ "0.0.0.0" ] ++ naru));
             locations = lib.mkMerge [
               (lib.mkIf (served && name != publicDomain) {
@@ -115,8 +115,8 @@ in
               })
               (lib.mkIf hidden { "= /robots.txt".alias = noRobots; })
             ];
+            # Overrides the http-level access_log; NixOS gives forceSSL redirect servers no hook.
             extraConfig = lib.mkMerge [
-              # Overrides the shared http-level access_log; forceSSL redirect servers have no hook and keep it.
               ''
                 access_log syslog:server=unix:/dev/log,nohostname json;
               ''

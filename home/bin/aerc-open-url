@@ -1,7 +1,5 @@
 #!/usr/bin/env bash
-# Open a URL or local file in the user's browser/handler.
-# Bypasses macOS LaunchServices to avoid stale /nix/store bundle resolution.
-# Resolves command via PATH; honors $BROWSER override.
+# Skips macOS LaunchServices, which resolves stale /nix/store app bundles.
 
 set -euo pipefail
 

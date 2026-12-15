@@ -1,15 +1,4 @@
-# Option declarations only. Typed options exist where the module has to act
-# on a value (env, credentials, files, packages); everything else goes into a
-# freeform `settings`.
-#
-# Layers Hermes reads, from the module's point of view:
-#   /etc/hermes/config.yaml, /etc/hermes/.env   services.hermes.{settings,environment}
-#                                                 managed scope: every profile, wins over profile values
-#   <profile home>/config.yaml                   services.hermes.profiles.<name>
-#   <profile home>/.env -> /run/hermes/<name>.env profile environment + credentials, built at start
-#   <profile home>/SOUL.md, skills/              mutable state, left to the agent and its owner
-# Under a multiplexed gateway a routed profile never falls back to the process
-# environment, so anything a profile needs lives in one of these files.
+# Under a multiplexed gateway a routed profile never falls back to the process environment.
 {
   config,
   lib,
@@ -55,7 +44,6 @@ let
       description = "Name of the credential the host passes with --load-credential. ${description}";
     };
 
-  # Behaviour shared by every chat platform.
   platformOptions = {
     homeChannel = mkOption {
       type = types.str;
@@ -74,7 +62,7 @@ let
     (
       { name, ... }:
       let
-        # Distinct per profile: two profiles may not poll the same bot token.
+        # Two profiles may not poll the same bot token.
         cred = kind: credential "${name}-${kind}";
       in
       {
@@ -209,7 +197,6 @@ in
       description = "Non-secret values for /etc/hermes/.env, applied to every profile. Ends up in the nix store.";
     };
 
-    # Read by the dashboard from the default profile.
     dashboard = {
       host = mkOption {
         type = types.str;

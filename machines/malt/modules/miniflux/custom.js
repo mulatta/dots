@@ -43,7 +43,6 @@
       "M16 1H4c-1.1 0-2 .9-2 2v12h2V3h12V1Zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2Zm0 16H8V7h11v14Z",
     );
 
-  // Diagonal arrow used as a generic "open external" affordance.
   const externalIcon = () =>
     createSvgIcon(
       "M14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7Zm-9 4h7v2H7v8h8v-5h2v7H5V7Z",
@@ -151,7 +150,7 @@
           JSON.stringify({ y: window.scrollY, t: Date.now() }),
         );
       } catch {
-        // Storage can be disabled or full; reader behavior should continue.
+        // localStorage throws when storage is disabled or full.
       }
     };
 
@@ -506,11 +505,7 @@
     actions.append(item);
   };
 
-  // Miniflux renders the article URL twice: once as the entry title link and
-  // once as a long URL link inside `.entry-meta` (`.entry-external-link`).
-  // Hide the meta version (CSS) and promote a matching button into the
-  // entry-actions toolbar so it lives next to Star/Share/etc. Source the URL
-  // from whichever element the current Miniflux build exposes.
+  // Miniflux shows the article URL twice, as the entry title link and inside .entry-meta.
   const entryUrl = () => {
     const candidates = [
       ".entry-external-link",

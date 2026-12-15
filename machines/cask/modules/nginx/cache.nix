@@ -7,7 +7,6 @@
     locations."/" = {
       proxyPass = reach "citra" "harmonia";
       extraConfig = ''
-        # Stream NARs instead of spooling them to cask's disk.
         proxy_buffering off;
       '';
     };

@@ -24,8 +24,7 @@ let
     ps.pyelftools
   ]);
 
-  # hmeter files a Codex hook under the hook's HC_TERMINAL_ID. Under Codex's shared
-  # app-server daemon every session's hook carries the daemon's terminal instead.
+  # Codex's shared app-server daemon gives every session's hook the daemon's HC_TERMINAL_ID.
   codex = pkgs.symlinkJoin {
     inherit (aiPkgs.codex) name meta;
     paths = [ aiPkgs.codex ];
@@ -89,7 +88,6 @@ in
   xdg.dataFile."gh/extensions/gh-stack/gh-stack".source = "${pkgs.gh-stack}/bin/gh-stack";
 
   home.file = {
-    # skills
     ".claude/skills/archify".source = "${selfPkgs.archify-cli}/share/skills/archify-cli/archify";
     ".claude/skills/nixbot-cli".source = "${nixbot-cli.src}/skill";
     ".claude/skills/git-surgeon".source = "${aiPkgs.git-surgeon}/share/skills/git-surgeon/git-surgeon";
@@ -97,7 +95,6 @@ in
     ".claude/skills/gh-stack".source = "${pkgs.gh-stack}/share/skills/gh-stack/gh-stack";
     ".claude/skills/herdr-scene".source = "${hmodsPkgs.hscene}/share/skills/hscene/herdr-scene";
 
-    # pi extensions
     ".pi/agent/extensions/herdr-meter.ts".source =
       "${hmodsPkgs.hmeter}/share/pi/herdr-meter/herdr-meter.ts";
   };

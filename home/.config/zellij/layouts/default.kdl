@@ -122,20 +122,16 @@ layout {
                     mode_prompt        "#[bg=#8aadf4,fg=#181926,bold] PROMPT#[bg=default,fg=#8aadf4]"
                     mode_tmux          "#[bg=#f5a97f,fg=#181926,bold] TMUX#[bg=default,fg=#f5a97f]"
 
-                    // formatting for inactive tabs
                     tab_normal              "#[bg=default,fg=#8bd5ca]#[bg=#8bd5ca,fg=#1e2030,bold]{index} #[bg=#363a4f,fg=#8bd5ca,bold] {name}{floating_indicator}#[bg=default,fg=#363a4f,bold]"
                     tab_normal_fullscreen   "#[bg=default,fg=#8bd5ca]#[bg=#8bd5ca,fg=#1e2030,bold]{index} #[bg=#363a4f,fg=#8bd5ca,bold] {name}{fullscreen_indicator}#[bg=default,fg=#363a4f,bold]"
                     tab_normal_sync         "#[bg=default,fg=#8bd5ca]#[bg=#8bd5ca,fg=#1e2030,bold]{index} #[bg=#363a4f,fg=#8bd5ca,bold] {name}{sync_indicator}#[bg=default,fg=#363a4f,bold]"
 
-                    // formatting for the current active tab
                     tab_active              "#[bg=default,fg=#eed49f]#[bg=#eed49f,fg=#1e2030,bold]{index} #[bg=#363a4f,fg=#eed49f,bold] {name}{floating_indicator}#[bg=default,fg=#363a4f,bold]"
                     tab_active_fullscreen   "#[bg=default,fg=#eed49f]#[bg=#eed49f,fg=#1e2030,bold]{index} #[bg=#363a4f,fg=#eed49f,bold] {name}{fullscreen_indicator}#[bg=default,fg=#363a4f,bold]"
                     tab_active_sync         "#[bg=default,fg=#eed49f]#[bg=#eed49f,fg=#1e2030,bold]{index} #[bg=#363a4f,fg=#eed49f,bold] {name}{sync_indicator}#[bg=default,fg=#363a4f,bold]"
 
-                    // separator between the tabs
                     tab_separator           "#[bg=default] "
 
-                    // indicators
                     tab_sync_indicator       " "
                     tab_fullscreen_indicator " 󰊓"
                     tab_floating_indicator   " 󰹙"

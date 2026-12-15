@@ -36,14 +36,11 @@
   srvos.registerSelf = false;
   clan.core.settings.state-version.enable = true;
 
-  # Timezone - Asia/Seoul for all machines (override srvos UTC default)
   time.timeZone = lib.mkForce "Asia/Seoul";
 
-  # Disable unnecessary documentation to reduce build time
   documentation.info.enable = false;
   documentation.doc.enable = false;
 
-  # Use memory more efficiently
   zramSwap.enable = lib.mkDefault true;
 
   security.sudo.execWheelOnly = lib.mkForce false;

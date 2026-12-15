@@ -51,13 +51,12 @@ in
       OAUTH2_OIDC_DISCOVERY_ENDPOINT = "https://idm.mulatta.io/oauth2/openid/miniflux";
       OAUTH2_USER_CREATION = 1;
       DISABLE_LOCAL_AUTH = 1;
-      # RSSHub is intentionally loopback-only; Miniflux needs to fetch those
-      # local feed URLs despite its default SSRF guard.
+      # RSSHub is loopback-only, which Miniflux's SSRF guard blocks by default.
       FETCHER_ALLOW_PRIVATE_NETWORKS = 1;
-      # Cold-cache GitHub README feeds through RSSHub exceed Miniflux's 20s default.
+      # Cold-cache GitHub README feeds through RSSHub exceed Miniflux's 20 s default.
       HTTP_CLIENT_TIMEOUT = 120;
       POLLING_FREQUENCY = 30;
-      # A feed parked after 3 transient errors is never repolled; 0 lets it recover.
+      # Miniflux never repolls a feed parked after 3 errors; 0 lets it recover.
       POLLING_PARSING_ERROR_LIMIT = 0;
       CLEANUP_ARCHIVE_READ_DAYS = 60;
       CLEANUP_ARCHIVE_UNREAD_DAYS = 180;
@@ -111,15 +110,12 @@ in
     };
   };
 
-  # FETCHER_ALLOW_PRIVATE_NETWORKS is required for localhost RSSHub feeds, but
-  # keep Miniflux from becoming a path to other private/link-local services.
-  # Loopback stays allowed for RSSHub; PostgreSQL remains on AF_UNIX.
+  # FETCHER_ALLOW_PRIVATE_NETWORKS opens every private network; only loopback and cask stay.
   systemd.services.miniflux.serviceConfig = {
     IPAddressAllow = [
       "127.0.0.1/32"
       "::1/128"
-      # The private-network deny also covers proxy replies. Permit only
-      # cask on both address families without reopening the entire mesh.
+      # The private-network deny also drops replies to cask's proxy.
       "${cask.ipv4}/32"
       "${cask.ipv6}/128"
     ];
@@ -128,7 +124,6 @@ in
       "172.16.0.0/12"
       "192.168.0.0/16"
       "169.254.0.0/16"
-      # IPv6 ULA (covers the WireGuard fd28::/.. mesh) and link-local
       "fc00::/7"
       "fe80::/10"
     ];

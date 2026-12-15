@@ -15,7 +15,6 @@
     ../../nixosModules/vultr-vm.nix
   ];
 
-  # Keep most of the 2G VM for the monitoring stack.
   boot.kernelParams = [ "zfs.zfs_arc_max=402653184" ];
 
   networking.hostName = "taps";

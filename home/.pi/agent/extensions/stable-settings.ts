@@ -1,5 +1,4 @@
-// Keeps lastChangelogVersion stable to avoid noise in dotfiles git history
-// See: https://github.com/badlogic/pi-mono/issues/720
+// pi rewrites lastChangelogVersion in settings.json: https://github.com/badlogic/pi-mono/issues/720
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { readFileSync, writeFileSync } from "fs";
 import { join } from "path";
@@ -16,8 +15,6 @@ export default function (pi: ExtensionAPI) {
         JSON.stringify(settings, null, 2) + "\n",
         "utf-8",
       );
-    } catch {
-      // ignore errors
-    }
+    } catch {}
   });
 }

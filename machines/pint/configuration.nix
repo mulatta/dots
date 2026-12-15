@@ -31,12 +31,7 @@
     "console=ttyAMA10,115200"
   ];
 
-  # The RPi5 kernel ships ARM64_16K_PAGES=y with ARM64_VA_BITS=47,
-  # which caps ARCH_MMAP_RND_BITS_MAX at 30. nixpkgs' page-size aware
-  # default picks 31 (the 16K + VA_BITS=48 case) and even nixos's
-  # historical override of 32 is rejected by the kernel with EINVAL,
-  # tripping systemd-sysctl on activation. Pin the explicit max for
-  # this kernel so the value stays inside [16, 30].
+  # The RPi5 kernel (16K pages, VA_BITS=47) rejects vm.mmap_rnd_bits above 30 with EINVAL.
   boot.kernel.sysctl."vm.mmap_rnd_bits" = lib.mkForce 30;
 
   hardware.raspberry-pi = {

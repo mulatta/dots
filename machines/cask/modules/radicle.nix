@@ -1,4 +1,3 @@
-# Web frontend for radicle-mirror: explorer, API, and search index.
 {
   self,
   config,
@@ -39,7 +38,6 @@ let
   };
 in
 {
-  # The index is rebuilt from the mirror, so local snapshots only hold its churn.
   disko.devices.zpool.zroot.datasets."root/meilisearch" = {
     type = "zfs_fs";
     mountpoint = "/var/lib/private/meilisearch";

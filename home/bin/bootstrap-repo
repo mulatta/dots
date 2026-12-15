@@ -1,6 +1,4 @@
 #!/usr/bin/env python3
-"""bootstrap-repo: bring a GitHub or Gitea repository to one declared state."""
-
 import argparse
 import base64
 import json

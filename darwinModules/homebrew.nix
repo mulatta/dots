@@ -14,7 +14,7 @@
     ''
   );
 
-  # --no-quarantine was removed in Homebrew 5.0 (2025-09-22); no replacement.
+  # Homebrew 5.0 removed --no-quarantine without a replacement.
   homebrew.onActivation.cleanup = "uninstall";
   homebrew.onActivation.upgrade = true;
 
@@ -35,23 +35,16 @@
     "onedrive"
     "secretive"
     "zoom"
-    # zotero: removed — replaced by the zhost-patched build via home-manager
-    # (programs.zotero), which points the client at zotero.mulatta.io. Keeping
-    # the cask would install a second, upstream-pointed Zotero into /Applications
-    # that shares the same local profile and corrupts sync.
+    # No zotero cask: a second Zotero would share programs.zotero's profile and corrupt sync.
     # keep-sorted end
   ];
 
-  # App Store apps are managed declaratively by ../app-store/, which uses
-  # nixpkgs' `mas` directly so we don't depend on Homebrew's mas integration
-  # (the brew bundle path fails when mas itself is not yet installed).
+  # App Store apps live in ../app-store, since brew bundle's mas path fails before mas exists.
 
-  # Secretive SSH agent
   environment.etc."ssh/ssh_config.d/secretive.conf".text = ''
     Host *
       IdentityAgent ~/Library/Containers/com.maxgoedjen.Secretive.SecretAgent/Data/socket.ssh
   '';
 
-  # Ghostty terminal requires Nerd Fonts
   fonts.packages = [ pkgs.nerd-fonts.fira-code ];
 }

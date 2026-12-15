@@ -359,8 +359,7 @@ async function handler(ctx) {
                 title: repoDescription ? `${repo.nameWithOwner} — ${repoDescription}` : repo.nameWithOwner,
                 author: repo.nameWithOwner.split('/')[0],
                 description: renderRepositoryDescription(repo, readmes[index]),
-                // Stable repository identity prevents Miniflux from creating
-                // a fresh entry every time the same repo remains trending.
+                // Miniflux creates a new entry whenever the guid changes.
                 guid: `${repoUrl}#github-trending-${since}-${languageParam}-${spokenLanguage || 'any'}`,
                 link: repoUrl,
                 pubDate: now,

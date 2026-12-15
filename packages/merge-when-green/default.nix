@@ -13,12 +13,12 @@
 }:
 let
   runtimeDeps = [
-    gitMinimal # for git flakes
+    gitMinimal
     nixVersions.latest
     coreutils
-    gh # for GitHub
-    tea # for Gitea
-    ifmt # for formatting checks
+    gh
+    tea
+    ifmt
     iets
   ];
 in
@@ -41,8 +41,7 @@ python3.pkgs.buildPythonApplication {
     runHook preInstall
     install -D -m 0755 merge-when-green.py $out/bin/merge-when-green
 
-    # We prefer the system's openssh over our own, since it might come with features not present in ours:
-    # https://github.com/nix-community/nixos-anywhere/issues/62
+    # System openssh may have features ours lacks: https://github.com/nix-community/nixos-anywhere/issues/62
     wrapProgram $out/bin/merge-when-green \
       --prefix PATH : ${lib.makeBinPath runtimeDeps} --suffix PATH : ${lib.makeBinPath [ openssh ]}
     runHook postInstall

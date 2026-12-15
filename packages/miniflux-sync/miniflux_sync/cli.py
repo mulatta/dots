@@ -1,34 +1,4 @@
-"""Sync Miniflux assets and feed configuration from a JSON manifest.
-
-Read/star history is preserved by:
-  - creating a feed only when its `feed_url` is not already on the server
-  - applying setting changes via PUT, which only touches metadata
-  - never deleting feeds (drop them from the manifest, then remove via UI)
-
-Manifest layout:
-
-    {
-      "base_url": "https://rss.mulatta.io",
-      "assets": {
-        "css": "~/.config/miniflux/custom.css",
-        "js": "~/.config/miniflux/custom.js"
-      },
-      "feeds": [
-        {
-          "url": "http://feeds.feedburner.com/geeknews-feed",
-          "category": "Notification",
-          "crawler": true,
-          "scraper_rules": ".topictitle a.bold.ud, #topic_contents",
-          "rewrite_rules": "remove(\".view-con, .view-file\")"
-        }
-      ]
-    }
-
-Environment overrides:
-    MINIFLUX_URL              base URL
-    MINIFLUX_TOKEN            API token (preferred)
-    MINIFLUX_TOKEN_COMMAND    fallback shell command, default `rbw get miniflux-api-key`
-"""
+"""Sync Miniflux assets and feed configuration from a JSON manifest."""
 
 from __future__ import annotations
 
@@ -109,7 +79,6 @@ def default_config_path() -> Path:
 
 
 def expand_path(value: str, base: Path) -> Path:
-    """Expand env vars and `~`, then resolve relative paths against `base`."""
     p = Path(os.path.expandvars(os.path.expanduser(value)))
     if p.is_absolute():
         return p
@@ -241,14 +210,7 @@ def sync_feeds(
             try:
                 feed_id = client.create_feed(url, category_id=cat_id, **create_settings)
             except miniflux.ServerError as exc:
-                # Miniflux can answer create_feed with "duplicated feed" while
-                # still persisting the feed row. This happens for full-content
-                # journal routes (e.g. Cell Press) whose fetched payload trips
-                # Miniflux's duplicate detection even though get_feeds() did not
-                # report the URL at the start of this run. Treating it as fatal
-                # aborts the whole manifest and leaves every later feed unsynced.
-                # The feed exists, so the desired state is already met; the next
-                # run sees it via get_feeds() and reconciles its settings.
+                # Miniflux can persist a feed get_feeds() missed and still answer "duplicated feed".
                 if "duplicated feed" not in str(exc):
                     raise
                 print(
@@ -258,9 +220,6 @@ def sync_feeds(
             if update_after_create:
                 client.update_feed(feed_id, **update_after_create)
 
-    # Orphan report: feeds present on the server that are absent from the
-    # manifest. They are never auto-deleted; this just surfaces drift so the
-    # operator can decide whether to add them or remove them via the UI.
     for url, feed in existing.items():
         if url in declared_urls:
             continue

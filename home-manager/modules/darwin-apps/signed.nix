@@ -8,7 +8,6 @@ let
   inherit (lib) mkOption types;
   cfg = config.targets.darwin;
   apps = cfg.signedApps;
-  # One line per app, so a later activation can undo what this one set up.
   manifestFile = pkgs.writeText "signed-apps" (
     lib.concatStrings (
       lib.mapAttrsToList (
@@ -27,8 +26,7 @@ let
   appsDir = "${config.home.homeDirectory}/Applications";
   stateDir = "${config.xdg.stateHome}/home-manager/signed-apps";
 
-  # TCC keys grants on the designated requirement. Pinning it to the certificate
-  # instead of the cdhash keeps Accessibility grants across rebuilds.
+  # TCC keys grants on the designated requirement, so pin it to the certificate, not the cdhash.
   requirement = identifier: ''identifier "${identifier}" and certificate leaf = H"${sha1}"'';
 
   appModule =
@@ -232,7 +230,6 @@ let
           ''}
         }
 
-        # A locked or missing keychain must not break activation; keep the last good copy.
         if [[ -d "$target" && -f "$marker" && "$(<"$marker")" == "$stamp" ]] \
           && /usr/bin/codesign --verify --strict "$target" 2>/dev/null; then
           :
@@ -243,7 +240,6 @@ let
         elif ! sign_copy; then
           echo "warning: signing $target failed; keeping the installed copy" >&2
         else
-          # Swap by rename so a failed signature never leaves the app missing.
           if [[ -e "$target" ]]; then
             mv "$target" "$stage/previous"
           fi
@@ -335,8 +331,6 @@ in
 
   config = lib.mkMerge [
     {
-      # Stop agents and drop markers of apps no longer listed; the bundles
-      # themselves go through managedApps.
       # Before managedApps deletes bundles: tccutil needs them registered to resolve identifiers.
       home.activation.removeSignedApps =
         lib.hm.dag.entryBetween [ "reconcileManagedDarwinApps" ] [ "writeBoundary" ]

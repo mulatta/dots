@@ -7,8 +7,6 @@
 let
   cfg = config.services.paneru;
   label = "com.github.karinushka.paneru";
-  # Same override finalPackage applies, minus its shell wrapper, so the signed
-  # bundle runs the daemon itself.
   daemon = cfg.package.override (
     if cfg.luaConfig.enable then
       {
@@ -25,8 +23,7 @@ in
 
   services.paneru.enable = true;
 
-  # Home Manager wraps Nix-store launch agents in /bin/sh. The signed copy is
-  # launched directly instead, reusing the upstream agent definition.
+  # Home Manager wraps Nix-store launch agents in /bin/sh.
   launchd.agents.paneru.enable = lib.mkForce false;
   targets.darwin.signedApps.paneru = {
     program = lib.getExe daemon;

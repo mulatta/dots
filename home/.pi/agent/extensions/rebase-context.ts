@@ -1,9 +1,3 @@
-/**
- * /rebase command — rebase current branch on main, origin, or specified branch.
- *
- * Injects live git context (current branch, status, log) so the agent
- * has full awareness without wasting a tool-call turn.
- */
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 
 const REBASE_PROMPT = `

@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Correct email content using Claude while preserving email encoding
-# Use --draft flag to save as draft instead of outputting to stdout
 
 set -euo pipefail
 
@@ -25,7 +23,6 @@ if ! command -v mshow &>/dev/null; then
   exit 1
 fi
 
-# Extract headers (everything before first empty line)
 sed '/^$/q' "$TMPDIR/email.raw" >"$TMPDIR/headers"
 
 content_type=$(grep -i "^Content-Type:" "$TMPDIR/headers" | head -1 || echo "")
@@ -36,12 +33,10 @@ if echo "$content_type" | grep -qi "multipart"; then
   exit 1
 fi
 
-# Extract body (everything after first empty line)
 sed '1,/^$/d' "$TMPDIR/email.raw" >"$TMPDIR/body.raw"
 
 encoding=$(grep -i "^Content-Transfer-Encoding:" "$TMPDIR/headers" | head -1 | cut -d: -f2 | tr -d ' \r' || echo "")
 
-# Decode body based on encoding
 case "$encoding" in
 "quoted-printable")
   perl -pe 's/=([0-9A-Fa-f]{2})/chr(hex($1))/eg; s/=\r?\n//g' <"$TMPDIR/body.raw" >"$TMPDIR/body.decoded"

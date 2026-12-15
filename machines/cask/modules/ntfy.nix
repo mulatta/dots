@@ -14,7 +14,7 @@ let
         coreutils
         gnused
         openssl
-        apacheHttpd # for htpasswd (bcrypt)
+        apacheHttpd
       ];
       script = ''
         PASSWORD=$(openssl rand -base64 32 | tr -d '\n')
@@ -53,8 +53,8 @@ in
   };
 
   systemd.services.ntfy-sh = {
-    # EnvironmentFile is read before preStart too, when the file may not exist yet.
     serviceConfig = {
+      # systemd reads EnvironmentFile before preStart too, when the file may not exist yet.
       EnvironmentFile = "-/run/ntfy-sh/auth.env";
       # DynamicUser identities do not exist while activation installs secrets.
       LoadCredential = map (name: "${name}:${config.clan.core.vars.generators.${name}.files.env.path}") [

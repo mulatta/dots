@@ -198,7 +198,6 @@ resource "vultr_firewall_rule" "upterm" {
   lifecycle { ignore_changes = [source] }
 }
 
-# Mail server
 resource "vultr_firewall_rule" "smtp" {
   firewall_group_id = vultr_firewall_group.cask.id
   protocol          = "tcp"
@@ -271,7 +270,6 @@ resource "vultr_firewall_rule" "managesieve" {
   lifecycle { ignore_changes = [source] }
 }
 
-# Radicle P2P
 resource "vultr_firewall_rule" "radicle" {
   firewall_group_id = vultr_firewall_group.cask.id
   protocol          = "tcp"

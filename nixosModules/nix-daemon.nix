@@ -49,32 +49,27 @@ in
         "uid-range"
       ];
 
-      # auto-free the /nix/store
       min-free = asGB 10;
       max-free = asGB 50;
 
-      # Hard-link duplicated files
       auto-optimise-store = true;
 
-      # For nix-direnv: keep build outputs and derivations
+      # nix-direnv relies on kept outputs and derivations to protect its shells from gc.
       keep-outputs = true;
       keep-derivations = true;
 
-      # Trust wheel group users
       trusted-users = [
         "@wheel"
         "root"
       ];
 
-      # Disable dirty git tree warning
       warn-dirty = false;
 
-      # Disable fsync on ZFS (ZFS already guarantees consistency)
+      # ZFS keeps metadata consistent without Nix's fsync.
       fsync-metadata = lib.mkIf (config.fileSystems."/".fsType == "zfs") false;
     };
   };
 
-  # Cleanup stale gcroots weekly
   systemd.timers.nix-cleanup-gcroots = {
     timerConfig = {
       OnCalendar = [ "weekly" ];
@@ -87,11 +82,8 @@ in
     serviceConfig = {
       Type = "oneshot";
       ExecStart = [
-        # Delete automatic gcroots older than 14 days (aligned with nix gc)
         "${pkgs.findutils}/bin/find /nix/var/nix/gcroots/auto /nix/var/nix/gcroots/per-user -type l -mtime +14 -delete"
-        # Delete stale temproots (created by nix-collect-garbage)
         "${pkgs.findutils}/bin/find /nix/var/nix/temproots -type f -mtime +10 -delete"
-        # Delete broken symlinks
         "${pkgs.findutils}/bin/find /nix/var/nix/gcroots -xtype l -delete"
       ];
     };

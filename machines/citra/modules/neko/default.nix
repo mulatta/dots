@@ -25,7 +25,7 @@ let
   uploads = "${staging}/uploads";
 
   inherit (config.networking) naru;
-  # Published ports are forwarded, which skips the input firewall, so a mesh port goes through a host relay.
+  # Published ports are forwarded past the input firewall, so mesh ports use a host relay.
   uiAddresses = [
     naru.ipv4
     "[${naru.ipv6}]"
@@ -57,7 +57,6 @@ let
     };
   };
 
-  # The digest keeps a re-pushed tag from changing the browser under its saved profile.
   image = "ghcr.io/m1k1o/neko/chromium:3.2.0@sha256:270face8b8111e639744fb7bcdbbf0deed227900bb89d58b2f8adfc12af8c41e";
 
   podmanNetworkConfig = (pkgs.formats.json { }).generate "neko-podman-network.json" {
@@ -78,15 +77,13 @@ let
   };
 
   clearStaleChromiumProcessLocks = pkgs.writeShellScript "neko-clear-stale-chromium-process-locks" ''
-    # The previous container is gone, so persistent locks can only refer to dead runtime state.
     rm -f \
       ${profile}/SingletonCookie \
       ${profile}/SingletonLock \
       ${profile}/SingletonSocket
   '';
 
-  # A tab that activated a prerendered document has a main frame id differing from its
-  # target id, which hangs Playwright connectOverCDP (microsoft/playwright#41397).
+  # Prerendered tabs hang Playwright connectOverCDP: microsoft/playwright#41397
   chromiumConfig = pkgs.writeText "neko-chromium.conf" ''
     [program:chromium]
     environment=HOME="/home/%(ENV_USER)s",USER="%(ENV_USER)s",DISPLAY="%(ENV_DISPLAY)s"
@@ -123,8 +120,7 @@ let
     stdout_logfile_backups=10
     redirect_stderr=true
 
-    # Chromium ignores remote-debugging-address in this image. Keep it on
-    # loopback and expose full native CDP through a transport-only relay.
+    # Chromium ignores remote-debugging-address in this image, so a relay exposes CDP.
     [program:cdp-relay]
     command=/usr/local/bin/socat TCP-LISTEN:${toString ports.cdp.relay},fork,reuseaddr TCP:127.0.0.1:${toString ports.cdp.chromium}
     autorestart=true
@@ -162,7 +158,6 @@ let
       PasswordManagerEnabled = true;
       DownloadDirectory = "/home/neko/staging/downloads";
       PromptForDownloadLocation = false;
-      # Agents leave tabs behind; restoring them keeps their pages rendering.
       RestoreOnStartup = 5;
       SyncDisabled = true;
       VideoCaptureAllowed = true;
@@ -250,15 +245,12 @@ in
     '';
   };
 
-  # Browser credentials stay local; offsite backup sources exclude this path.
   systemd.tmpfiles.rules = [
     "d ${state} 0700 1000 1000 -"
     "d ${profile} 0700 1000 1000 -"
     "d ${staging} 0750 1000 transfer -"
-    # Reading a staged file must not extend its retention.
     "d ${downloads} 2770 1000 transfer mM:1d"
     "d ${uploads} 2770 1000 transfer mM:1d"
-    # Inherit transfer access on browser files and browser access on uploads.
     "a+ ${downloads} - - - - d:u::rwx,d:u:1000:rwx,d:g::rwx,d:m::rwx,d:o::---"
     "a+ ${uploads} - - - - d:u::rwx,d:u:1000:rwx,d:g::rwx,d:m::rwx,d:o::---"
   ];
@@ -289,7 +281,7 @@ in
     };
   };
 
-  # CDP trusts the source host; malt additionally restricts access to job-01.
+  # CDP has no authentication; citra trusts the source host, and malt limits it to job-01.
   mulatta.reach.neko-cdp = {
     port = ports.cdp.host;
     from = [
@@ -299,12 +291,10 @@ in
   };
   systemd.sockets.neko-ui-naru = (naruRelay uiAddresses ports.ui.host).socket;
   systemd.services.neko-ui-naru = (naruRelay uiAddresses ports.ui.host).service;
-  # malt's output filter keeps CDP to job-01 for the IPv4 address only.
   systemd.sockets.neko-cdp-naru = (naruRelay [ naru.ipv4 ] ports.cdp.host).socket;
   systemd.services.neko-cdp-naru = (naruRelay [ naru.ipv4 ] ports.cdp.host).service;
 
-  # Keep the browser away from citra and overlay-network services if a visited
-  # page compromises Chromium. Internet egress remains available.
+  # A page that compromises Chromium must not reach citra or overlay-network services.
   networking.nftables.tables.neko-isolation = {
     family = "inet";
     content = ''
@@ -331,15 +321,15 @@ in
     '';
   };
 
+  # conmon binds the media port on the Naru address, which exists only after tinc starts.
   systemd.services.podman-neko = {
-    # conmon binds the media port on the Naru address, which networkd assigns only after tinc starts.
     after = [
       "systemd-tmpfiles-setup.service"
       "tincr-naru.service"
     ];
     wants = [ "tincr-naru.service" ];
     serviceConfig.RestartSec = "5s";
-    # OCI pre-start removes the old container before persistent process locks are cleared.
+    # OCI pre-start removes the old container, so the lock cleanup must run after it.
     serviceConfig.ExecStartPre = lib.mkAfter [ clearStaleChromiumProcessLocks ];
     restartTriggers = [
       podmanNetworkConfig
@@ -350,8 +340,6 @@ in
     ];
   };
 
-  # Agent-browser leaves pages open over CDP; without CDP it drops the whole
-  # browser after two idle minutes, so closing idle pages loses no more.
   clan.core.vars.generators.neko-rustfs-transfer = {
     prompts.secret-key.type = "hidden";
     files.env.secret = true;
@@ -366,17 +354,15 @@ in
   systemd.timers.neko-rustfs-export = rustfsTransferTimer;
   systemd.timers.neko-rustfs-import = rustfsTransferTimer;
 
+  # Without CDP, agent-browser drops the whole browser after two idle minutes anyway.
   systemd.services.neko-close-tabs = {
     requisite = [ "podman-neko.service" ];
     after = [ "podman-neko.service" ];
     environment = {
       CDP_URL = "http://127.0.0.1:${toString ports.cdp.host}";
       UI_PORT = toString ports.ui.container;
-      # Below the timer period so slack cannot skip a run: a page closes at
-      # the second run that finds it unchanged.
       IDLE_SECONDS = "250";
     };
-    # Root reads the container's sockets through nsenter.
     serviceConfig = {
       Type = "oneshot";
       TimeoutStartSec = 60;
@@ -417,7 +403,7 @@ in
       };
       ports = [
         "127.0.0.1:${toString ports.ui.host}:${toString ports.ui.container}/tcp"
-        # WebRTC media cannot pass a TCP relay; binding the Naru address keeps it off other interfaces.
+        # WebRTC media cannot pass a TCP relay, so it binds the Naru address directly.
         "[${naru.ipv6}]:${toString ports.media}:${toString ports.media}/tcp"
         "[${naru.ipv6}]:${toString ports.media}:${toString ports.media}/udp"
         "127.0.0.1:${toString ports.cdp.host}:${toString ports.cdp.relay}/tcp"

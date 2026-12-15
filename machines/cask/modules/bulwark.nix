@@ -44,8 +44,7 @@ let
     }
   ];
 
-  # shortcut: services.bulwark.plugins reads manifests during evaluation (IFD),
-  # so assemble the registry in a build; drop once NixOS/nixpkgs#561326 lands.
+  # services.bulwark.plugins reads manifests at eval time (IFD): NixOS/nixpkgs#561326
   pluginDirectory = pkgs.runCommand "bulwark-plugins" { nativeBuildInputs = [ pkgs.jq ]; } ''
     mkdir -p "$out/config"
     ${lib.concatMapStringsSep "\n" (plugin: ''
@@ -70,8 +69,7 @@ in
 {
   services.bulwark = {
     enable = true;
-    # Next normalizes loopback rewrites to localhost; any other bind host makes
-    # next-intl rewrites look external and get proxied over TLS (EPROTO).
+    # Next rewrites to any host but localhost look external and get proxied over TLS (EPROTO).
     hostname = "localhost";
     updateCheck.enabled = false;
 
@@ -84,8 +82,7 @@ in
       oauth = {
         enabled = true;
         clientId = "bulwark-webmail";
-        # Browser-side discovery runs from the webmail origin. Proxy Stalwart's
-        # metadata through that origin so CORS does not hide the SSO button.
+        # Discovery runs in the browser, so the issuer shares the webmail origin to pass CORS.
         issuerUrl = "https://${domain}";
         only = true;
         scopes = "openid offline_access urn:ietf:params:jmap:core urn:ietf:params:jmap:mail urn:ietf:params:jmap:submission urn:ietf:params:jmap:vacationresponse urn:ietf:params:jmap:calendars urn:ietf:params:jmap:contacts";
@@ -141,8 +138,7 @@ in
       "stalwart.service"
     ];
     requires = [ "stalwart-provision.service" ];
-    # Signed bundles are the trust root for privileged plugins; the read-only
-    # admin config cannot hold a lazily generated key.
+    # Bulwark would otherwise generate the signing key lazily into the read-only admin config.
     environment.PLUGIN_SIGNING_KEY_FILE = "/run/credentials/bulwark.service/plugin-signing-key";
     serviceConfig = {
       LoadCredential = [
@@ -153,7 +149,6 @@ in
         "${pluginDirectory}:${adminConfigDir}/plugins"
         "${pluginDirectory}/config:${adminConfigDir}/plugin-config"
       ];
-      # Port 3000 needs no capability; drop the module's CAP_NET_BIND_SERVICE.
       AmbientCapabilities = lib.mkForce [ "" ];
       CapabilityBoundingSet = lib.mkForce [ "" ];
       StateDirectoryMode = "0700";

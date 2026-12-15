@@ -94,7 +94,6 @@ in
           owner = "oauth2-proxy";
         };
         runtimeInputs = [ pkgs.openssl ];
-        # Public PKCE client: the client secret is an unused placeholder.
         script = ''
           COOKIE_SECRET=$(openssl rand -hex 16)
           cat > "$out/env" <<EOF

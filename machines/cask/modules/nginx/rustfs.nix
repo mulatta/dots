@@ -3,8 +3,7 @@ let
   citra = self.nixosConfigurations.citra.config.networking.naru;
 in
 {
-  # Preserve the signed authority, including an explicit HTTPS port, while
-  # allowing only this service's public hostname through to RustFS.
+  # S3 signatures cover the Host header, port included, so it passes through unchanged.
   services.nginx.appendHttpConfig = ''
     map $http_host $rustfs_host {
       default "";
@@ -19,7 +18,7 @@ in
       if ($rustfs_host = "") { return 400; }
       client_max_body_size 0;
     '';
-    # A URI-less proxyPass preserves signed S3 paths, including repeated slashes.
+    # A URI-less proxyPass keeps signed S3 paths intact, repeated slashes included.
     locations."/" = {
       proxyPass = "http://${citra.ipv4}:${toString self.nixosConfigurations.citra.config.mulatta.reach.rustfs.port}";
       proxyWebsockets = true;

@@ -44,15 +44,13 @@ in
 
   nix.package = pkgs.nixVersions.latest;
 
-  # tmux plugins (e.g. tmux-thumbs) ship their .tmux files under
-  # share/tmux-plugins/, which is not part of the default output set.
+  # tmux plugins install their .tmux files under share/tmux-plugins, outside the default outputs.
   home.extraOutputsToInstall = [ "share/tmux-plugins" ];
 
   home.packages = [
     config.nix.package
   ]
   ++ (with pkgs; [
-    # Nix tools
     nh
     nix-diff
     nix-output-monitor
@@ -63,8 +61,6 @@ in
     nurl
     nvd
 
-    # Shell & terminal
-    # bat is configured in ./modules/bat.nix (programs.bat).
     btop
     direnv
     eza
@@ -77,7 +73,6 @@ in
     zsh
     (if stdenv.hostPlatform.isDarwin then ghostty-bin else ghostty)
 
-    # Git
     gh
     gh-dash
     tea
@@ -88,7 +83,6 @@ in
     mergiraf
     worktrunk
 
-    # CLI utilities
     ast-grep
     delta
     diffutils
@@ -119,21 +113,17 @@ in
     xz
     yq-go
 
-    # Security
     age
     age-plugin-yubikey
     sops
     yubikey-manager
 
-    # Radicle
     # Radicle node transport leaks private repos until the next major release.
     # radicle-node
 
-    # Analysis
     csvlens
     duckdb
 
-    # Debugging
     dnsutils
     graphicsmagick
   ])
@@ -147,7 +137,6 @@ in
     ]
   )
   ++ [
-    # Custom packages
     selfPkgs.loc
     selfPkgs.ifmt
     selfPkgs.iets
@@ -160,7 +149,6 @@ in
       system = pkgs.stdenv.hostPlatform.system;
     in
     [
-      # External flakes
       inputs.zsh-helix-mode.packages.${system}.zsh-helix-mode
       inputs.direnv-instant.packages.${system}.default
     ]
@@ -173,8 +161,6 @@ in
     GH_PATH = "gh";
   };
 
-  # rbw asks through pinentry only while rbw-session holds no session key
-  # (packages/rbw-session/README.md).
   programs.rbw = {
     enable = true;
     package = selfPkgs.rbw-session;

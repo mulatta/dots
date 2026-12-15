@@ -1,11 +1,3 @@
-/* Miniflux custom stylesheet: Catppuccin Latte/Macchiato plus reader tuning. */
-
-/* Web fonts:
-   - Pretendard for body/headings: consistent Latin + Hangul rendering across
-     macOS, iOS, Windows, Android, Linux. The dynamic-subset variant ships only
-     glyphs the page renders.
-   - D2 Coding for code blocks: Naver's monospace font with Hangul coverage,
-     used for inline code and pre blocks. */
 @import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css");
 @import url("https://cdn.jsdelivr.net/gh/wan2land/d2coding/d2coding-subset.css");
 
@@ -482,10 +474,6 @@ body,
   z-index: 9999;
 }
 
-/* Match Miniflux's built-in page-button layout (inline svg + .icon-label) so
-   our injected toolbar buttons share the same baseline as Mark as unread /
-   Star / Share / Download. Code-copy lives in a different context (absolute
-   inside <pre>) and keeps its own flex layout below. */
 .miniflux-copy-markdown svg,
 .miniflux-external-link svg {
   height: 1em;
@@ -499,9 +487,6 @@ body,
   gap: 0.35rem;
 }
 
-/* The entry title link already exposes the article URL, so the long URL text
-   that Miniflux renders inside `.entry-meta` is redundant. Hide it; the JS
-   companion promotes a matching button into the action toolbar instead. */
 .entry-external-link {
   display: none;
 }

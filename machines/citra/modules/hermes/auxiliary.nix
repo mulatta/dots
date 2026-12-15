@@ -1,7 +1,5 @@
 { lib, ... }:
 let
-  # Side tasks stay on the ChatGPT plan but on its lightest tier, so they draw far
-  # less of the quota the main conversation and Hindsight share.
   luna = effort: {
     provider = "openai-codex";
     name = "gpt-6-luna";
@@ -10,8 +8,6 @@ let
 in
 {
   containers.hermes.config.services.hermes.profileDefaults = {
-    # background_review and review stay on the main model: their output persists
-    # and they replay the conversation on its warm cache.
     auxiliary.tasks =
       lib.genAttrs [
         "vision"
@@ -29,7 +25,7 @@ in
         "monitor"
       ] (_: luna "low")
       // {
-        # An 8-second budget leaves no room for thinking.
+        # Hermes gives memory_query_rewrite 8 seconds, which leaves no room for thinking.
         memory_query_rewrite = luna "none";
       };
   };

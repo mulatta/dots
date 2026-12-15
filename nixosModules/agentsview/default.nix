@@ -114,8 +114,7 @@ let
     builtins.toJSON (lib.filterAttrs (_: v: v != null) cfg.settings)
   );
 
-  # agentsview writes config.toml itself (cursor_secret, Settings page), so managed keys
-  # are merged over the existing file instead of replacing it.
+  # agentsview writes config.toml itself, so managed keys merge over the existing file.
   mergeConfig = pkgs.writeShellApplication {
     name = "agentsview-merge-config";
     runtimeInputs = [
@@ -368,8 +367,7 @@ in
     };
 
     services.nginx = lib.mkMerge [
-      # agentsview lets any origin through on a request that carries the token, and the
-      # relay adds it to every request, so the relay checks the origin itself.
+      # agentsview admits any origin on a request with the token, which the relay always adds.
       (mkIf cfg.relay.enable {
         enable = true;
         # A request without Origin is not from a browser page and passes.

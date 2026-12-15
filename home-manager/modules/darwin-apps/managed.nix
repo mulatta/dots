@@ -19,7 +19,6 @@ in
     description = "Application bundles owned by Home Manager activations.";
   };
 
-  # Keep the directory real while preserving each immutable application as a symlink.
   config.targets.darwin.linkApps.enable = false;
 
   config.home.activation.linkHomePackageApps =
@@ -31,7 +30,6 @@ in
       ''
         target="$HOME/Applications/Home Manager Apps"
 
-        # Migrate the directory symlink created by targets.darwin.linkApps.
         if [[ -L "$target" ]]; then
           run rm -- "$target"
         elif [[ -e "$target" && ! -d "$target" ]]; then

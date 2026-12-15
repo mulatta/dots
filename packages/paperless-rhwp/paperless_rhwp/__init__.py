@@ -1,5 +1,3 @@
-"""Paperless-ngx parser that renders HWP/HWPX through rhwp and indexes the PDF text layer."""
-
 from __future__ import annotations
 
 import logging
@@ -15,7 +13,6 @@ if TYPE_CHECKING:
 
     from paperless.parsers import MetadataEntry, ParserContext
 
-# Substituted with store paths at build time.
 RHWP = "@rhwp@"
 PDFTOTEXT = "@pdftotext@"
 FONT_DIR = "@fontDir@"
@@ -29,7 +26,6 @@ logger = logging.getLogger("paperless.parsing.rhwp")
 
 
 def render(document: Path, out_dir: Path) -> tuple[Path, str]:
-    """Render a document to PDF and return the PDF with its extracted text."""
     pdf = out_dir / "rhwp.pdf"
     subprocess.run(
         [RHWP, "export-pdf", str(document), "-o", str(pdf), "--font-path", FONT_DIR],

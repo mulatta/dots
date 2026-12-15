@@ -17,22 +17,17 @@
     '';
   };
 
-  # Miniflux is the only RSSHub consumer; public/SSO exposure would leak feed
-  # URLs or add unnecessary auth complexity for a localhost backend.
   services.rsshub = {
     enable = true;
     package = self.packages.${pkgs.stdenv.hostPlatform.system}.rsshub;
     secretFiles = [ config.clan.core.vars.generators.rsshub-github.files.env.path ];
     redis.enable = true;
     settings = {
+      # RSSHub listens on loopback unless LISTEN_INADDR_ANY is set.
       PORT = 1200;
-      # LISTEN_INADDR_ANY defaults to false (loopback-only); keep default.
     };
   };
 
-  # Miniflux pulls from RSSHub, so make sure RSSHub is up first when both
-  # start at boot. `wants` keeps this advisory: a RSSHub failure must not
-  # prevent Miniflux from serving the rest of its feeds.
   systemd.services.miniflux.wants = [ "rsshub.service" ];
   systemd.services.miniflux.after = [ "rsshub.service" ];
 }

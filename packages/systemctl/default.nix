@@ -18,7 +18,6 @@ stdenv.mkDerivation {
     cp systemctl.py $out/bin/systemctl
     chmod +x $out/bin/systemctl
 
-    # Replace shebang with proper python3 path
     substituteInPlace $out/bin/systemctl \
       --replace "#!/usr/bin/env python3" "#!${python3}/bin/python3"
 

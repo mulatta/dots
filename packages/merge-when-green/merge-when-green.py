@@ -1,7 +1,4 @@
 #!/usr/bin/env python3
-"""
-merge-when-green - Create PR and merge when CI passes
-"""
 
 import argparse
 import json
@@ -98,7 +95,6 @@ def detect_platform() -> Platform:
 def select_gitea_url(
     logins: list[dict[str, Any]], api_url: str, http_remote: bool
 ) -> str:
-    """HTTP origins identify instances; SSH hosts map through tea configuration."""
     origin = urlsplit(api_url)
     urls = set()
     for login in logins:
@@ -148,7 +144,6 @@ def get_default_branch(platform: Platform) -> str:
 
 
 def get_repo_info() -> tuple[str, str, str]:
-    """Parse origin; SSH ports are not HTTP API ports."""
     remote = run(["git", "remote", "get-url", "origin"], capture=True).stdout.strip()
     if "://" not in remote:
         match = re.fullmatch(r"(?:[^@/:]+@)?([^/:]+):(.+)", remote)
@@ -174,18 +169,17 @@ def get_repo_info() -> tuple[str, str, str]:
     return api_url, parts[0], parts[1]
 
 
+# A redirected origin must never receive the repository token.
 class NoRedirects(urllib.request.HTTPRedirectHandler):
     def redirect_request(
         self, req: Any, fp: Any, code: int, msg: str, headers: Any, newurl: str
     ) -> None:
-        # Never forward repository credentials to a redirected origin.
         return None
 
 
 def gitea_api(
     path: str, data: dict[str, Any] | None = None, *, expect_list: bool = False
 ) -> Any:
-    """Use REST objects rather than tea's display-oriented PR output."""
     api_url, owner, repo = get_repo_info()
     token = os.environ.get("GITEA_TOKEN")
     if not token:
@@ -257,7 +251,6 @@ def check_pr_exists(branch: str, platform: Platform, target: str | None = None) 
 
 
 def create_pr_github(branch: str, target: str, title: str, body: str) -> str:
-    """Create GitHub PR and enable auto-merge."""
     result = run(
         [
             "gh",
@@ -323,7 +316,6 @@ def create_pr_gitea(branch: str, target: str, title: str, body: str) -> str:
 
 
 def check_gitea_pr_state(pr_id: str) -> bool | None:
-    """Read the PR directly; fail once all reported commit checks settle."""
     pr = gitea_api(f"/pulls/{pr_id}")
     if pr.get("merged"):
         return True
@@ -360,8 +352,7 @@ def check_gitea_pr_state(pr_id: str) -> bool | None:
 
 
 def count_check_states(checks: list[dict[str, Any]]) -> tuple[int, int, int]:
-    # GitHub retains superseded runs in statusCheckRollup. A cancelled older
-    # run must not override its replacement, regardless of API result order.
+    # statusCheckRollup keeps superseded runs, in no guaranteed order.
     latest: dict[tuple[str, str], dict[str, Any]] = {}
     for check in checks:
         if check.get("__typename") != "CheckRun" or not check.get("name"):
@@ -402,7 +393,6 @@ def count_check_states(checks: list[dict[str, Any]]) -> tuple[int, int, int]:
 def check_pr_completion(
     pr_data: dict[str, Any], pending: int, failed: int, *, in_merge_queue: bool
 ) -> tuple[bool, str] | None:
-    """Check if PR has reached a completion state. Returns None if still waiting."""
     state = pr_data.get("state", "UNKNOWN")
     mergeable = pr_data.get("mergeable", "UNKNOWN")
     auto_merge = pr_data.get("autoMergeRequest") is not None
@@ -413,8 +403,7 @@ def check_pr_completion(
     if state == "CLOSED":
         return False, "PR was closed"
 
-    # Once a PR enters the merge queue GitHub clears autoMergeRequest, so only
-    # treat a missing autoMergeRequest as "disabled" when the PR is not queued.
+    # GitHub clears autoMergeRequest once a PR enters the merge queue.
     if not auto_merge and not in_merge_queue:
         return False, "Auto-merge was disabled"
 
@@ -424,7 +413,7 @@ def check_pr_completion(
     if failed > 0 and pending == 0:
         return False, f"{failed} checks failed"
 
-    return None  # still waiting
+    return None
 
 
 def get_pr_status_github(pr_id: str) -> tuple[dict[str, Any] | None, str]:
@@ -453,11 +442,7 @@ def get_pr_status_github(pr_id: str) -> tuple[dict[str, Any] | None, str]:
 
 
 def get_merge_queue_status_github(pr_number: int) -> tuple[bool, str | None]:
-    """Query merge-queue membership via GraphQL.
-
-    `gh pr view --json` does not expose isInMergeQueue, so we need a direct
-    GraphQL call. Returns (is_in_queue, human_readable_position_or_None).
-    """
+    """`gh pr view --json` does not expose isInMergeQueue."""
     repo = run(
         ["gh", "repo", "view", "--json", "owner,name"], check=False, capture=True
     )
@@ -515,7 +500,6 @@ def get_merge_queue_status_github(pr_number: int) -> tuple[bool, str | None]:
 
 
 def run_nixbot_log_if_needed(failed: int, pending: int, nixbot_log_done: bool) -> bool:
-    """Show CI failure logs via nbo (nixbot's CLI) once all checks finished."""
     if failed > 0 and pending == 0 and not nixbot_log_done:
         if shutil.which("nbo"):
             print_warning("\nRunning nbo log to get failure details...")
@@ -610,13 +594,8 @@ def get_pr_message_from_editor(default_branch: str) -> tuple[str, str]:
 
 
 def prepare_repository(default_branch: str) -> int:
-    """Pull and format-check. Returns 0 if there is something to merge."""
     print_header("Preparing changes...")
-    # submodule.recurse=true makes `pull --rebase` return 128 when the current
-    # branch introduces a new submodule that the base branch doesn't have yet —
-    # the recursive submodule checkout sees the initialized submodule as a
-    # "local modification" and refuses. The rebase itself is fine; only the
-    # recursive bit trips. Disable it for this call and sync submodules after.
+    # submodule.recurse makes `pull --rebase` exit 128 when the branch adds a submodule.
     run(
         [
             "git",
@@ -668,7 +647,6 @@ def get_pr_message(message_arg: str | None, default_branch: str) -> tuple[str, s
 
 
 def push_branch(default_branch: str) -> str:
-    """Push HEAD and return the branch name to use for the PR."""
     current_branch = run(
         ["git", "branch", "--show-current"], capture=True
     ).stdout.strip()
@@ -686,7 +664,6 @@ def push_branch(default_branch: str) -> str:
 def enable_automerge_existing_pr(
     branch_name: str, platform: Platform, target: str | None = None
 ) -> str:
-    """Enable auto-merge on an existing PR. Returns the PR ID."""
     if platform == Platform.GITHUB:
         print_warning("Enabling auto-merge...")
         run(["gh", "pr", "merge", branch_name, "--auto", "--rebase"])
@@ -711,7 +688,6 @@ def finalize_merge(platform: Platform, pr_id: str, default_branch: str) -> int:
 
 
 def chdir_repo_root() -> None:
-    """Change to the git repository root so all commands run from there."""
     result = run(["git", "rev-parse", "--show-toplevel"], check=False, capture=True)
     if result.returncode != 0:
         print_error("Not inside a git repository")

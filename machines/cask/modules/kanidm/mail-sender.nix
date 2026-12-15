@@ -7,19 +7,17 @@
 let
   cfg = config.services.kanidm;
 
-  # Secrets are appended at runtime, keeping them out of the store.
   baseConfig = (pkgs.formats.toml { }).generate "kanidm-mail-sender.toml" {
     instance_display_name = "mulatta.io";
     instance_url = cfg.server.settings.origin;
     schedule = "0 * * * * * *";
     mail_from_address = "idm@mulatta.io";
     mail_reply_to_address = "seungwon@mulatta.io";
-    # Relay through Stalwart like other apps, so only Stalwart holds the Resend key.
     mail_relay = "smtps://mail.mulatta.io:465";
     mail_username = "kanidm_notify";
   };
 
-  # Root-owned output satisfies kanidm-mail-sender's config permission check.
+  # kanidm-mail-sender rejects a config file that root does not own.
   renderConfig = pkgs.writeShellScript "kanidm-mail-sender-config" ''
     set -euo pipefail
     target="$RUNTIME_DIRECTORY/mail-sender"
@@ -36,7 +34,6 @@ let
   '';
 in
 {
-  # Minted once by hand (see the prompt), so no unit parses kanidm CLI output.
   clan.core.vars.generators.kanidm-mail-sender = {
     files.token.secret = true;
     prompts.token = {
@@ -57,7 +54,6 @@ in
     '';
   };
 
-  # kanidmd only queues outbound mail; this daemon delivers it.
   systemd.services.kanidm-mail-sender = {
     description = "Kanidm outbound mail sender";
     after = [

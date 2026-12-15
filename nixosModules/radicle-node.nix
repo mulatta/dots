@@ -40,7 +40,6 @@ in
   config = {
     environment.systemPackages = [ pkgs.radicle-node ];
 
-    # SSH key generation via clan vars
     clan.core.vars.generators.radicle = {
       files.ssh-private-key = {
         secret = true;
@@ -84,7 +83,6 @@ in
       };
     };
 
-    # Initialize follow policies and seed repositories on startup
     systemd.services.radicle-node-setup =
       lib.mkIf (cfg.followDids != [ ] || cfg.seedRepositories != [ ])
         {
@@ -123,7 +121,6 @@ in
           '';
         };
 
-    # Periodic auto-seed of repos from followed users
     systemd.services.radicle-auto-seed = lib.mkIf cfg.autoSeedFollowed {
       description = "Auto-discover and seed repositories from followed users";
       after = [ "radicle-node.service" ];

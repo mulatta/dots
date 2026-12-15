@@ -1,23 +1,17 @@
-# zsh config - managed by dotfiles (not home-manager)
-
-# ===== Interactive shell only =====
 [[ -o interactive ]] || return
 
 [[ -f ~/.zsh-termsupport ]] && source ~/.zsh-termsupport
 
-# Session variables (from nix-profile if available)
 [[ -f ~/.nix-profile/etc/profile.d/hm-session-vars.sh ]] && source ~/.nix-profile/etc/profile.d/hm-session-vars.sh
 
-# PATH setup (NixOS: /run/wrappers/bin must come first for setuid binaries like sudo)
+# NixOS: setuid sudo lives in /run/wrappers/bin and must shadow the unwrapped copy.
 export PATH="/run/wrappers/bin:$HOME/.nix-profile/bin:/nix/var/nix/profiles/default/bin:/run/current-system/sw/bin:/usr/local/bin:$HOME/bin:$PATH"
 
-# XDG Base Directories (ensure consistency in devshells)
 export XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
 export XDG_DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
 export XDG_STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}"
 export XDG_CACHE_HOME="${XDG_CACHE_HOME:-$HOME/.cache}"
 
-# XDG User Directories
 export XDG_DESKTOP_DIR="$HOME/Desktop"
 export XDG_DOCUMENTS_DIR="$HOME/Documents"
 export XDG_DOWNLOAD_DIR="$HOME/Downloads"
@@ -27,19 +21,15 @@ export XDG_PUBLICSHARE_DIR="$HOME/Public"
 export XDG_TEMPLATES_DIR="$HOME/.Templates"
 export XDG_VIDEOS_DIR="$HOME/Videos"
 
-# Environment variables
 export NH_FLAKE="$HOME/dots"
 export EDITOR=hx
 export VISUAL=hx
-# Catppuccin Mocha theme for skim
 export SKIM_DEFAULT_OPTIONS="--height=40% --layout=reverse --bind='ctrl-j:down,ctrl-k:up' \
   --color=bg+:#313244,spinner:#f5e0dc,hl:#f38ba8,fg:#cdd6f4,header:#f38ba8,info:#cba6f7,pointer:#f5e0dc,marker:#f5e0dc,fg+:#cdd6f4,prompt:#cba6f7,hl+:#f38ba8"
-# Include hidden directories for Alt+D (cd), Alt+F (file)
 export SKIM_ALT_C_COMMAND="fd --type d --hidden --follow --exclude .git"
 export SKIM_CTRL_T_COMMAND="fd --type f --hidden --follow --exclude .git"
 
-# ===== Aliases =====
-# macOS: use GNU tar for cross-platform compatible archives (no ._* files, no SCHILY.* headers)
+# macOS bsdtar writes ._* files and SCHILY.* headers into archives.
 [[ "$OSTYPE" == darwin* ]] && alias tar='gtar'
 
 alias ..='cd ..'
@@ -72,19 +62,15 @@ alias ge='hx $(git ls)'
 alias j='jj'
 alias je='hx $(jj diff --name-only)'
 
-# eza aliases
 alias eza='eza --icons always --git --group-directories-first --header --color=always --long --no-filesize --no-time --no-user --no-permissions'
 alias la='eza -a'
 alias ll='eza -l'
 alias lla='eza -la'
 alias lt='eza --tree'
 
-# direnv aliases
 alias dra='direnv allow'
 alias drb='direnv block'
 alias drr='direnv reload'
-
-# ===== Custom functions =====
 
 _github_repo_slug() {
   if (( $# != 1 )) || [[ -z "$1" || "$1" != */* ]]; then
@@ -106,7 +92,6 @@ _github_repo_dir() {
   echo "${repo%.git}"
 }
 
-## Jujutsu GitHub workflows
 rebase() {
   if (( $# > 1 )); then
     echo "Usage: rebase [remote]" >&2
@@ -195,7 +180,6 @@ fork() {
   fi
 }
 
-## Upterm tmux sharing
 upterm-tmux() {
   if (( $# < 1 || $# > 2 )); then
     echo "Usage: upterm-tmux <github-username> [tmux-session]" >&2
@@ -227,13 +211,10 @@ upterm-tmux() {
     -- tmux new-session -A -s "$session_name"
 }
 
-# Compatibility with the earlier helper name.
 tmux-upterm() {
   upterm-tmux "$@"
 }
 
-## File/Directory utilities
-# yazi wrapper with cwd sync
 y() {
   local tmp=$(mktemp -t "yazi-cwd.XXXXX")
   command yazi "$@" --cwd-file="$tmp"
@@ -249,13 +230,11 @@ mk() {
   mkdir -p -- "$1" && cd -- "$1" && jj git init --colocate
 }
 
-# git wrapper: default to the current branch stack, pass subcommands through.
 g() {
   if [[ $# -eq 0 ]]; then
     local trunk base
     local -a range
     trunk=$(git trunk 2>/dev/null) || return
-    # Use the merge-base so an updated trunk ref does not hide the stack base.
     base=$(git merge-base HEAD "$trunk") || return
     if git rev-parse --verify --quiet "$base^" >/dev/null; then
       range=("$base^..HEAD")
@@ -268,18 +247,14 @@ g() {
   fi
 }
 
-# cd to git repo root
 reporoot() {
   cd "$(git rev-parse --show-toplevel)"
 }
 
-# resolve symlink to real path
 real-which() {
   readlink -f "$(command which "$@")"
 }
 
-## Home Manager
-# home-manager wrapper
 hm() {
   nix run "$HOME/dots#hm" -- "$@"
 }
@@ -292,7 +267,6 @@ tempdir() {
 }
 alias tmpd=tempdir
 
-# home-manager generation switcher with skim
 hmg() {
   local current_gen=$(home-manager generations | head -n 1 | awk '{print $7}')
   home-manager generations | awk '{print $7}' | tac | \
@@ -300,8 +274,6 @@ hmg() {
     xargs -I{} bash {}/activate
 }
 
-## Nix utilities
-# get store path of a package
 nix-pkg-path() {
   if [[ $# != 1 ]]; then
     echo "USAGE: nix-pkg-path <package>" >&2
@@ -310,7 +282,6 @@ nix-pkg-path() {
   nix-shell -p "$1" --run 'echo $buildInputs'
 }
 
-# extract package source to current directory (writable)
 nix-unpack() {
   if [[ $# != 1 ]]; then
     echo "USAGE: nix-unpack <package>" >&2
@@ -322,7 +293,6 @@ nix-unpack() {
     --run "cp -r \$buildInputs $pkg; chmod -R +w $pkg"
 }
 
-# build a single .nix file with callPackage
 nix-call-package() {
   if [[ $# -lt 1 ]]; then
     echo "USAGE: nix-call-package <file.nix> [args...]" >&2
@@ -333,7 +303,6 @@ nix-call-package() {
   nix-build -E "with import <nixpkgs> {}; pkgs.callPackage $file {}" "$@"
 }
 
-# update nixpkgs package version
 nix-update() {
   if [[ -f $HOME/git/nix-update/flake.nix ]]; then
     nix run $HOME/git/nix-update#nix-update -- "$@"
@@ -342,7 +311,6 @@ nix-update() {
   fi
 }
 
-# parallel nix builder
 nix-fast-build() {
   nix run github:mic92/nix-fast-build -- "$@"
 }
@@ -372,8 +340,6 @@ uvfy() {
   nix flake init -t "github:mulatta/flake-templates#$template" && uv init && direnv allow
 }
 
-## Todoman
-# todoman wrapper with short subcommands
 t() {
   case "$1" in
     n)  shift; command todo new "$@" ;;
@@ -392,8 +358,6 @@ t() {
   esac
 }
 
-## Calendar
-# khal calendar wrapper (cal with no args → khal calendar, otherwise pass through)
 cal() {
   if [[ $# -eq 0 ]]; then
     command khal calendar
@@ -402,21 +366,17 @@ cal() {
   fi
 }
 
-# ===== Completion (must be before fzf-tab) =====
-# Add zsh-completions to fpath
 [[ -d ~/.zsh-completions/src ]] && fpath=(~/.zsh-completions/src $fpath)
 [[ -d ~/.nix-profile/share/zsh/site-functions ]] && fpath=(~/.nix-profile/share/zsh/site-functions $fpath)
 
 autoload -Uz compinit
-# Regenerate completion cache daily (faster startup, but fresh cache)
 if [[ -n ~/.cache/zcompdump(#qN.mh+24) ]]; then
   compinit -d "$HOME/.cache/zcompdump"
 else
   compinit -d "$HOME/.cache/zcompdump" -C
 fi
 
-# Completion styles
-zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}'  # Case-insensitive
+zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}'
 zstyle ':completion:*' menu select
 zstyle ':completion:*' list-colors "${(s.:.)LS_COLORS}"
 zstyle ':completion:*' completer _complete _match _approximate
@@ -428,42 +388,31 @@ zstyle ':completion:*' special-dirs true
 zstyle ':completion:*' use-cache on
 zstyle ':completion:*' cache-path "$HOME/.cache/zsh/compcache"
 
-# ===== Plugins (nix-managed) =====
-# Load order matters! fzf-tab -> autosuggestions -> autopair -> helix-mode -> syntax-highlighting
+# fzf-tab loads after compinit and before widget wrappers: https://github.com/Aloxaf/fzf-tab#install
 
-# 1. fzf-tab with skim backend (must be after compinit, before autosuggestions)
 if [[ -f ~/.zsh-fzf-tab/fzf-tab.plugin.zsh ]]; then
   source ~/.zsh-fzf-tab/fzf-tab.plugin.zsh
   zstyle ':fzf-tab:*' fzf-command sk
-  # Only show fzf-tab when there are many completions (threshold: 4)
   zstyle ':fzf-tab:*' fzf-min-height 4
-  # Disable group headers (-- values --, etc.)
   zstyle ':fzf-tab:*' show-group none
-  # Simpler display without descriptions
   zstyle ':fzf-tab:*' fzf-flags --height=40% --layout=reverse --no-info
   zstyle ':fzf-tab:*' switch-group '<' '>'
-  # Preview only for file paths
   zstyle ':fzf-tab:complete:cd:*' fzf-preview 'eza -1 --color=always $realpath 2>/dev/null || ls -1 $realpath'
 fi
 
-# 2. zsh-autosuggestions
 [[ -f ~/.zsh-autosuggestions/zsh-autosuggestions.zsh ]] && \
   source ~/.zsh-autosuggestions/zsh-autosuggestions.zsh
 
-# 3. zsh-autopair
 [[ -f ~/.zsh-autopair/autopair.zsh ]] && {
   source ~/.zsh-autopair/autopair.zsh
   autopair-init
 }
 
-# 4. zsh-helix-mode
 if [[ -f ~/.nix-profile/share/zsh-helix-mode/zsh-helix-mode.plugin.zsh ]]; then
-  # Clipboard settings
   if [[ "$OSTYPE" == darwin* ]]; then
     export ZHM_CLIPBOARD_PIPE_CONTENT_TO="pbcopy"
     export ZHM_CLIPBOARD_READ_CONTENT_FROM="pbpaste"
   else
-    # Panes (herdr, SSH) may be viewed remotely while a compositor runs, so feed both clipboards.
     zhm_clip_copy() {
       local s
       s=$(cat; print x)
@@ -481,7 +430,6 @@ if [[ -f ~/.nix-profile/share/zsh-helix-mode/zsh-helix-mode.plugin.zsh ]]; then
   fi
   source ~/.nix-profile/share/zsh-helix-mode/zsh-helix-mode.plugin.zsh
 
-  # Autosuggestions widget mapping for helix-mode
   if (( $+widgets[autosuggest-accept] )); then
     ZSH_AUTOSUGGEST_CLEAR_WIDGETS+=(
       zhm_accept
@@ -495,36 +443,29 @@ if [[ -f ~/.nix-profile/share/zsh-helix-mode/zsh-helix-mode.plugin.zsh ]]; then
   fi
 fi
 
-# 5. fast-syntax-highlighting (MUST be last among plugins)
+# fast-syntax-highlighting must load after every other plugin.
 if [[ -f ~/.fast-syntax-highlighting/fast-syntax-highlighting.plugin.zsh ]]; then
   source ~/.fast-syntax-highlighting/fast-syntax-highlighting.plugin.zsh
-  # Hook for helix-mode selection highlighting
   (( $+functions[zhm-add-update-region-highlight-hook] )) && zhm-add-update-region-highlight-hook
 fi
 
-# ===== Tool initializations =====
-# skim key bindings (Alt+D: cd, Alt+G: file)
 if command -v sk &>/dev/null; then
   source ~/.nix-profile/share/skim/key-bindings.zsh 2>/dev/null
-  # Disable defaults (conflicts with zellij/atuin)
+  # skim's default keys collide with zellij and atuin.
   bindkey -r '^T' '^R' '\ec' 2>/dev/null
-  # Alt+D for directory cd, Alt+G for file selection
+  # Alt+D jumps to a directory, Alt+G picks a file.
   bindkey '\ed' skim-cd-widget 2>/dev/null
   bindkey '\eg' skim-file-widget 2>/dev/null
 fi
 
-# nix-your-shell
 command -v nix-your-shell &>/dev/null && eval "$(nix-your-shell zsh)"
 
-# zoxide (replaces cd)
 command -v zoxide &>/dev/null && eval "$(zoxide init zsh --cmd cd)"
 
-# starship prompt
 if command -v starship &>/dev/null && [[ "$TERM" != "dumb" ]]; then
   eval "$(starship init zsh)"
 fi
 
-# jujutsu completion (dynamic - includes aliases)
 if command -v jj &>/dev/null; then
   source <(COMPLETE=zsh jj)
 
@@ -584,8 +525,7 @@ if command -v jj &>/dev/null; then
   compdef _jj_with_scope_aliases j
 fi
 
-# Completion mappings for shell wrappers and aliases.
-# fzf-tab only renders matches produced by zsh completion providers.
+# fzf-tab shows only matches from zsh completion, so wrappers need compdef.
 (( $+commands[git] )) && compdef g=git
 (( $+commands[home-manager] )) && compdef hm=home-manager
 (( $+commands[khal] )) && compdef cal=khal
@@ -672,21 +612,18 @@ _merge_when_green() {
 }
 (( $+commands[merge-when-green] )) && compdef _merge_when_green merge-when-green mwg
 
-# atuin history
 if command -v atuin &>/dev/null; then
   eval "$(atuin init zsh --disable-up-arrow)"
-  # Bind to helix-mode keymaps (atuin only binds emacs/viins/vicmd)
+  # atuin binds only the emacs and vi keymaps, so Ctrl+R needs the helix ones too.
   bindkey -M hxins '^R' atuin-search 2>/dev/null
   bindkey -M hxnor '^R' atuin-search 2>/dev/null
 fi
 
-# Load direnv-instant integration for non-blocking prompt
 if [[ -n "${commands[direnv-instant]}" ]]; then
   export DIRENV_INSTANT_MUX_DELAY=6
   eval "$(direnv-instant hook zsh)"
 fi
 
-# ===== Zellij tab name auto-update =====
 _zellij_update_tabname() {
   [[ -z "$ZELLIJ" ]] && return
   local current_dir="$PWD" tab_name
@@ -695,7 +632,6 @@ _zellij_update_tabname() {
   else
     tab_name="${current_dir##*/}"
   fi
-  # Check if in a git repo
   if git rev-parse --is-inside-work-tree &>/dev/null; then
     local git_root
     git_root=$(git rev-parse --show-superproject-working-tree 2>/dev/null)
@@ -709,16 +645,14 @@ _zellij_update_tabname() {
 
 if [[ -n "$ZELLIJ" ]]; then
   chpwd_functions+=(_zellij_update_tabname)
-  _zellij_update_tabname  # Initial call
+  _zellij_update_tabname
 fi
 
-# ===== Ghostty shell integration =====
 if [[ -n "$GHOSTTY_RESOURCES_DIR" ]]; then
   [[ -f "$GHOSTTY_RESOURCES_DIR/shell-integration/zsh/ghostty-integration" ]] && \
     source "$GHOSTTY_RESOURCES_DIR/shell-integration/zsh/ghostty-integration"
 fi
 
-# ===== History settings =====
 HISTFILE="$HOME/.local/state/zsh_history"
 HISTSIZE=50000
 SAVEHIST=50000
@@ -727,18 +661,15 @@ setopt HIST_IGNORE_SPACE
 setopt SHARE_HISTORY
 setopt EXTENDED_HISTORY
 
-# ===== Keybindings =====
-# Autosuggestions: accept with Right arrow or Ctrl+E
-# Both normal mode (^[[C) and application mode (^[OC) sequences
-bindkey '^[[C' autosuggest-accept   # Right arrow (normal mode)
-bindkey '^[OC' autosuggest-accept   # Right arrow (application mode)
-bindkey '^E' autosuggest-accept     # Ctrl+E
-# Partial accept with Alt+Right (word)
-bindkey '^[^[[C' forward-word       # Alt+Right (normal mode)
-bindkey '^[O3C' forward-word        # Alt+Right (application mode, some terminals)
+# Right arrow or Ctrl+E accepts the suggestion, Alt+Right accepts one word.
+bindkey '^[[C' autosuggest-accept
+bindkey '^[OC' autosuggest-accept
+bindkey '^E' autosuggest-accept
+bindkey '^[^[[C' forward-word
+bindkey '^[O3C' forward-word
 
-# Edit command line in $EDITOR (Alt+E)
 autoload -Uz edit-command-line
+# Alt+E edits the command line in $EDITOR.
 zle -N edit-command-line
 bindkey '^[e' edit-command-line
 

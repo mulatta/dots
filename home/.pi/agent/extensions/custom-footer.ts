@@ -1,25 +1,15 @@
-/**
- * Custom Footer Extension - one line shaped like the statusline extension's widget (model,
- * plan usage, context, folder, branch, VCS state, extension statuses), followed by bar cells
- * like the Claude Code status line (~/.claude/statusline.sh): context, prompt cache TTL,
- * plan limits and cost. hmeter's per-terminal snapshot supplies the cache.
- */
-
 import { readFileSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, join } from "node:path";
 import type { AssistantMessage } from "@earendil-works/pi-ai";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
-// The vendored statusline submodule (pinned by dots) sits beside this file in both the repo
-// and ~/.pi/agent/extensions, so its jj/git status reader is reused instead of copied.
 import {
   getVcsStatus,
   invalidateVcs,
   setVcsUpdateCallback,
 } from "./statusline/src/vcs.js";
 
-// Catppuccin Mocha as fixed RGB, not the pi theme, so the cells match Herdr's agents list.
 const RGB = {
   SUB: [166, 173, 200],
   SURF: [69, 71, 90],
@@ -37,7 +27,6 @@ const RAMP: Color[] = ["SUB", "YEL", "YEL", "PEACH", "RED"];
 const BAR_CELLS = 7;
 const TICK_MS = 30_000;
 const STATUSLINE_STALE_MS = 15 * 60_000;
-// The same commands the statusline extension watches for VCS changes.
 const VCS_CHANGE_PATTERNS = [
   /\b(git|jj)\s+(checkout|switch|branch|merge|rebase|pull|reset|new|edit|abandon|squash|split|move|bookmark)\b/,
   /\bjj\s+(describe|commit|undo|restore)\b/,
@@ -75,14 +64,12 @@ interface StatuslineCache {
   } | number | undefined;
 }
 
-/** A plan window for the bar cells: hours long, share used, reset in epoch seconds. */
 interface Limit {
   hours: number;
   pct: number;
   resetsAt?: number;
 }
 
-/** One bar cell; `full` and `short` are the amounts shown at the first two fit levels. */
 interface Cell {
   label: string;
   pct: number;
@@ -92,7 +79,7 @@ interface Cell {
   short: string;
 }
 
-/** Parses a JSON file again only when its mtime changes, since render runs on every keystroke. */
+// pi renders the footer on every keystroke, so a file is parsed again only when its mtime changes.
 function jsonFile<T>(path: () => string | undefined) {
   let last: { path: string; mtime: number; value: T | undefined } | undefined;
   return (): T | undefined => {
@@ -117,7 +104,6 @@ function jsonFile<T>(path: () => string | undefined) {
   };
 }
 
-// The same contract the Claude Code status line reads.
 const snapshotPath = () => {
   if (process.env.HMETER_SNAPSHOT) return process.env.HMETER_SNAPSHOT;
   const id = process.env.HC_TERMINAL_ID;
@@ -132,7 +118,6 @@ const statuslinePath = () =>
     "pi-agent-extensions/statusline/cache.json",
   );
 
-// The widget's token format, so both context numbers on the line read the same.
 function fmtTokens(n: number): string {
   if (n < 1000) return `${n}`;
   if (n < 100_000) return `${(n / 1000).toFixed(1)}k`;
@@ -167,7 +152,6 @@ function effortColor(level: string): Color {
   return "SUB";
 }
 
-/** The current provider's windows from the statusline cache, when fetched recently. */
 function planWindows(
   cache: StatuslineCache | undefined,
   provider: string | undefined,
@@ -179,7 +163,6 @@ function planWindows(
   return entry.usage?.windows ?? [];
 }
 
-/** Windows named by label ("5h", "Week", "168h") as hours, for the bar cells. */
 function planLimits(windows: PlanWindow[]): Limit[] {
   return windows.flatMap((w) => {
     const h = /^(\d+)h$/i.exec(w.label);
@@ -199,7 +182,6 @@ export default function (pi: ExtensionAPI) {
   const readStatusline = jsonFile<StatuslineCache>(statuslinePath);
   let rerender: (() => void) | undefined;
 
-  // Refresh VCS state ourselves rather than rely on the statusline extension's handlers.
   const vcsChanged = () => {
     invalidateVcs();
     setTimeout(() => rerender?.(), 100);
@@ -220,9 +202,8 @@ export default function (pi: ExtensionAPI) {
     ctx.ui.setFooter((tui, theme, footerData) => {
       rerender = () => tui.requestRender();
       const unsub = footerData.onBranchChange(rerender);
-      // VCS status is fetched in the background; draw again once it lands.
       setVcsUpdateCallback(rerender);
-      // The TTL counts down between turns, when nothing else redraws.
+      // Nothing else redraws between turns, while the TTL counts down.
       const timer = setInterval(rerender, TICK_MS);
       timer.unref();
 
@@ -249,9 +230,7 @@ export default function (pi: ExtensionAPI) {
           const ctxWindow = usage?.contextWindow ?? ctx.model?.contextWindow ?? 0;
           const ctxPct = tokens !== null && ctxWindow > 0 ? (tokens / ctxWindow) * 100 : 0;
 
-          // ---- the widget's segments, in its colors and formats ----
           const text: string[] = [];
-          // Segments the cells repeat; the first to go when the line is narrow.
           const repeated = new Set<string>();
           if (ctx.model) {
             const name = (ctx.model.name || ctx.model.id).replace(/^Claude /, "");
@@ -290,7 +269,6 @@ export default function (pi: ExtensionAPI) {
           text.push(theme.fg("accent", basename(ctx.cwd) || ctx.cwd));
           const vcs = getVcsStatus(ctx.cwd);
           const branch = footerData.getGitBranch();
-          // In a plain git repo the VCS segment already leads with the branch.
           if (branch && !(vcs?.kind === "git" && vcs.head === branch)) {
             text.push(theme.fg("success", branch));
           }
@@ -305,7 +283,6 @@ export default function (pi: ExtensionAPI) {
             if (vcs.removed > 0) s += " " + theme.fg("error", `-${vcs.removed}`);
             text.push(s);
           }
-          // hmeter's "cache 51m" status is redundant once the TTL cell shows.
           const statuses = [...footerData.getExtensionStatuses()]
             .filter(([key, value]) => value && !(key === "hmeter" && expiresAt != null))
             .map(([, value]) => value);
@@ -313,7 +290,6 @@ export default function (pi: ExtensionAPI) {
           const arrow = theme.fg("dim", " ❯ ");
           const textLine = ` ${text.join(arrow)} `;
 
-          // ---- bar cells ----
           const cells: Cell[] = [];
           if (tokens !== null && ctxWindow > 0) {
             const p = Math.round(ctxPct);
@@ -327,7 +303,6 @@ export default function (pi: ExtensionAPI) {
             });
           }
 
-          // Warmth runs peach -> yellow -> blue as the TTL drains, like the agents list rings.
           if (expiresAt != null) {
             const ttl = snap?.cache?.ttl ?? "5m";
             const left = expiresAt - now;
@@ -358,7 +333,6 @@ export default function (pi: ExtensionAPI) {
           const limits: Limit[] = snap?.limits?.length
             ? snap.limits.map((l) => ({
               hours: (l.windowMinutes ?? (l.kind === "seven_day" ? 10080 : 300)) / 60,
-              // A window past its reset has started over.
               pct: l.resetsAt != null && l.resetsAt <= now ? 0 : l.usedPct,
               resetsAt: l.resetsAt ?? undefined,
             }))
@@ -386,7 +360,6 @@ export default function (pi: ExtensionAPI) {
           cost = Math.max(cost, snap?.costUsd ?? 0);
           const price = cost > 0 ? fg("SUB", `$${cost.toFixed(2)}`) : "";
 
-          // Fit levels: full cells, then without timers and denominators, then without bars.
           const sep = theme.fg("dim", " │ ");
           const cellLine = (level: number) =>
             [
@@ -403,17 +376,13 @@ export default function (pi: ExtensionAPI) {
             ].filter(Boolean).join(sep);
 
           let tail = cellLine(0);
-          // One line: text at the left, cells flush right, at least one space between.
           const left = textLine.trimEnd();
           const right = tail ? `${tail} ` : "";
           const gap = width - visibleWidth(left) - visibleWidth(right);
           if (gap >= 1) return [left + " ".repeat(gap) + right];
-          // Too wide: the cells wrap to their own line before they lose detail.
           for (let level = 1; level <= 2 && visibleWidth(` ${tail}`) > width; level++) {
             tail = cellLine(level);
           }
-          // Too narrow for the text too: drop what the cells repeat, then wrap at segment
-          // boundaries; only a segment wider than the line by itself is cut.
           const lines: string[] = [];
           let line = "";
           const kept = visibleWidth(textLine) <= width

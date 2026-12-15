@@ -24,8 +24,6 @@ let
     "zh"
   ];
 
-  # Keep runtime closures small while tying logos to package source revisions.
-
   iconBundle = pkgs.fetchzip {
     url = "https://github.com/mulatta/dots/releases/download/oauth-icons-v2/kanidm-oauth-icons-v2.zip";
     hash = "sha256-apaV+wlaaAoXFTycFdjdGVEksDG163PypP5QDa4NWTY=";
@@ -60,7 +58,6 @@ in
       enableLocalhostRedirects = false;
       preferShortUsername = true;
       basicSecretFile = config.clan.core.vars.generators.kanidm-headscale-oidc.files.kanidm-secret.path;
-      # Scope maps are the login allow-list, independent of network ACLs.
       scopeMaps.headscale_users = [
         "openid"
         "email"
@@ -68,7 +65,6 @@ in
       ];
     };
 
-    # Neko requires a confidential client and sends S256 PKCE.
     neko = {
       displayName = "Neko";
       imageFile = icons.neko;
@@ -112,7 +108,6 @@ in
       };
     };
 
-    # Stalwart Mail - public client with PKCE
     stalwart = {
       displayName = "Stalwart Mail";
       imageFile = icons.stalwart;
@@ -127,8 +122,6 @@ in
       ];
     };
 
-    # Gitea - confidential client. Kanidm scope maps are the login
-    # allow-list; Gitea maps the admins claim on every OIDC login.
     gitea = {
       displayName = "Gitea";
       imageFile = icons.gitea;
@@ -161,8 +154,6 @@ in
       };
     };
 
-    # Hermes verifies OIDC ID tokens and uses S256 PKCE without a client secret.
-    # Scope maps are the access allow-list for this agent-control dashboard.
     hermes = {
       displayName = "Hermes Dashboard";
       imageFile = icons.hermes;
@@ -177,7 +168,6 @@ in
       ];
     };
 
-    # agentsview session archive, gated by oauth2-proxy (public client with PKCE).
     agentsview = {
       displayName = "agentsview";
       originUrl = [
@@ -194,7 +184,6 @@ in
       ];
     };
 
-    # Hindsight control plane, gated by oauth2-proxy (public client with PKCE).
     hindsight = {
       displayName = "Hindsight Memory";
       originUrl = [
@@ -211,7 +200,6 @@ in
       ];
     };
 
-    # Grafana is a confidential client and sends S256 PKCE.
     grafana = {
       displayName = "Grafana";
       originUrl = "https://grafana.${baseDomain}/login/generic_oauth";
@@ -247,7 +235,6 @@ in
       ];
     };
 
-    # Nextcloud - public client with PKCE
     nextcloud = {
       displayName = "Nextcloud";
       imageFile = icons.nextcloud;
@@ -258,8 +245,7 @@ in
       originLanding = "https://cloud.${baseDomain}";
       public = true;
       enableLocalhostRedirects = false;
-      # Use short username (seungwon) instead of SPN (seungwon@idm.mulatta.io)
-      # Required for vdirsyncer CalDAV/CardDAV URL compatibility
+      # vdirsyncer's CalDAV and CardDAV URLs need the short name, not the SPN.
       preferShortUsername = true;
       scopeMaps.cloud_users = [
         "openid"
@@ -269,8 +255,6 @@ in
       ];
     };
 
-    # zhost (self-hosted Zotero) — gates only the enrollment /login path
-    # via oauth2-proxy; the sync API itself is public + API-key-authed.
     zhost = {
       displayName = "Zotero (zhost)";
       imageFile = icons.zotero;
@@ -308,7 +292,6 @@ in
       ];
     };
 
-    # TREK - confidential client; sends PKCE and posts the client secret.
     trek = {
       displayName = "TREK";
       imageFile = icons.trek;
@@ -367,8 +350,6 @@ in
       ];
     };
 
-    # Linkwarden - confidential client. NextAuth.js uses the
-    # provider callback below and needs RS256 from Kanidm.
     linkwarden = {
       displayName = "Linkwarden";
       imageFile = icons.linkwarden;
@@ -380,6 +361,7 @@ in
       public = false;
       enableLocalhostRedirects = false;
       allowInsecureClientDisablePkce = true;
+      # NextAuth.js needs RS256 ID tokens, which Kanidm signs only with legacy crypto.
       enableLegacyCrypto = true;
       preferShortUsername = true;
       basicSecretFile = config.clan.core.vars.generators.kanidm-linkwarden-oidc.files.secret.path;

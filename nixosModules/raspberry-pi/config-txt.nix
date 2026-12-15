@@ -1,5 +1,4 @@
-# Declarative config.txt generation for Raspberry Pi
-# Based on nixos-raspberrypi
+# Based on nixos-raspberrypi.
 { lib, config, ... }:
 let
   cfg = config.hardware.raspberry-pi;

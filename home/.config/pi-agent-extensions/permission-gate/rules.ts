@@ -1,13 +1,5 @@
-/**
- * permission-gate user rules — migrated from ~/.pi/agent/permission-gate.json.
- * All rules are argv-based so quoted mentions (e.g. `echo "ssh ..."`) don't
- * trigger them. Built-in duplicates (git checkout ., gh repo/release) dropped.
- */
-
 import { homedir } from "node:os";
 
-// Match `cmd sub1 sub2 ...` anywhere in the pipeline. `sub` may be a
-// string (exact) or string[] (any-of).
 const is = (pipe: string[][], cmd: string, ...subs: (string | string[])[]) =>
   pipe.some((argv) =>
     argv[0] === cmd &&
@@ -16,7 +8,6 @@ const is = (pipe: string[][], cmd: string, ...subs: (string | string[])[]) =>
     )
   );
 
-// ~/git and ~/src hold too many repos to scan whole-tree; scope to one repo.
 const SLOW_ROOTS = new Set(
   ["git", "src"].flatMap((d) => [`${homedir()}/${d}`, `~/${d}`, `$HOME/${d}`]),
 );
@@ -50,8 +41,6 @@ export default (helpers: any) => ({
     { label: "ssh", test: (p) => is(p, "ssh") },
     { label: "send email", test: (p) => is(p, "msmtp") },
 
-    // Forced rebuilds are usually wrong; edit the nix expression instead.
-    // `nix build --rebuild` and `nix-build`/`nix-store --check` do the same.
     {
       label: "nix forced rebuild",
       test: (p) =>
@@ -67,7 +56,6 @@ export default (helpers: any) => ({
       test: (p) => is(p, "clan", "machines", "update"),
     },
 
-    // `git checkout [<tree-ish>] -- <paths>` resets tracked files.
     {
       label: "git checkout (reset files)",
       test: (p) =>
@@ -79,7 +67,6 @@ export default (helpers: any) => ({
         }),
     },
 
-    // GitHub
     {
       label: "create GitHub issue",
       test: (p) => is(p, "gh", "issue", "create"),
@@ -95,7 +82,6 @@ export default (helpers: any) => ({
         is(p, "gh", "pr", ["close", "merge", "edit", "comment", "review"]),
     },
 
-    // Gitea
     {
       label: "create Gitea issue/PR",
       test: (p) => is(p, "tea", ["issue", "pr"], "create"),

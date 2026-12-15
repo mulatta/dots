@@ -52,7 +52,6 @@ in
     enable = true;
     package = pkgs.stalwart_0_15;
     stateVersion = "25.05";
-    # Keep the loopback HTTP listener out of the public firewall allow-list.
     openFirewall = false;
     credentials = {
       admin-password = adminPasswordFile;
@@ -61,7 +60,6 @@ in
     };
 
     settings = {
-      # Nix owns service policy; runtime IP bans and exceptions stay in the DB.
       config.local-keys = [
         "store.*"
         "storage.*"
@@ -146,7 +144,7 @@ in
         default = true;
       };
 
-      # Outbound delivery uses Resend's domain signing rather than local keys.
+      # Resend signs outbound mail with its own domain keys.
       auth.dkim.sign = false;
 
       resolver = {
@@ -159,8 +157,7 @@ in
       storage = {
         data = "postgresql";
         fts = "postgresql";
-        # Keep all durable mail state in one PostgreSQL database so pg_dump
-        # captures metadata and referenced message content at one MVCC point.
+        # One database lets pg_dump capture metadata and message content at one MVCC point.
         blob = "postgresql";
         lookup = "postgresql";
         directory = "kanidm";
@@ -172,7 +169,7 @@ in
         port = 5432;
         database = "stalwart-mail";
         user = "stalwart-mail";
-        # Peer authentication ignores this required password field.
+        # Stalwart requires the field; peer authentication ignores it.
         password = "unused";
         timeout = "15s";
         tls.enable = false;
@@ -200,7 +197,6 @@ in
         };
 
         filter = {
-          # Membership gates mail access without creating shared-folder groups.
           name = "(&(objectClass=person)${mailUserFilter}(|(uid=?)(spn=?)(name=?)(mail=?)))";
           email = "(&(objectClass=person)${mailUserFilter}(mail=?))";
         };
@@ -209,8 +205,8 @@ in
           name = "name";
           email = "mail";
           description = "displayname";
-          # groups = "memberof";  # Disabled: causes unwanted Shared Folders
-          # Workaround: Kanidm doesn't expose password via LDAP
+          # Mapping groups to memberof makes Stalwart create unwanted shared folders.
+          # Kanidm does not expose passwords over LDAP.
           secret = "entryuuid";
           secret-changed = "entryuuid";
         };
@@ -246,7 +242,6 @@ in
           ];
         };
 
-        # Tagged addresses share the base mailbox; LDAP still rejects unknown users.
         rcpt = {
           sub-addressing = [
             {
@@ -334,7 +329,7 @@ in
         protocol.request.max-concurrent = 16;
       };
 
-      # Avoid whitespace in mbsync patterns without renaming standard folders.
+      # Keeps whitespace out of mbsync patterns without renaming standard folders.
       email.folders.shared.name = "Shared";
 
       webadmin = {

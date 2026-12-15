@@ -90,8 +90,6 @@ in
       };
 
       security = {
-        # Repository administrators cannot upload server-side hooks that would
-        # run arbitrary code as the Gitea service user.
         DISABLE_GIT_HOOKS = true;
         DISABLE_QUERY_AUTH_TOKEN = true;
       };
@@ -117,9 +115,7 @@ in
     };
 
     preStart = lib.mkAfter ''
-      # The client secret reaches the CLI through the environment, which only the
-      # service user and root can read, instead of the world-readable argument
-      # list. The assignment is scoped to the invoked binary, never exported.
+      # The client secret goes through the environment, not the world-readable argv.
       gitea_admin() {
         GITEA_ADMIN_OAUTH2_SECRET="$(< "$CREDENTIALS_DIRECTORY/oidc-secret")" \
           ${lib.getExe config.services.gitea.package} \
@@ -135,10 +131,8 @@ in
         --scopes openid
         --scopes email
         --scopes profile
-        # Kanidm's groups scope includes UUIDs and SPNs. groups_name keeps
-        # authorization checks on stable short names such as git_users.
+        # Kanidm's groups claim carries UUIDs and SPNs; groups_name carries short names.
         --scopes groups_name
-        # Kanidm remains the source of truth for user SSH keys.
         --scopes ssh_publickeys
         --skip-local-2fa
         --required-claim-name groups

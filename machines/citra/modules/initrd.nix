@@ -10,7 +10,6 @@
     '';
   };
 
-  # Remote unlock: initrd sshd on the LAN, reached through malt.
   boot.initrd.network = {
     enable = true;
     ssh = {
@@ -27,6 +26,6 @@
     dhcpV4Config.ClientIdentifier = "mac";
   };
 
-  # RTL8126A
+  # r8169 drives the onboard RTL8126A.
   boot.initrd.availableKernelModules = [ "r8169" ];
 }

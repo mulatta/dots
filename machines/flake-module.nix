@@ -65,7 +65,6 @@
           roles.default.settings.user = "seungwon";
         };
 
-        # WireGuard VPN - cask is the production controller
         wireguard = {
           module.name = "wireguard";
           module.input = "clan-core";
@@ -79,14 +78,11 @@
               port = 51820;
             };
           };
-          # Recreated taps joins as an ordinary peer. Naru remains the
-          # independent recovery path instead of maintaining a second public IP.
           roles.peer.settings.controller = "cask";
           roles.peer.tags.wireguard-peers = { };
           roles.peer.machines.rhesus.settings.controller = "cask";
         };
 
-        # Internet-reachable bootstrap identities
         internet = {
           module.name = "internet";
           module.input = "clan-core";
@@ -119,26 +115,25 @@
           };
         };
 
-        # SSH certificate-based authentication
         sshd = {
           module.name = "sshd";
           module.input = "clan-core";
           roles.server.tags.nixos = { };
           roles.server.settings = {
             certificate.searchDomains = [
-              "i" # Internet bootstrap
-              "x" # WireGuard mesh
-              "n" # Tinc mesh
-              "local" # mDNS/Bonjour
+              "i"
+              "x"
+              "n"
+              "local"
             ];
           };
           roles.client.tags.nixos = { };
           roles.client.settings = {
             certificate.searchDomains = [
-              "i" # Internet bootstrap
-              "x" # WireGuard mesh
-              "n" # Tinc mesh
-              "local" # mDNS/Bonjour
+              "i"
+              "x"
+              "n"
+              "local"
             ];
           };
           roles.client.extraModules = [

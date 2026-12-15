@@ -31,7 +31,7 @@ SUPPORTED_RIGHTS = {
     "mayShare",
     "maySubmit",
 }
-# Directory-backed principals become queryable shortly after Stalwart starts.
+# Directory-backed principals become queryable only some time after Stalwart starts.
 LOOKUP_DEADLINE_SECONDS = 30.0
 LOOKUP_DELAY_SECONDS = 0.5
 

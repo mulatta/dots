@@ -26,7 +26,6 @@ in
     client.enable = true;
     package = pkgs.kanidmWithSecretProvisioning_1_12;
 
-    # Used by the stalwart token script (kanidm CLI).
     client.settings = {
       uri = "https://${domain}";
     };
@@ -36,27 +35,23 @@ in
       origin = "https://${domain}";
       bindaddress = "${bindAddress}:${toString port}";
 
-      # LDAP server for IMAP/SMTP authentication (Stalwart, etc.)
       ldapbindaddress = "127.0.0.1:3636";
 
-      # Serve TLS on the listener from the ACME certs (kanidm requires its own TLS).
+      # kanidm requires TLS on its own listener.
       tls_chain = "/var/lib/acme/${domain}/fullchain.pem";
       tls_key = "/var/lib/acme/${domain}/key.pem";
 
-      # Trust X-Forwarded-For from nginx reverse proxy
       http_client_address_info = {
         x-forward-for = [ "127.0.0.1" ];
       };
 
-      # Online backup
       online_backup = {
         path = "/var/backup/kanidm/";
-        schedule = "0 3 * * *"; # Daily at 3 AM
+        schedule = "0 3 * * *";
         versions = 7;
       };
     };
 
-    # Declarative user and group provisioning
     provision = {
       enable = true;
       autoRemove = true;
@@ -141,25 +136,21 @@ in
       };
 
       persons = {
-        # SMTP-only identity. Keep it outside git_users so mail credentials
-        # cannot be used for interactive Gitea login.
+        # Outside git_users, so its SMTP credentials cannot log in to Gitea.
         gitea_notify = {
           displayName = "Gitea notifications";
           mailAddresses = [ "git@${baseDomain}" ];
         };
-        # SMTP identity for kanidm-mail-sender.
         kanidm_notify = {
           displayName = "Kanidm notifications";
           mailAddresses = [ "idm@${baseDomain}" ];
         };
-        # Hermes agent mailbox; outside people, so no onboarding link.
         noa = {
           displayName = "Noa";
           mailAddresses = [ "noa@${baseDomain}" ];
         };
       };
 
-      # OAuth2/OIDC clients
       systems.oauth2 = oauth2.clients;
     };
   };
@@ -171,7 +162,6 @@ in
     }
   ];
 
-  # ACME certificate for Kanidm
   security.acme.certs.${domain} = {
     group = "nginx";
     webroot = "/var/lib/acme/acme-challenge";
@@ -181,15 +171,12 @@ in
     ];
   };
 
-  # Ensure backup directory exists
   systemd.tmpfiles.rules = [
     "d /var/backup/kanidm 0750 kanidm kanidm -"
   ];
 
-  # Kanidm needs to read ACME certs
   users.users.kanidm.extraGroups = [ "nginx" ];
 
-  # Wait for ACME certs before starting
   systemd.services.kanidm = {
     after = [
       "acme-${domain}.service"
@@ -198,7 +185,6 @@ in
     wants = [ "acme-finished-${domain}.target" ];
   };
 
-  # Public nginx vhost; reverse-proxies all traffic to the kanidm listener.
   services.nginx.virtualHosts.${domain} = {
     useACMEHost = "mulatta.io";
     forceSSL = true;
@@ -215,29 +201,23 @@ in
     };
   };
 
-  # Run manually: kanidm login -D idm_admin && systemctl start kanidm-stalwart-token
   systemd.services.kanidm-stalwart-token = {
     description = "Generate Kanidm service account token for Stalwart";
     after = [ "kanidm.service" ];
     requires = [ "kanidm.service" ];
-    # Not in wantedBy - must be started manually after idm_admin login
     path = [ config.services.kanidm.package ];
     unitConfig.ConditionPathExists = "!${stalwartTokenFile}";
     script = ''
       set -euo pipefail
-      # Verify idm_admin is logged in (uses cached session token)
       if ! kanidm self whoami -D idm_admin 2>/dev/null | grep -q idm_admin; then
         echo "Error: idm_admin not logged in. Run 'kanidm login -D idm_admin' first."
         exit 1
       fi
 
-      # Create service account for Stalwart LDAP access
       kanidm service-account create -D idm_admin stalwart_ldap "Stalwart Mail LDAP" idm_admins || true
 
-      # Grant read access to people directory
       kanidm group add-members -D idm_admin idm_people_pii_read stalwart_ldap || echo "WARN: Failed to add stalwart_ldap to idm_people_pii_read"
 
-      # Generate API token for LDAP bind
       TOKEN=$(kanidm service-account api-token generate -D idm_admin stalwart_ldap "ldap-bind" 2>&1 | tail -1)
 
       install -m 600 -o stalwart-mail -g stalwart-mail /dev/null "${stalwartTokenFile}"

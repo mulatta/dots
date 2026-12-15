@@ -38,12 +38,9 @@
   ];
   programs.fish.enable = true;
 
-  # SMART health and temperature alerts for the two mirrored SSDs.
   services.smartd.enable = true;
 
-  # The Nuvoton NCT6687 Super I/O has no mainline driver; without it the
-  # CPU cooler fans have no RPM or PWM readout. Monitoring only: fan curves
-  # stay in the BIOS.
+  # The NCT6687 Super I/O has no mainline driver, so fan RPM and PWM need nct6687d.
   boot.extraModulePackages = [ config.boot.kernelPackages.nct6687d ];
   boot.kernelModules = [ "nct6687" ];
 

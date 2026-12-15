@@ -58,8 +58,6 @@ resource "cloudflare_dns_record" "ns1_aaaa" {
   }
 }
 
-# ACME DNS-01 challenges are answered by knot on cask, where each host's TSIG
-# key may only write its own record.
 resource "cloudflare_dns_record" "acme_ns" {
   zone_id = local.zone_id
   name    = "acme"
@@ -69,8 +67,6 @@ resource "cloudflare_dns_record" "acme_ns" {
   comment = "ACME challenge zone on cask knot"
 }
 
-# Names under ts.mulatta.io, each mapped to the host that certifies it
-# (clanServices/acme-knot and its mulatta.tailnetNames).
 resource "cloudflare_dns_record" "acme_challenge" {
   for_each = { citra = "citra", ovis = "citra" }
   zone_id  = local.zone_id
@@ -126,7 +122,6 @@ resource "cloudflare_dns_record" "idm_a" {
   proxied = false
 }
 
-# RustFS Console and S3 API share one origin; cask terminates TLS.
 resource "cloudflare_dns_record" "s3_a" {
   zone_id = local.zone_id
   name    = "s3"
@@ -145,8 +140,7 @@ resource "cloudflare_dns_record" "vaultwarden_a" {
   proxied = false
 }
 
-# headscale control plane. Must stay DNS-only (proxied = false): the
-# Tailscale noise/DERP long-poll connections break behind Cloudflare's proxy.
+# Tailscale's noise and DERP long-poll connections break behind Cloudflare's proxy.
 resource "cloudflare_dns_record" "headscale_a" {
   zone_id = local.zone_id
   name    = "hs"
@@ -460,11 +454,6 @@ resource "cloudflare_dns_record" "zotero_a" {
   comment = "zhost (self-hosted Zotero sync)"
 }
 
-# =============================================================================
-# Mail DNS Records (migrated from cloudflare-dns.nix)
-# =============================================================================
-
-# MX record
 resource "cloudflare_dns_record" "mx" {
   zone_id  = local.zone_id
   name     = "@"
@@ -474,7 +463,6 @@ resource "cloudflare_dns_record" "mx" {
   ttl      = 300
 }
 
-# SPF record - allows mail server and Resend (via AWS SES)
 resource "cloudflare_dns_record" "spf" {
   zone_id = local.zone_id
   name    = "@"
@@ -483,7 +471,6 @@ resource "cloudflare_dns_record" "spf" {
   ttl     = 300
 }
 
-# DMARC record
 resource "cloudflare_dns_record" "dmarc" {
   zone_id = local.zone_id
   name    = "_dmarc"
@@ -492,11 +479,6 @@ resource "cloudflare_dns_record" "dmarc" {
   ttl     = 300
 }
 
-# =============================================================================
-# Resend DNS Records (outbound relay)
-# =============================================================================
-
-# Resend DKIM
 resource "cloudflare_dns_record" "resend_dkim" {
   zone_id = local.zone_id
   name    = "resend._domainkey"
@@ -506,7 +488,6 @@ resource "cloudflare_dns_record" "resend_dkim" {
   comment = "Resend DKIM verification"
 }
 
-# Resend return-path MX (for bounce handling)
 resource "cloudflare_dns_record" "resend_send_mx" {
   zone_id  = local.zone_id
   name     = "send"
@@ -517,7 +498,6 @@ resource "cloudflare_dns_record" "resend_send_mx" {
   comment  = "Resend bounce handling"
 }
 
-# Resend return-path SPF
 resource "cloudflare_dns_record" "resend_send_spf" {
   zone_id = local.zone_id
   name    = "send"
@@ -527,7 +507,6 @@ resource "cloudflare_dns_record" "resend_send_spf" {
   comment = "Resend SPF for return-path"
 }
 
-# MTA-STS record
 resource "cloudflare_dns_record" "mta_sts_txt" {
   zone_id = local.zone_id
   name    = "_mta-sts"
@@ -536,7 +515,6 @@ resource "cloudflare_dns_record" "mta_sts_txt" {
   ttl     = 300
 }
 
-# TLS-RPT record
 resource "cloudflare_dns_record" "tlsrpt" {
   zone_id = local.zone_id
   name    = "_smtp._tls"
@@ -545,7 +523,6 @@ resource "cloudflare_dns_record" "tlsrpt" {
   ttl     = 300
 }
 
-# Autodiscover (Outlook)
 resource "cloudflare_dns_record" "autodiscover" {
   zone_id = local.zone_id
   name    = "autodiscover"
@@ -555,7 +532,6 @@ resource "cloudflare_dns_record" "autodiscover" {
   proxied = false
 }
 
-# Autoconfig (Thunderbird)
 resource "cloudflare_dns_record" "autoconfig" {
   zone_id = local.zone_id
   name    = "autoconfig"
@@ -565,7 +541,6 @@ resource "cloudflare_dns_record" "autoconfig" {
   proxied = false
 }
 
-# CalDAV SRV record
 resource "cloudflare_dns_record" "caldav_srv" {
   zone_id = local.zone_id
   name    = "_caldavs._tcp"
@@ -582,7 +557,6 @@ resource "cloudflare_dns_record" "caldav_srv" {
   }
 }
 
-# CardDAV SRV record
 resource "cloudflare_dns_record" "carddav_srv" {
   zone_id = local.zone_id
   name    = "_carddavs._tcp"

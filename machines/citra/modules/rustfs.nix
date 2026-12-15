@@ -48,7 +48,6 @@ in
       RUSTFS_IDENTITY_OPENID_SCOPES_kanidm = "openid,profile,email";
       RUSTFS_IDENTITY_OPENID_REDIRECT_URI_kanidm = "${consoleUrl}/rustfs/admin/v3/oidc/callback/kanidm";
       RUSTFS_IDENTITY_OPENID_REDIRECT_URI_DYNAMIC_kanidm = "off";
-      # Only the dedicated policy claim grants storage access, not ordinary groups.
       RUSTFS_IDENTITY_OPENID_CLAIM_NAME_kanidm = "rustfs_policy";
       RUSTFS_IDENTITY_OPENID_GROUPS_CLAIM_kanidm = "rustfs_policy";
       RUSTFS_IDENTITY_OPENID_ROLES_CLAIM_kanidm = "";
@@ -70,7 +69,6 @@ in
   };
   systemd.tmpfiles.settings."10-rustfs"."/var/lib/rustfs".d.mode = "0700";
 
-  # Cask terminates public TLS; only its Naru address may reach the backend.
   mulatta.reach.rustfs = {
     port = consolePort;
     from = [ "cask" ];

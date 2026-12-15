@@ -1,22 +1,4 @@
-/**
- * /loop — schedule recurring prompts that fire on an interval.
- *
- * Tasks only fire when the agent is idle (between turns). Each task gets
- * deterministic jitter derived from its ID so multiple tasks don't
- * thunder-herd, and so restarts don't reshuffle fire times.
- *
- * Usage:
- *   /loop 5m check if the deployment finished
- *   /loop 2h run the integration tests
- *   /loop check deploy every 30m
- *   /loop list          — show all tasks
- *   /loop delete <id>   — cancel a task
- *   /loop clear         — delete all tasks
- *
- * Based on aldoborrero/agent-kit (extensions/loop). Rewritten to drop the
- * croner dependency — upstream only accepts simple intervals (5m/2h) as
- * input anyway, so the cron-expression round-trip was just overhead.
- */
+// Based on aldoborrero/agent-kit (extensions/loop).
 import type {
   ExtensionAPI,
   ExtensionContext,
@@ -38,16 +20,12 @@ interface LoopTask {
 const MAX_TASKS = 50;
 const EXPIRY_DAYS = 7;
 const CHECK_INTERVAL_MS = 1000;
-const MIN_INTERVAL_MS = 60_000; // 1m floor — anything faster is spam
+const MIN_INTERVAL_MS = 60_000;
 
 function generateId(): string {
   return Math.random().toString(36).slice(2, 10);
 }
 
-/**
- * Deterministic jitter from task ID: up to 10% of the interval, cap 15min.
- * Hashing the ID means the same task gets the same jitter across restarts.
- */
 function computeJitterMs(id: string, intervalMs: number): number {
   let h = 0;
   for (let i = 0; i < id.length; i++) {
@@ -87,12 +65,6 @@ function labelFor(ms: number): string {
   return `every ${Math.round(ms / 1000)}s`;
 }
 
-/**
- * Parse "/loop <input>" into interval + prompt.
- *  1. Leading token: "5m check something"
- *  2. Trailing clause: "check something every 5m"
- *  3. Default: 10m, entire input is the prompt
- */
 function parseInput(input: string): Parsed | null {
   const s = input.trim();
   if (!s) return null;
@@ -190,7 +162,7 @@ export default function (pi: ExtensionAPI) {
           { triggerTurn: true },
         );
         updateStatus();
-        return; // one at a time — next due fires after this agent_end
+        return;
       }
     }
     for (const id of drop) tasks.delete(id);
@@ -239,10 +211,7 @@ export default function (pi: ExtensionAPI) {
     busy = true;
   });
   pi.on("agent_end", async (_ev, ctx) => {
-    // Do not fireDue() here: isStreaming stays true until every agent_end
-    // listener has settled, so sendMessage would land in the steer queue
-    // with nextFireAt already advanced. The 1s timer picks it up right
-    // after finishRun() instead.
+    // pi keeps isStreaming true until every agent_end listener settles.
     busy = false;
     ctxRef = ctx;
   });
@@ -261,7 +230,6 @@ export default function (pi: ExtensionAPI) {
     getArgumentCompletions: (prefix) => {
       const del = prefix.match(/^(delete|rm|stop)\s+(\S*)$/);
       if (del) {
-        // Second word after delete/rm/stop → offer live task IDs.
         return Array.from(tasks.values())
           .filter((t) => t.id.startsWith(del[2]))
           .map((t) => {
@@ -275,7 +243,7 @@ export default function (pi: ExtensionAPI) {
             };
           });
       }
-      if (/\s/.test(prefix)) return null; // past first word, free text
+      if (/\s/.test(prefix)) return null;
       return [
         { value: "list", label: "list", description: "show scheduled tasks" },
         {
@@ -359,7 +327,6 @@ export default function (pi: ExtensionAPI) {
       if (p.clamped) msg = `${p.clamped}\n\n${msg}`;
       ctx.ui.notify(msg, "info");
 
-      // Fire once immediately so you see it working.
       pi.sendMessage(
         {
           customType: "loop",

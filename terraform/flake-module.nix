@@ -18,7 +18,6 @@
     in
     {
       devShells.terraform = pkgs.mkShellNoCC {
-        # Apply these to both direnv and `nix develop -c` entry points.
         TG_NON_INTERACTIVE = "true";
         TG_NO_AUTO_PROVIDER_CACHE_DIR = "1";
         TG_PROVIDER_CACHE = "false";

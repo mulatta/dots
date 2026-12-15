@@ -1,6 +1,4 @@
 #!/usr/bin/env python3
-# Open HTML email content in browser
-
 import email
 import subprocess
 import sys
@@ -11,7 +9,6 @@ from email.message import EmailMessage
 
 
 def find_html_part(msg: EmailMessage) -> str | None:
-    """Recursively find HTML part in email message"""
     if msg.is_multipart():
         for part in msg.walk():
             if part.get_content_type() == "text/html":

@@ -1,9 +1,3 @@
-/**
- * /open-pr command — write a PR description and open the PR.
- *
- * Preloads git diff, log, and status so the agent can write the description
- * without spending tool-call turns gathering context.
- */
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -20,15 +14,9 @@ it.
 The git state below is already loaded. Do not re-run those commands to get it.
 `.trim();
 
-// Anything larger than this is probably noise (lockfiles, generated code).
-// The agent can re-run git diff with pathspecs if it needs more.
 const DIFF_LIMIT = 200_000;
 
-// GitHub:  .github/PULL_REQUEST_TEMPLATE.md, docs/..., root
-// Gitea:   same as GitHub plus .gitea/ (mirrors .github/)
-// GitLab:  .gitlab/merge_request_templates/Default.md
-// All forges accept both upper- and lowercase filenames, so match
-// case-insensitively against readdir() instead of hardcoding every variant.
+// Forges accept upper- and lowercase template names, so readdir() matches case-insensitively.
 const TEMPLATE_LOCATIONS: Array<[dir: string, name: string]> = [
   [".github", "pull_request_template.md"],
   [".gitea", "pull_request_template.md"],
@@ -52,9 +40,7 @@ function findPrTemplate(
       const path = join(dir, hit);
       try {
         return { path, body: readFileSync(join(repoRoot, path), "utf8") };
-      } catch {
-        // unreadable (permissions, broken symlink) — keep looking
-      }
+      } catch {}
     }
   }
   return undefined;

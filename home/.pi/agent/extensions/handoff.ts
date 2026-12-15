@@ -1,19 +1,4 @@
-/**
- * Handoff — transfer context to a new focused session.
- *
- * Instead of /compact (which blindly summarizes everything), /handoff
- * asks the current model to extract only what matters for your *next*
- * goal and generates a self-contained prompt. You review it in $EDITOR,
- * then it spawns a new session (parent-linked) with the prompt pre-filled.
- *
- * Usage:
- *   /handoff now implement this for teams as well
- *   /handoff execute phase one of the plan
- *   /handoff check other places that need this fix
- *
- * Based on mariozechner's examples/extensions/handoff.ts,
- * via aldoborrero/agent-kit.
- */
+// Based on mariozechner's examples/extensions/handoff.ts, via aldoborrero/agent-kit.
 import type { AgentMessage } from "@earendil-works/pi-agent-core";
 import { complete, type Message } from "@earendil-works/pi-ai";
 import type { ExtensionAPI, SessionEntry } from "@earendil-works/pi-coding-agent";
@@ -60,8 +45,6 @@ function entryToMessage(entry: SessionEntry): AgentMessage | undefined {
   return undefined;
 }
 
-// If the branch was compacted, include the compaction summary plus the
-// kept tail so the handoff model sees the same context the agent would.
 function getHandoffMessages(branch: SessionEntry[]): AgentMessage[] {
   let compactionIndex = -1;
   for (let i = branch.length - 1; i >= 0; i--) {
@@ -125,7 +108,6 @@ export default function (pi: ExtensionAPI) {
       const conversationText = serializeConversation(llmMessages);
       const currentSessionFile = ctx.sessionManager.getSessionFile();
 
-      // One-shot LLM call with a cancellable loader.
       const result = await ctx.ui.custom<string | null>(
         (tui, theme, _kb, done) => {
           const loader = new BorderedLoader(
@@ -178,7 +160,6 @@ export default function (pi: ExtensionAPI) {
           generate()
             .then(done)
             .catch((err) => {
-              // eslint-disable-next-line no-console
               console.error("handoff: generation failed:", err);
               done(null);
             });
@@ -198,8 +179,7 @@ export default function (pi: ExtensionAPI) {
         return;
       }
 
-      // After a successful session replacement the original ctx is stale;
-      // use the replacement ctx for post-switch UI work.
+      // The original ctx is stale once the session is replaced; use replacementCtx.
       const newSession = await ctx.newSession({
         parentSession: currentSessionFile,
         withSession: async (replacementCtx) => {

@@ -42,7 +42,7 @@ resource "vultr_instance" "taps" {
   label    = var.taps_hostname
   region   = data.vultr_region.selected.id
   plan     = data.vultr_plan.taps.id
-  os_id    = 1743 # Ubuntu 22.04 LTS x64 bootstrap image
+  os_id    = 1743
 
   ssh_key_ids = [vultr_ssh_key.provisioning.id, vultr_ssh_key.citra.id]
 
@@ -53,8 +53,7 @@ resource "vultr_instance" "taps" {
 
   lifecycle {
     prevent_destroy = true
-    # Vultr injects this key only while installing the bootstrap image. NixOS
-    # owns authorized_keys after provisioning, so key rotation must not reinstall taps.
+    # Vultr injects SSH keys only at install; NixOS owns authorized_keys afterwards.
     ignore_changes = [ssh_key_ids]
   }
 }
@@ -64,7 +63,7 @@ resource "vultr_instance" "cask" {
   label    = var.cask_hostname
   region   = data.vultr_region.selected.id
   plan     = data.vultr_plan.cask.id
-  os_id    = 1743 # Ubuntu 22.04 LTS x64 bootstrap image
+  os_id    = 1743
 
   ssh_key_ids = [vultr_ssh_key.provisioning.id, vultr_ssh_key.citra.id]
 
@@ -75,8 +74,7 @@ resource "vultr_instance" "cask" {
 
   lifecycle {
     prevent_destroy = true
-    # Vultr injects this key only while installing the bootstrap image. NixOS
-    # owns authorized_keys after provisioning, so key rotation must not reinstall cask.
+    # Vultr injects SSH keys only at install; NixOS owns authorized_keys afterwards.
     ignore_changes = [ssh_key_ids]
   }
 }

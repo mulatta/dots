@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-"""Update radicle-desktop by mirroring the macOS DMG to GitHub releases."""
 
 import json
 import os
@@ -17,7 +16,6 @@ RELEASE_TAG = "radicle-desktop-mirror"
 
 
 def read_srcs(pkg_dir: Path) -> dict[str, str]:
-    """Read current srcs.json."""
     srcs_file = pkg_dir / "srcs.json"
     if srcs_file.exists():
         result: dict[str, str] = json.loads(srcs_file.read_text())
@@ -26,19 +24,16 @@ def read_srcs(pkg_dir: Path) -> dict[str, str]:
 
 
 def write_srcs(pkg_dir: Path, data: dict[str, str]) -> None:
-    """Write srcs.json with consistent formatting."""
     (pkg_dir / "srcs.json").write_text(json.dumps(data, indent=2) + "\n")
 
 
 def get_latest_version() -> dict[str, str]:
-    """Fetch latest Radicle Desktop release metadata."""
     with urllib.request.urlopen(LATEST_JSON_URL) as response:
         result: dict[str, str] = json.loads(response.read().decode())
         return result
 
 
 def get_nix_hash(url: str) -> str:
-    """Get SRI hash for a URL with Nix."""
     result = subprocess.run(
         ["nix", "store", "prefetch-file", "--json", url],
         capture_output=True,
@@ -50,7 +45,6 @@ def get_nix_hash(url: str) -> str:
 
 
 def run_gh(args: list[str], check: bool = True) -> subprocess.CompletedProcess[str]:
-    """Run GitHub CLI against mirror repo."""
     return subprocess.run(
         ["gh", *args, "--repo", MIRROR_REPO],
         capture_output=True,
@@ -60,7 +54,6 @@ def run_gh(args: list[str], check: bool = True) -> subprocess.CompletedProcess[s
 
 
 def mirror_to_github(version: str, sha: str) -> str:
-    """Mirror latest DMG under a versioned GitHub release asset name."""
     filename = f"radicle-desktop-{version}-aarch64.dmg"
 
     with tempfile.TemporaryDirectory() as tmpdir:

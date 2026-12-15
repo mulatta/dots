@@ -13,7 +13,6 @@ in
 {
   imports = [ tribuchet.nixosModules.default ];
 
-  # psi's worker uses worker.{crt,key} from this CA.
   clan.core.vars.generators.tribuchet = {
     files = {
       "ca.crt".secret = false;
@@ -55,7 +54,6 @@ in
 
   services.tribuchet-hub.externalBuilders = {
     enable = true;
-    # The flakelet's RuntimeDirectory.
     nixConfigPath = "/run/tribuchet-hub/nix.conf";
     dynamic = true;
     # tribuchet's Nix patches do not compile against Nix 2.36; drop once tribuchet carries them for it.

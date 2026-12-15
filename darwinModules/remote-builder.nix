@@ -7,8 +7,7 @@
 let
   grpcSupported = !lib.hasInfix "pre" config.nix.package.version;
   certs = config.sops.secrets;
-  # Keep daemon credentials out of the URI. nix-grpc-store discovers the
-  # root-only client pair in /run/nix-grpc-store when nix-daemon opens the store.
+  # nix-grpc-store finds the root-only client pair in /run/nix-grpc-store, not in the URI.
   grpcUri = "grpc://psi.sjanglab.org:50051?ca-cert=${certs.nix-grpc-ca-cert.path}";
 in
 {
