@@ -70,7 +70,7 @@ in
 
   mulatta.reach.sparkyfitness = {
     port = 80;
-    from = [ "cask" ];
+    from = [ config.mulatta.gateway ];
   };
 
   # Environment-backed configuration upserts Kanidm on every service start.

@@ -268,7 +268,7 @@ in
   mulatta.reach = {
     neko-ui = {
       port = ports.ui.host;
-      from = [ "cask" ];
+      from = [ config.mulatta.gateway ];
     };
     neko-media = {
       port = ports.media;

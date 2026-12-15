@@ -244,6 +244,6 @@ in
 
   mulatta.reach.nextcloud = {
     port = 80;
-    from = [ "cask" ];
+    from = [ config.mulatta.gateway ];
   };
 }

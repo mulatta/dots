@@ -168,6 +168,6 @@ in
 
   mulatta.reach.hindsight = {
     port = relayPort;
-    from = [ "cask" ];
+    from = [ config.mulatta.gateway ];
   };
 }

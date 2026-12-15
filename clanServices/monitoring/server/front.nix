@@ -75,7 +75,7 @@ in
     };
     acme-challenge = {
       port = 80;
-      from = [ "cask" ];
+      from = [ config.mulatta.gateway ];
     };
   };
 }

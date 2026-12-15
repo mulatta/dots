@@ -101,7 +101,7 @@ in
   mulatta.reach = {
     agentsview = {
       port = webRelayPort;
-      from = [ "cask" ];
+      from = [ config.mulatta.gateway ];
     };
     agentsview-mcp = {
       port = mcpRelayPort;

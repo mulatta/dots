@@ -167,6 +167,6 @@ in
 
   mulatta.reach.jellyfin = {
     inherit port;
-    from = [ "cask" ];
+    from = [ config.mulatta.gateway ];
   };
 }

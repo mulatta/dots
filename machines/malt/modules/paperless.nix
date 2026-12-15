@@ -129,6 +129,6 @@ in
 
   mulatta.reach.paperless = {
     inherit port;
-    from = [ "cask" ];
+    from = [ config.mulatta.gateway ];
   };
 }

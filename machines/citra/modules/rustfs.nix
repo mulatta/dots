@@ -71,6 +71,6 @@ in
 
   mulatta.reach.rustfs = {
     port = consolePort;
-    from = [ "cask" ];
+    from = [ config.mulatta.gateway ];
   };
 }

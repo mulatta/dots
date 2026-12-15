@@ -100,6 +100,6 @@ in
 
   mulatta.reach.trek = {
     inherit port;
-    from = [ "cask" ];
+    from = [ config.mulatta.gateway ];
   };
 }

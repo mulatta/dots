@@ -57,6 +57,6 @@ in
 
   mulatta.reach.hermes-dashboard = {
     inherit port;
-    from = [ "cask" ];
+    from = [ config.mulatta.gateway ];
   };
 }

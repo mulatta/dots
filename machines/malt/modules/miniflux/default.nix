@@ -131,6 +131,6 @@ in
 
   mulatta.reach.miniflux = {
     inherit port;
-    from = [ "cask" ];
+    from = [ config.mulatta.gateway ];
   };
 }

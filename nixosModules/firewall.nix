@@ -111,7 +111,7 @@ let
     ) meshWide;
 
   undeclared = lib.filter (row: onMesh row.iface && !declared row) opened;
-  exposed = lib.optionals (hostName != "cask") (
+  exposed = lib.optionals (hostName != config.mulatta.gateway) (
     lib.filter (
       row: row.iface == "default" && !(row.from == row.to && lib.elem row.from public.${row.proto})
     ) opened
@@ -130,6 +130,13 @@ let
 in
 {
   options.mulatta = {
+    gateway = lib.mkOption {
+      type = lib.types.str;
+      default = "cask";
+      readOnly = true;
+      description = "The machine that holds the public address, terminates ingress, and runs the CA.";
+    };
+
     reach = lib.mkOption {
       default = { };
       description = "Ports of this machine that other machines reach over a mesh interface.";
@@ -205,7 +212,7 @@ in
       }
       {
         assertion = exposed == [ ];
-        message = "${hostName} opens ${lib.concatStringsSep ", " (map show exposed)} on every interface, and only cask is public. Declare a port other machines reach over the mesh with mulatta.reach, or open it on the interface that carries it.";
+        message = "${hostName} opens ${lib.concatStringsSep ", " (map show exposed)} on every interface, and only ${config.mulatta.gateway} is public. Declare a port other machines reach over the mesh with mulatta.reach, or open it on the interface that carries it.";
       }
       {
         assertion = sharedMesh == [ ];

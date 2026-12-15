@@ -9,8 +9,10 @@
       StrictHostKeyChecking accept-new
   '';
 
-  services.openssh.openFirewall = lib.mkIf (config.networking.hostName != "cask") false;
-  mulatta.reach = lib.mkIf (config.networking.hostName != "cask") (
+  services.openssh.openFirewall = lib.mkIf (
+    config.networking.hostName != config.mulatta.gateway
+  ) false;
+  mulatta.reach = lib.mkIf (config.networking.hostName != config.mulatta.gateway) (
     lib.listToAttrs (
       map (
         port:

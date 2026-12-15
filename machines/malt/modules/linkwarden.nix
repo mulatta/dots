@@ -79,6 +79,6 @@ in
 
   mulatta.reach.linkwarden = {
     inherit port;
-    from = [ "cask" ];
+    from = [ config.mulatta.gateway ];
   };
 }

@@ -99,6 +99,6 @@ in
   ];
   mulatta.reach.nixbot = {
     port = 80;
-    from = [ "cask" ];
+    from = [ config.mulatta.gateway ];
   };
 }
