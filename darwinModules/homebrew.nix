@@ -28,7 +28,6 @@
     "devonthink"
     "gureumkim"
     "hancom-word"
-    "hookmark"
     "microsoft-excel"
     "microsoft-powerpoint"
     "microsoft-word"
