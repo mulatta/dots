@@ -9,6 +9,7 @@ import subprocess
 import sys
 import urllib.parse
 from pathlib import Path
+from typing import NoReturn
 
 
 def parse_target(arg: str) -> tuple[str, int | None, int | None]:
@@ -103,7 +104,7 @@ def open_direct(pane: str, path: str, line: int | None, col: int | None) -> None
     )
 
 
-def open_fallback(path: str, line: int | None, col: int | None) -> None:
+def open_fallback(path: str, line: int | None, col: int | None) -> NoReturn:
     inner = [resolve_exe("tmux"), "new-session", *editor_argv(path, line, col)]
     if sys.platform == "darwin":
         os.execv(
@@ -123,7 +124,6 @@ def main() -> None:
 
     if pane is None:
         open_fallback(path, line, col)
-        return
 
     # Nested tmux shows up as tmux, or as its remote client: ssh, et, or mosh-client.
     fg = tmux("display", "-p", "-t", pane, "#{pane_current_command}")

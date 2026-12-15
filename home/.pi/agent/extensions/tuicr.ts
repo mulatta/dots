@@ -67,28 +67,27 @@ export default function (pi: ExtensionAPI) {
       // With --stdout, tuicr writes the export to stdout and draws its TUI on stderr.
       const outputFile = join(tmpdir(), `tuicr-${Date.now()}.md`);
 
-      try {
-        await ctx.ui.custom<number | null>((tui, _theme, _kb, done) => {
-          tui.stop();
-          process.stdout.write("\x1b[2J\x1b[H");
+      await ctx.ui.custom<number | null>((tui, _theme, _kb, done) => {
+        const fd = openSync(outputFile, "w");
+        tui.stop();
+        process.stdout.write("\x1b[2J\x1b[H");
 
-          const fd = openSync(outputFile, "w");
-          try {
-            const result = spawnSync("tuicr", tuicrArgs, {
-              stdio: ["inherit", fd, "inherit"],
-              env: process.env,
-              cwd: targetDir,
-            });
-            tui.start();
-            tui.requestRender(true);
-            done(result.status);
-          } finally {
-            closeSync(fd);
-          }
+        let status: number | null = null;
+        try {
+          status = spawnSync("tuicr", tuicrArgs, {
+            stdio: ["inherit", fd, "inherit"],
+            env: process.env,
+            cwd: targetDir,
+          }).status;
+        } finally {
+          closeSync(fd);
+          tui.start();
+          tui.requestRender(true);
+        }
+        done(status);
 
-          return { render: () => [], invalidate: () => {} };
-        });
-      } catch {}
+        return { render: () => [], invalidate: () => {} };
+      });
 
       const ansiRegex =
         /(?:\x1b\].*?(?:\x1b\\|\x07)|\x1b[\[()#;?]*[0-9;]*[A-Za-z@`\^\[\]{}|~=><]|\x9b[0-9;]*[A-Za-z@`\^\[\]{}|~=><])/g;
