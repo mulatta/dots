@@ -9,7 +9,7 @@ import shlex
 import subprocess
 import sys
 from pathlib import Path
-from typing import Any, Protocol
+from typing import Any, Protocol, Required, TypedDict
 
 import miniflux
 
@@ -18,6 +18,50 @@ from miniflux_sync.bootstrap import (
     ensure_user_and_api_key,
     read_secret_file,
 )
+
+
+class Assets(TypedDict, total=False):
+    css: str
+    js: str
+
+
+class FeedSpec(TypedDict, total=False):
+    url: Required[str]
+    category: str
+    site_url: str
+    title: str
+    description: str
+    crawler: bool
+    scraper_rules: str
+    rewrite_rules: str
+    urlrewrite_rules: str
+    blocklist_rules: str
+    keeplist_rules: str
+    block_filter_entry_rules: str
+    keep_filter_entry_rules: str
+    disabled: bool
+    ignore_entry_updates: bool
+    ignore_http_cache: bool
+    allow_self_signed_certificates: bool
+    fetch_via_proxy: bool
+    hide_globally: bool
+    no_media_player: bool
+    disable_http2: bool
+    user_agent: str
+    cookie: str
+    username: str
+    password: str
+    proxy_url: str
+    cookie_file: str
+    username_file: str
+    password_file: str
+
+
+class Manifest(TypedDict, total=False):
+    base_url: str
+    assets: Assets
+    feeds: list[FeedSpec]
+
 
 DEFAULT_BASE_URL = "https://rss.mulatta.io"
 DEFAULT_TOKEN_COMMAND = "rbw get miniflux-api-key"
@@ -96,7 +140,7 @@ def resolve_token() -> str:
     return out
 
 
-def load_manifest(path: Path) -> dict[str, Any]:
+def load_manifest(path: Path) -> Manifest:
     if not path.is_file():
         raise SystemExit(f"miniflux-sync: manifest not found: {path}")
     with path.open(encoding="utf-8") as f:
@@ -105,7 +149,7 @@ def load_manifest(path: Path) -> dict[str, Any]:
 
 def sync_assets(
     client: miniflux.Client,
-    assets: dict[str, str],
+    assets: Assets,
     *,
     base: Path,
     dry_run: bool,
@@ -148,20 +192,21 @@ def ensure_categories(
     return cats
 
 
-def feed_settings(spec: dict[str, Any], *, base: Path) -> dict[str, Any]:
-    settings = {k: spec[k] for k in SETTINGS_KEYS if k in spec}
-    for file_key, api_key in SECRET_FILE_KEYS.items():
-        if file_key not in spec:
-            continue
-        settings[api_key] = (
-            expand_path(spec[file_key], base).read_text(encoding="utf-8").rstrip("\n")
-        )
+def feed_settings(spec: FeedSpec, *, base: Path) -> dict[str, Any]:
+    settings: dict[str, Any] = {}
+    for key, value in spec.items():
+        if key in SETTINGS_KEYS:
+            settings[key] = value
+        elif key in SECRET_FILE_KEYS:
+            settings[SECRET_FILE_KEYS[key]] = (
+                expand_path(str(value), base).read_text(encoding="utf-8").rstrip("\n")
+            )
     return settings
 
 
 def sync_feeds(
     client: FeedClient,
-    feeds: list[dict[str, Any]],
+    feeds: list[FeedSpec],
     *,
     base: Path,
     dry_run: bool,
