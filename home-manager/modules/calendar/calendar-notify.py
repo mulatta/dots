@@ -9,6 +9,8 @@ from typing import Any
 
 import pytz
 from dateutil.rrule import rrulebase, rrulestr
+
+DEFAULT_ALARM_LEAD = timedelta(minutes=15)
 from icalendar import Calendar, Event
 from icalendar.prop import vDDDTypes, vDuration
 
@@ -114,7 +116,7 @@ def parse_duration(duration: DurationLike) -> timedelta:
         return duration
     if hasattr(duration, "td"):
         return duration.td
-    return timedelta(minutes=15)
+    return DEFAULT_ALARM_LEAD
 
 
 def parse_trigger_time(trigger: TriggerType, event_start: datetime) -> datetime | None:
@@ -247,7 +249,7 @@ def process_event_alarms(
     alarm_times = get_alarm_times(event, event_start)
 
     if not alarm_times:
-        alarm_times = [event_start - timedelta(minutes=15)]
+        alarm_times = [event_start - DEFAULT_ALARM_LEAD]
 
     for i, alarm_time in enumerate(alarm_times):
         occurrence_id = event_start.isoformat()

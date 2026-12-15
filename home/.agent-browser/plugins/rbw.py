@@ -3,10 +3,17 @@
 import json
 import subprocess
 import sys
+from enum import IntEnum
 from typing import Any
 from urllib.parse import urlsplit
 
 PROTOCOL = "agent-browser.plugin.v1"
+
+
+class UriMatch(IntEnum):
+    DOMAIN = 0
+    HOST = 1
+    EXACT = 3
 
 
 def origin(value: str) -> tuple[str, str, int]:
@@ -41,7 +48,7 @@ def credential(entry: dict[str, Any], requested_url: Any) -> dict[str, str]:
             continue
         rule = item.get("match_type")
         # rbw 1.15 serializes URI rules as integers, not display-name strings.
-        if rule is not None and (type(rule) is not int or rule not in {0, 1, 3}):
+        if rule is not None and (type(rule) is not int or rule not in set(UriMatch)):
             continue
         try:
             origin(item["uri"])
@@ -53,7 +60,8 @@ def credential(entry: dict[str, Any], requested_url: Any) -> dict[str, str]:
             raise ValueError("invalid_url")
         target_origin = origin(requested_url)
         if not any(
-            origin(url) == target_origin and (rule != 3 or url == requested_url)
+            origin(url) == target_origin
+            and (rule != UriMatch.EXACT or url == requested_url)
             for url, rule in urls
         ):
             raise ValueError("origin_mismatch")

@@ -8,6 +8,7 @@ let
   inherit (config.networking) hostName;
   alertmanagerPort = 9093;
   alertmanager = "http://127.0.0.1:${toString alertmanagerPort}/alertmanager";
+  nixpkgsMaxAgeDays = 14;
   metrics = "http://127.0.0.1:8428";
   logs = "http://127.0.0.1:9428";
   backupJob = "rustic-backup-files-system";
@@ -121,7 +122,7 @@ let
       annotations.description = "{{ $labels.host }} has IPv6 addresses that failed duplicate address detection.";
     };
     NixpkgsOutOfDate = {
-      expr = ''(time() - flake_input_last_modified{input="nixpkgs", org="dots"}) / 86400 > 14'';
+      expr = ''(time() - flake_input_last_modified{input="nixpkgs", org="dots"}) / 86400 > ${toString nixpkgsMaxAgeDays}'';
       annotations.description = "The nixpkgs on {{ $labels.host }} is over two weeks old; the weekly update-nixpkgs pull request was not merged and deployed.";
     };
     VmalertRuleErrors = {

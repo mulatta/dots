@@ -2,9 +2,16 @@
   config,
   lib,
   pkgs,
+  self,
   ...
 }:
 let
+  citra = self.nixosConfigurations.citra.config.networking;
+  naruAddress = citra.naru.ipv4;
+  wireguardAddress = lib.head (
+    lib.splitString "/" (lib.findFirst (lib.hasInfix ":") null citra.wireguard.interfaces.wireguard.ips)
+  );
+
   # Grab disables macOS hotkeys and the menu drops Cmd+Q/H/W/M, so they reach GNOME.
   sdl3 = pkgs.sdl3.overrideAttrs (old: {
     env.NIX_CFLAGS_COMPILE = "-DSDL_MAC_NO_SANDBOX";
@@ -34,8 +41,8 @@ let
       config.programs.rbw.package
     ];
     text = ''
-      host=10.208.0.10
-      nc -z -w 2 "$host" 3389 2>/dev/null || host="[fd28:387a:8e:7600:f53d:6c67:5495:67eb]"
+      host=${naruAddress}
+      nc -z -w 2 "$host" 3389 2>/dev/null || host="[${wireguardAddress}]"
       password=$(rbw get citra-rdp)
       printf '%s\n' "/v:$host" /u:seungwon "/p:$password" /cert:tofu /dynamic-resolution \
         | sdl-freerdp /args-from:stdin

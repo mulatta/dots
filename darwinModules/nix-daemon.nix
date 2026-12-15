@@ -8,6 +8,7 @@ let
   inherit (lib) mkDefault mkForce;
   citra = self.nixosConfigurations.citra.config;
   harmonia = "http://citra.n:${toString citra.mulatta.reach.harmonia.port}";
+  asGB = n: toString (n * 1024 * 1024 * 1024);
 in
 {
   imports = [
@@ -20,8 +21,8 @@ in
     gc.automatic = mkForce false;
 
     settings = {
-      min-free = toString (10 * 1024 * 1024 * 1024);
-      max-free = toString (50 * 1024 * 1024 * 1024);
+      min-free = asGB 10;
+      max-free = asGB 50;
       extra-system-features = [ "big-parallel" ];
       # for nix-direnv
       keep-outputs = true;
