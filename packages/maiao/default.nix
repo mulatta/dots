@@ -9,16 +9,16 @@
 
 buildGoModule (finalAttrs: {
   pname = "maiao";
-  version = "1.8.1";
+  version = "1.9.0";
 
   src = fetchFromGitHub {
     owner = "runetes";
     repo = "maiao";
     tag = "maiao-v${finalAttrs.version}";
-    hash = "sha256-DhEFhZ+6gH+O29ge2jefEbvSq62i4bOotLrowJh+W/s=";
+    hash = "sha256-b6n2Zeq4UontB56OswVBJ+Zo2SjVwl+h9rJMul76zLc=";
   };
 
-  vendorHash = "sha256-ccuTrhRrH+Qe9VwIKSK9rQYcYtrB8YO3pODbMT5/sVc=";
+  vendorHash = "sha256-O3f5ctKezb3DLto448d8TnhVU/KqyA5kVntEvHJl90Y=";
 
   overrideModAttrs = oldAttrs: {
     nativeBuildInputs = lib.remove installShellFiles (
