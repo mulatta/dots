@@ -6,6 +6,7 @@ import sys
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Literal
 
 PLACEHOLDER_HASH = "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
 SEPARATELY_UPDATED_INPUTS = {"nixpkgs"}
@@ -14,7 +15,7 @@ SEPARATELY_UPDATED_INPUTS = {"nixpkgs"}
 @dataclass
 class Package:
     name: str
-    method: str
+    method: Literal["nix-update", "custom"]
     path: Path
     extra_args: list[str] | None = None
 
@@ -175,15 +176,11 @@ def update_package(pkg: Package, flake_root: Path, dry_run: bool = False) -> boo
 
     if pkg.method == "nix-update":
         return run_nix_update(pkg, flake_root, dry_run)
-    elif pkg.method == "custom":
-        if not run_custom_update(pkg, dry_run):
-            return False
-        if not dry_run:
-            return fix_placeholder_hash(pkg, flake_root)
-        return True
-    else:
-        print(f"  Error: Unknown method: {pkg.method}")
+    if not run_custom_update(pkg, dry_run):
         return False
+    if not dry_run:
+        return fix_placeholder_hash(pkg, flake_root)
+    return True
 
 
 def create_pr_for_package(
@@ -249,12 +246,10 @@ def _run_update_and_create_pr(
 
     if pkg.method == "nix-update":
         success = run_nix_update(worktree_pkg, worktree_path, dry_run=False)
-    elif pkg.method == "custom":
+    else:
         success = run_custom_update(worktree_pkg, dry_run=False)
         if success:
             success = fix_placeholder_hash(worktree_pkg, worktree_path)
-    else:
-        success = False
 
     if not success:
         print("  Update failed")
