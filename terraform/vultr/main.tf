@@ -5,6 +5,13 @@ data "vultr_region" "selected" {
   }
 }
 
+data "vultr_os" "install" {
+  filter {
+    name   = "name"
+    values = ["Ubuntu 22.04 LTS x64"]
+  }
+}
+
 data "vultr_plan" "taps" {
   filter {
     name   = "id"
@@ -42,7 +49,7 @@ resource "vultr_instance" "taps" {
   label    = var.taps_hostname
   region   = data.vultr_region.selected.id
   plan     = data.vultr_plan.taps.id
-  os_id    = 1743
+  os_id    = data.vultr_os.install.id
 
   ssh_key_ids = [vultr_ssh_key.provisioning.id, vultr_ssh_key.citra.id]
 
@@ -63,7 +70,7 @@ resource "vultr_instance" "cask" {
   label    = var.cask_hostname
   region   = data.vultr_region.selected.id
   plan     = data.vultr_plan.cask.id
-  os_id    = 1743
+  os_id    = data.vultr_os.install.id
 
   ssh_key_ids = [vultr_ssh_key.provisioning.id, vultr_ssh_key.citra.id]
 

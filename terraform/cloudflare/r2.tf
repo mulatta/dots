@@ -15,7 +15,7 @@ resource "cloudflare_r2_bucket_lifecycle" "backup" {
     }
     abort_multipart_uploads_transition = {
       condition = {
-        max_age = 86400
+        max_age = local.one_day
         type    = "Age"
       }
     }
@@ -39,7 +39,7 @@ resource "cloudflare_r2_bucket_lifecycle" "zotero" {
     }
     abort_multipart_uploads_transition = {
       condition = {
-        max_age = 86400
+        max_age = local.one_day
         type    = "Age"
       }
     }
@@ -53,6 +53,9 @@ resource "cloudflare_r2_bucket" "research" {
 }
 
 locals {
+  one_day     = 24 * 60 * 60
+  thirty_days = 30 * local.one_day
+
   # Rules only match key prefixes, so each finished project is listed.
   research_raw_prefixes = [
     "Inducible-RNA-Regulator/raw/ngs/",
@@ -71,7 +74,7 @@ resource "cloudflare_r2_bucket_lifecycle" "research" {
       }
       abort_multipart_uploads_transition = {
         condition = {
-          max_age = 86400
+          max_age = local.one_day
           type    = "Age"
         }
       }
@@ -84,7 +87,7 @@ resource "cloudflare_r2_bucket_lifecycle" "research" {
       }
       storage_class_transitions = [{
         condition = {
-          max_age = 2592000
+          max_age = local.thirty_days
           type    = "Age"
         }
         storage_class = "InfrequentAccess"
