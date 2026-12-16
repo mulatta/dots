@@ -40,7 +40,12 @@ in
     publicKeyFile = sshCaPubKey;
   };
 
+  # TCP from this host to its own mesh IPv6 addresses times out, so it reaches itself on loopback.
   environment.etc."ssh/ssh_config.d/mesh.conf".text = ''
+    Host ${config.networking.hostName}.x
+      HostName 127.0.0.1
+      HostKeyAlias ${config.networking.hostName}.x
+
     Host *.x
       StrictHostKeyChecking accept-new
 
