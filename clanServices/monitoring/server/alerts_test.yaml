@@ -83,11 +83,11 @@ tests:
   - name: dots-only rules skip sbee hosts
     interval: 1m
     input_series:
-      - series: 'up{job="telegraf",host="d",org="dots"}'
+      - series: 'up{job="telegraf",host="cask",org="dots"}'
         values: 1x180
       - series: 'up{job="telegraf",host="s",org="sbee"}'
         values: 1x180
-      - series: 'flake_input_last_modified{input="nixpkgs",host="d",org="dots"}'
+      - series: 'flake_input_last_modified{input="nixpkgs",host="cask",org="dots"}'
         values: 0x180
       - series: 'flake_input_last_modified{input="nixpkgs",host="s",org="sbee"}'
         values: 0x180
@@ -97,19 +97,19 @@ tests:
         alertname: RusticBackupMissing
         exp_alerts:
           - exp_labels:
-              host: d
+              host: cask
             exp_annotations:
-              description: d has no Rustic backup timer.
+              description: cask has no Rustic backup timer.
       - eval_time: 2h
         groupname: dots
         alertname: NixpkgsOutOfDate
         exp_alerts:
           - exp_labels:
               input: nixpkgs
-              host: d
+              host: cask
               org: dots
             exp_annotations:
-              description: The nixpkgs on d is over two weeks old; the weekly update-nixpkgs pull request was not merged and deployed.
+              description: The nixpkgs on cask is over two weeks old; the weekly update-nixpkgs pull request was not merged and deployed.
   - name: RusticBackupMissing skips machines that do not back up
     interval: 1m
     input_series:

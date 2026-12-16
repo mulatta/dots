@@ -3,7 +3,7 @@
   imports = [
     (import ./front.nix { inherit agents viewers; })
     (import ./metrics.nix { inherit agents; })
-    ./alerts.nix
+    (import ./alerts.nix { inherit agents; })
     ./logs.nix
   ];
 }

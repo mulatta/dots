@@ -1,7 +1,9 @@
+{ agents }:
 {
   config,
   lib,
   pkgs,
+  self,
   ...
 }:
 let
@@ -12,6 +14,9 @@ let
   metrics = "http://127.0.0.1:8428";
   logs = "http://127.0.0.1:9428";
   backupJob = "rustic-backup-files-system";
+  backedUp = lib.concatStringsSep "|" (
+    lib.filter (name: self.nixosConfigurations.${name}.config.services.rustic.enable or false) agents
+  );
   credential = name: "/run/credentials/alertmanager.service/${name}";
   prompted = description: file: {
     prompts.${file} = {
@@ -69,7 +74,7 @@ let
       annotations.description = "security.txt on {{ $labels.host }} expires in {{ $value | humanizeDuration }}. Raise expires in machines/cask/modules/nginx/mulatta-io.nix and deploy cask.";
     };
     RusticBackupMissing = {
-      expr = ''count by (host) (up{job="telegraf", org="dots"}) unless count by (host) (systemd_timer_active{timer="${backupJob}.timer"})'';
+      expr = ''count by (host) (up{job="telegraf", org="dots", host=~"${backedUp}"}) unless count by (host) (systemd_timer_active{timer="${backupJob}.timer"})'';
       for = "1h";
       annotations.description = "{{ $labels.host }} has no Rustic backup timer.";
     };
