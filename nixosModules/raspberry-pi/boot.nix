@@ -1,4 +1,3 @@
-# Based on nixos-raspberrypi.
 {
   lib,
   config,
