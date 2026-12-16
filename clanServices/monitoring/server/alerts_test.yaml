@@ -110,6 +110,22 @@ tests:
               org: dots
             exp_annotations:
               description: The nixpkgs on d is over two weeks old; the weekly update-nixpkgs pull request was not merged and deployed.
+  - name: RusticBackupMissing skips machines that do not back up
+    interval: 1m
+    input_series:
+      - series: 'up{job="telegraf",host="cask",org="dots"}'
+        values: 1x180
+      - series: 'up{job="telegraf",host="pint",org="dots"}'
+        values: 1x180
+    alert_rule_test:
+      - eval_time: 2h
+        groupname: dots
+        alertname: RusticBackupMissing
+        exp_alerts:
+          - exp_labels:
+              host: cask
+            exp_annotations:
+              description: cask has no Rustic backup timer.
   - name: ServedCertificateExpiring scales with the certificate's lifetime
     interval: 1m
     input_series:
