@@ -685,18 +685,6 @@ def _eval(ref: str, apply: str) -> Any:
     return json.loads(_output(["nix", "eval", "--json", ref, "--apply", apply]))
 
 
-@cache
-def _tags() -> dict[str, list[str]]:
-    return _eval(
-        f"{ROOT}#clan.inventory.machines", "builtins.mapAttrs (_: m: m.tags or [ ])"
-    )
-
-
-def _refuse_retired(machine: str, action: str) -> None:
-    if "retired" in _tags().get(machine, []):
-        _fail(f"{machine} is retired; nothing was {action}")
-
-
 def _fetch(url: str) -> str:
     try:
         with urllib.request.urlopen(url, timeout=30) as response:
@@ -778,7 +766,6 @@ def _describe(found: Origin) -> str:
 
 
 def _reachable(machine: str, action: str) -> Remote:
-    _refuse_retired(machine, action)
     try:
         target = Machine(machine, _flake()).target_host()
     except ClanError as error:

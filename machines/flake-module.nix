@@ -9,10 +9,8 @@
       tags =
         { config, ... }:
         {
-          retired = [ "pint" ];
           backup = builtins.filter (name: name != "pint") config.nixos;
           wireguard-peers = builtins.filter (name: name != "cask") config.nixos;
-          monitored = builtins.filter (name: !builtins.elem name config.retired) config.nixos;
         };
 
       machines = {
@@ -108,7 +106,7 @@
           module.name = "monitoring";
           module.input = "self";
           roles.server.machines.taps = { };
-          roles.agent.tags.monitored = { };
+          roles.agent.tags.nixos = { };
           roles.viewer.machines = {
             cask = { };
             rhesus = { };

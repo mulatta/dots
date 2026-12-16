@@ -13,7 +13,7 @@ monitoring = {
   module.name = "monitoring";
   module.input = "self";
   roles.server.machines.taps = { };
-  roles.agent.tags.monitored = { };
+  roles.agent.tags.nixos = { };
   roles.viewer.machines = {
     cask = { };
     rhesus = { };
@@ -23,4 +23,4 @@ monitoring = {
 
 Naru rather than WireGuard carries the scrapes because the WireGuard controller is one of the monitored hosts.
 
-The `monitored` tag holds every NixOS machine not tagged `retired`, so a new machine is scraped and ships its journal without a change here. Every port the service opens is a `mulatta.reach` declaration naming the machines that may connect, and `server/front.nix` builds each path's allow list from the same role lists. The dots alert rules sit in the `dots` group of `server/alerts.nix`, and the log rules in its `logs` vmalert instance. The journal filter is built only after `journal_test.lua` passes.
+The agent role takes every NixOS machine through the `nixos` tag, so a new machine is scraped and ships its journal without a change here. Every port the service opens is a `mulatta.reach` declaration naming the machines that may connect, and `server/front.nix` builds each path's allow list from the same role lists. The dots alert rules sit in the `dots` group of `server/alerts.nix`, and the log rules in its `logs` vmalert instance. The journal filter is built only after `journal_test.lua` passes.
