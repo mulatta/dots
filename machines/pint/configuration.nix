@@ -6,7 +6,23 @@
 }:
 {
   imports = [
-    self.nixosModules.default
+    self.inputs.srvos.nixosModules.common
+    self.inputs.srvos.nixosModules.mixins-terminfo
+    self.inputs.srvos.nixosModules.mixins-nix-experimental
+    self.inputs.srvos.nixosModules.mixins-trusted-nix-caches
+    self.inputs.harmonia.nixosModules.harmonia
+    self.inputs.dure.nixosModules.naru
+    self.inputs.dure.nixosModules.ca
+    ../../nixosModules/dns-client.nix
+    ../../nixosModules/firewall.nix
+    ../../nixosModules/i18n.nix
+    ../../nixosModules/journald.nix
+    ../../nixosModules/minimal-docs.nix
+    ../../nixosModules/naru.nix
+    ../../nixosModules/nftables.nix
+    ../../nixosModules/nix-daemon.nix
+    ../../nixosModules/sctp.nix
+    ../../nixosModules/users.nix
     self.inputs.nixos-hardware.nixosModules.raspberry-pi-5
     self.inputs.disko.nixosModules.disko
     ../../nixosModules/raspberry-pi
@@ -15,6 +31,14 @@
     ./modules/disko-sd.nix
     ./modules/network.nix
   ];
+
+  srvos.flake = { inherit (self) inputs; };
+  srvos.registerSelf = false;
+  clan.core.settings.state-version.enable = true;
+  time.timeZone = lib.mkForce "Asia/Seoul";
+  zramSwap.enable = lib.mkDefault true;
+  security.sudo.execWheelOnly = lib.mkForce false;
+  programs.nano.enable = false;
 
   boot.initrd.availableKernelModules = [
     "xhci_pci"
