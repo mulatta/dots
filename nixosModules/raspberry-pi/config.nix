@@ -5,14 +5,19 @@ let
   render-raspberrypi-config =
     let
       render-kvs =
-        kvs:
+        renderBool: kvs:
         let
-          render-kv = k: v: if v.value == null then k else "${k}=${toString v.value}";
+          render-value = x: if builtins.isBool x then renderBool x else toString x;
+          render-kv = k: v: if v.value == null then k else "${k}=${render-value v.value}";
         in
         lib.attrsets.mapAttrsToList render-kv (lib.filterAttrs (_: v: v.enable) kvs);
 
       render-dt-param = x: "dtparam=" + x;
-      render-dt-params = params: lib.strings.concatMapStringsSep "\n" render-dt-param (render-kvs params);
+      render-dt-params =
+        params:
+        lib.strings.concatMapStringsSep "\n" render-dt-param (
+          render-kvs (b: if b then "on" else "off") params
+        );
 
       render-dt-overlay =
         { overlay, params }:
@@ -24,7 +29,8 @@ let
           ]
         );
 
-      render-options = opts: lib.strings.concatStringsSep "\n" (render-kvs opts);
+      render-options =
+        opts: lib.strings.concatStringsSep "\n" (render-kvs (b: if b then "1" else "0") opts);
 
       render-dt-overlays =
         overlays:
@@ -58,7 +64,11 @@ let
     in
     conf:
     lib.strings.concatStringsSep "\n" (
-      (lib.attrsets.mapAttrsToList render-config-section conf) ++ [ cfg.config-extra ]
+      (lib.attrsets.mapAttrsToList render-config-section conf)
+      ++ [
+        "[all]"
+        cfg.config-extra
+      ]
     );
 
 in
