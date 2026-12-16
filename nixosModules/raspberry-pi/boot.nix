@@ -148,7 +148,7 @@ in
 
   config = lib.mkIf cfg.enable {
     boot.loader.grub.enable = false;
-    boot.loader.generic-extlinux-compatible.enable = lib.mkForce false;
+    boot.loader.generic-extlinux-compatible.enable = false;
 
     hardware.raspberry-pi.config.all.options = {
       arm_64bit = {
