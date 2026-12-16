@@ -47,10 +47,6 @@
     boot.enable = true;
     config.all = {
       options = {
-        arm_64bit = {
-          enable = true;
-          value = 1;
-        };
         enable_uart = {
           enable = true;
           value = 1;
@@ -58,10 +54,6 @@
         avoid_warnings = {
           enable = true;
           value = 1;
-        };
-        os_check = {
-          enable = true;
-          value = 0;
         };
         display_auto_detect = {
           enable = true;

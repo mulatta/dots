@@ -151,6 +151,14 @@ in
     boot.loader.generic-extlinux-compatible.enable = lib.mkForce false;
 
     hardware.raspberry-pi.config.all.options = {
+      arm_64bit = {
+        enable = true;
+        value = 1;
+      };
+      os_check = {
+        enable = true;
+        value = 0;
+      };
       kernel = {
         enable = true;
         value = "kernel.img";
