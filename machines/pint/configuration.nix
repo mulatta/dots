@@ -51,18 +51,6 @@
           enable = true;
           value = 1;
         };
-        avoid_warnings = {
-          enable = true;
-          value = 1;
-        };
-        display_auto_detect = {
-          enable = true;
-          value = 1;
-        };
-        max_framebuffers = {
-          enable = true;
-          value = 2;
-        };
       };
       dt-overlays.vc4-kms-v3d-pi5.enable = true;
     };
