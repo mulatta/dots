@@ -46,6 +46,7 @@ in
       "pint"
       "psi"
       "rhesus"
+      "taps"
     ];
   };
 }
