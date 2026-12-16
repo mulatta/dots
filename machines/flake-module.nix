@@ -37,6 +37,7 @@
         pint = {
           machineClass = "nixos";
           deploy.targetHost = "root@pint.x";
+          deploy.buildHost = "seungwon@rhesus.x";
         };
       };
 
