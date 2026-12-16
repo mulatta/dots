@@ -1,6 +1,6 @@
 {
   imports = [
-    ./config-txt.nix
+    ./config.nix
     ./boot.nix
   ];
 }
