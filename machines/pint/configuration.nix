@@ -38,9 +38,9 @@
   security.sudo.execWheelOnly = lib.mkForce false;
   programs.nano.enable = false;
 
-  boot.kernelParams = [
-    "console=tty1"
-    "console=ttyAMA10,115200"
+  srvos.boot.consoles = [
+    "tty1"
+    "ttyAMA10,115200"
   ];
 
   hardware.raspberry-pi = {
