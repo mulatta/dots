@@ -26,8 +26,6 @@
     self.inputs.nixos-hardware.nixosModules.raspberry-pi-5
     self.inputs.disko.nixosModules.disko
     ../../nixosModules/raspberry-pi
-    # Radicle node transport leaks private repos until the next major release.
-    # ../../nixosModules/radicle-mulatta.nix
     ./modules/disko-sd.nix
     ./modules/network.nix
   ];
@@ -40,16 +38,6 @@
   security.sudo.execWheelOnly = lib.mkForce false;
   programs.nano.enable = false;
 
-  boot.initrd.availableKernelModules = [
-    "xhci_pci"
-    "usbhid"
-    "usb_storage"
-    "uas"
-    "vc4"
-    "pcie_brcmstb"
-    "reset-raspberrypi"
-    "nvme"
-  ];
   boot.kernelParams = [
     "console=tty1"
     "console=ttyAMA10,115200"
@@ -91,8 +79,6 @@
   nixpkgs.pkgs = self.inputs.nixpkgs.legacyPackages.aarch64-linux;
 
   networking.hostName = "pint";
-
-  services.openssh.enable = true;
 
   environment.systemPackages = with pkgs; [
     vim
