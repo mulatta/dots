@@ -9,7 +9,7 @@ let
   vars = config.clan.core.vars.generators;
 
   passwords = {
-    noa = vars.noa-password.files.password.path;
+    noa = vars.noa-mail.files.password.path;
     vaultwarden_notify = vars.vaultwarden-mail.files.password.path;
   };
 

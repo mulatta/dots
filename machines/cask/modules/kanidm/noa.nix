@@ -6,7 +6,7 @@
     enableUnix = true;
   };
 
-  clan.core.vars.generators.noa-password = {
+  clan.core.vars.generators.noa-mail = {
     share = true;
     files.password = {
       secret = true;
