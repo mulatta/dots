@@ -41,10 +41,36 @@ in
     '';
   };
 
+  clan.core.vars.generators.vaultwarden-mail = {
+    files.password = {
+      secret = true;
+      restartUnits = [ "kanidm-posix-passwords.service" ];
+    };
+    files.environment = {
+      secret = true;
+      restartUnits = [ "vaultwarden.service" ];
+    };
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.openssl
+    ];
+    script = ''
+      openssl rand -base64 32 | tr -d '\n' > "$out/password"
+      {
+        printf 'SMTP_PASSWORD='
+        cat "$out/password"
+        echo
+      } > "$out/environment"
+    '';
+  };
+
   services.vaultwarden = {
     enable = true;
     dbBackend = "postgresql";
-    environmentFile = config.clan.core.vars.generators.vaultwarden.files.admin-token.path;
+    environmentFile = [
+      config.clan.core.vars.generators.vaultwarden.files.admin-token.path
+      config.clan.core.vars.generators.vaultwarden-mail.files.environment.path
+    ];
     config = {
       DATABASE_URL = "postgresql:///vaultwarden?host=/run/postgresql";
       DOMAIN = "https://vaultwarden.mulatta.io";
@@ -57,6 +83,12 @@ in
       LOG_LEVEL = "warn";
       DATABASE_MAX_CONNS = 3;
       DATABASE_MIN_CONNS = 1;
+      SMTP_HOST = "mail.mulatta.io";
+      SMTP_PORT = 465;
+      SMTP_SECURITY = "force_tls";
+      SMTP_FROM = "vaultwarden@mulatta.io";
+      SMTP_USERNAME = "vaultwarden_notify";
+      _ENABLE_EMAIL_2FA = false;
     };
   };
   services.nginx.virtualHosts."vaultwarden.mulatta.io" = {

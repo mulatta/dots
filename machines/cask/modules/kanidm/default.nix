@@ -66,6 +66,7 @@ in
             "gitea_notify"
             "kanidm_notify"
             "noa"
+            "vaultwarden_notify"
           ];
         };
         cloud_users = {
@@ -146,6 +147,11 @@ in
         kanidm_notify = {
           displayName = "Kanidm notifications";
           mailAddresses = [ "idm@${baseDomain}" ];
+        };
+        vaultwarden_notify = {
+          displayName = "Vaultwarden notifications";
+          mailAddresses = [ "vaultwarden@${baseDomain}" ];
+          enableUnix = true;
         };
       };
 

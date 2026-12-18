@@ -10,6 +10,7 @@ let
 
   passwords = {
     noa = vars.noa-password.files.password.path;
+    vaultwarden_notify = vars.vaultwarden-mail.files.password.path;
   };
 
   setPasswords = pkgs.writeShellApplication {
