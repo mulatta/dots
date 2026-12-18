@@ -17,6 +17,7 @@ in
 {
   imports = [
     ./mail-sender.nix
+    ./noa.nix
     ./onboarding.nix
     ./people.nix
   ];
@@ -144,10 +145,6 @@ in
         kanidm_notify = {
           displayName = "Kanidm notifications";
           mailAddresses = [ "idm@${baseDomain}" ];
-        };
-        noa = {
-          displayName = "Noa";
-          mailAddresses = [ "noa@${baseDomain}" ];
         };
       };
 
