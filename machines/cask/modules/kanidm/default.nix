@@ -20,6 +20,7 @@ in
     ./noa.nix
     ./onboarding.nix
     ./people.nix
+    ./posix-passwords.nix
   ];
 
   services.kanidm = {
