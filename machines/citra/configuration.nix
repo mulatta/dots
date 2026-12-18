@@ -25,6 +25,7 @@
     ../../nixosModules/gnome-desktop.nix
     ./modules/searxng.nix
     ./modules/ovis.nix
+    ./modules/dev-ports.nix
     ./modules/mcp-servers/youtube.nix
   ];
 
