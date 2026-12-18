@@ -40,7 +40,9 @@ in
           "/run/current-system/sw/bin"
         ]
       }";
+      Restart = "on-failure";
     };
+    Install.WantedBy = [ "default.target" ];
   };
 
   dconf.enable = true;
