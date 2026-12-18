@@ -127,6 +127,7 @@ in
         hindsight_users = {
           members = [ "seungwon" ];
         };
+        vaultwarden_users.members = [ "seungwon" ];
         monitoring_users = {
           members = [ "seungwon" ];
         };

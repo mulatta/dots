@@ -219,6 +219,21 @@ in
       };
     };
 
+    vaultwarden = {
+      displayName = "Vaultwarden";
+      originUrl = "https://vaultwarden.${baseDomain}/identity/connect/oidc-signin";
+      originLanding = "https://vaultwarden.${baseDomain}";
+      public = false;
+      enableLocalhostRedirects = false;
+      preferShortUsername = true;
+      basicSecretFile = config.clan.core.vars.generators.kanidm-vaultwarden-oidc.files.kanidm-secret.path;
+      scopeMaps.vaultwarden_users = [
+        "openid"
+        "email"
+        "profile"
+      ];
+    };
+
     metrics = {
       displayName = "Metrics";
       originUrl = [
@@ -489,6 +504,25 @@ in
       script = ''
         openssl rand -hex 32 | tr -d '\n' > "$out/kanidm-secret"
         cp "$out/kanidm-secret" "$out/grafana-secret"
+      '';
+    };
+
+    kanidm-vaultwarden-oidc = {
+      files.kanidm-secret = {
+        secret = true;
+        owner = "kanidm";
+        restartUnits = [ "kanidm.service" ];
+      };
+      files.env = {
+        secret = true;
+        restartUnits = [ "vaultwarden.service" ];
+      };
+      runtimeInputs = [ pkgs.openssl ];
+      script = ''
+        client_secret=$(openssl rand -hex 32 | tr -d '\n')
+
+        printf '%s' "$client_secret" > "$out/kanidm-secret"
+        printf 'SSO_CLIENT_SECRET=%s\n' "$client_secret" > "$out/env"
       '';
     };
 

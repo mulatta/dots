@@ -70,6 +70,7 @@ in
     environmentFile = [
       config.clan.core.vars.generators.vaultwarden.files.admin-token.path
       config.clan.core.vars.generators.vaultwarden-mail.files.environment.path
+      config.clan.core.vars.generators.kanidm-vaultwarden-oidc.files.env.path
     ];
     config = {
       DATABASE_URL = "postgresql:///vaultwarden?host=/run/postgresql";
@@ -89,6 +90,14 @@ in
       SMTP_FROM = "vaultwarden@mulatta.io";
       SMTP_USERNAME = "vaultwarden_notify";
       _ENABLE_EMAIL_2FA = false;
+      SSO_ENABLED = true;
+      # noa logs in with its master password through rbw and has no Kanidm credential.
+      SSO_ONLY = false;
+      SSO_AUTHORITY = "${config.services.kanidm.server.settings.origin}/oauth2/openid/vaultwarden";
+      SSO_CLIENT_ID = "vaultwarden";
+      SSO_SIGNUPS_ALLOWED = false;
+      # Kanidm drops an OAuth2 session once the login that issued it expires, after a day by default.
+      SSO_AUTH_ONLY_NOT_SESSION = true;
     };
   };
   services.nginx.virtualHosts."vaultwarden.mulatta.io" = {
