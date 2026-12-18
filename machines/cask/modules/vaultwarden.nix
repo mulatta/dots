@@ -29,6 +29,18 @@ in
     '';
   };
 
+  clan.core.vars.generators.noa-vaultwarden = {
+    share = true;
+    files.master-password = {
+      secret = true;
+      deploy = false;
+    };
+    runtimeInputs = [ pkgs.openssl ];
+    script = ''
+      openssl rand -base64 32 | tr -d '\n' > "$out/master-password"
+    '';
+  };
+
   services.vaultwarden = {
     enable = true;
     dbBackend = "postgresql";
