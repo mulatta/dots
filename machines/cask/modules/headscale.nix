@@ -29,11 +29,18 @@ let
   oidcSecretPath = config.clan.core.vars.generators.kanidm-headscale-oidc.files.headscale-secret.path;
   aclPolicy = {
     tagOwners."tag:citra" = [ "seungwon@" ];
+    tagOwners."tag:psi" = [ "seungwon@" ];
     acls = [
       {
         action = "accept";
         src = [ "seungwon@" ];
-        dst = [ "tag:citra:443" ];
+        dst = [ "tag:citra:443,8440-8459" ];
+      }
+      # psi runs tailscaled in userspace mode, which hands every tailnet port to its loopback.
+      {
+        action = "accept";
+        src = [ "tag:citra" ];
+        dst = [ "tag:psi:8900-8909" ];
       }
     ];
   };
