@@ -29,6 +29,7 @@ in
     enable = true;
     efiSupport = true;
     efiInstallAsRemovable = true;
+    memtest86.enable = true;
     mirroredBoots = map (disk: {
       path = disk.boot;
       devices = [ "nodev" ];
