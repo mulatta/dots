@@ -6,16 +6,16 @@
 
 rustPlatform.buildRustPackage {
   pname = "loc";
-  version = "0.4.1-unstable-2022-02-20";
+  version = "0.4.1-unstable-2026-12-20";
 
   src = fetchFromGitHub {
     owner = "cgag";
     repo = "loc";
-    rev = "1e0c7f434ddfd51439e1d4eb126f31b7a04229d9";
-    hash = "sha256-GYnXoiYAePf6paExmeDF3XDZ8mSF5hmmXkTvxSpOj+U=";
+    rev = "ba1a3ebf421c29380a210a328feb639cf5a69cf0";
+    hash = "sha256-jjJhZIEcqUB62EuSYmnl2kmR5mA4FqMMoqkHVX7OtHA=";
   };
 
-  cargoHash = "sha256-3ebajlV0ONO2ggMCtfwWLnOlGDi7dx1iL+FpyG8OSI0=";
+  cargoHash = "sha256-3MtXTo3qvBfIFBWVVMUMqYBwCBq4jp78Qe2ZGk2KnGM=";
 
   doInstallCheck = true;
   installCheckPhase = ''
