@@ -65,6 +65,10 @@
 	helper = 
 	helper = !gh auth git-credential
 
+[credential "https://git.mulatta.io"]
+	helper =
+	helper = !tea login helper
+
 [credential "https://api.github.com"]
 	helper = "!f() { if [ \"$1\" = get ]; then printf '%s\\n' username=x-access-token \"password=$(gh auth token)\"; fi; }; f"
 
