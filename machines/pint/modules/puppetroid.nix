@@ -170,6 +170,8 @@ in
       dnd = "none";
       lockOnUnplug = true;
       serverIdle = 10;
+      calls = true;
+      audioLink.enable = true;
     };
     adapters.kakaotalk = {
       device = "phone";

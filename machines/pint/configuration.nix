@@ -27,6 +27,7 @@
     self.inputs.disko.nixosModules.disko
     ../../nixosModules/raspberry-pi
     ./modules/disko-sd.nix
+    ./modules/bluetooth.nix
     ./modules/network.nix
     ./modules/puppetroid.nix
   ];
