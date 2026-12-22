@@ -13,6 +13,7 @@ let
   monitoring = "https://taps.n";
   dashboards = pkgs.linkFarm "grafana-dashboards" {
     "hosts.json" = pkgs.writeText "hosts.json" (builtins.toJSON (import ./hosts.nix));
+    "puppetroid.json" = pkgs.writeText "puppetroid.json" (builtins.toJSON (import ./puppetroid.nix));
   };
 in
 {

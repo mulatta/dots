@@ -17,6 +17,18 @@ let
   backedUp = lib.concatStringsSep "|" (
     lib.filter (name: self.nixosConfigurations.${name}.config.services.rustic.enable or false) agents
   );
+  phoneHosts = lib.filter (
+    name: self.nixosConfigurations.${name}.config.puppetroid.enable or false
+  ) agents;
+  phones = lib.concatStringsSep "|" phoneHosts;
+  owner = ''{host=~"${phones}", unit="puppetroid.service"}'';
+  audit = ''syslog_identifier:="puppetroid-audit"'';
+  auditQuiet = toString (
+    3
+    * lib.foldl' lib.max 0 (
+      map (name: self.nixosConfigurations.${name}.config.puppetroid.interval) phoneHosts
+    )
+  );
   credential = name: "/run/credentials/alertmanager.service/${name}";
   prompted = description: file: {
     prompts.${file} = {
@@ -210,6 +222,20 @@ in
               alert = "CollationVersionMismatch";
               expr = ''_time:10m unit:="postgresql.service" "version mismatch" | extract_regexp '(?P<kind>database|collation) "(?P<name>[^"]+)" has (a collation )?version mismatch' | stats by (host, kind, name) count() as warnings | filter warnings:>0'';
               annotations.description = "PostgreSQL on {{ $labels.host }} reports a {{ $labels.kind }} {{ $labels.name }} indexed under another collation version. Reindex what uses it, then run ALTER DATABASE ... REFRESH COLLATION VERSION or ALTER COLLATION ... REFRESH VERSION.";
+            }
+          ]
+          ++ lib.optionals (phoneHosts != [ ]) [
+            {
+              alert = "PhoneAuditStopped";
+              expr = "_time:1d ${owner} | stats by (host) count() if (${audit}) as records, count() if (_time:${auditQuiet}s ${audit}) as recent, count() if (_time:${auditQuiet}s !${audit}) as running | filter records:>0 recent:=0 running:>0 | fields host, recent";
+              annotations.description = "puppetroid on {{ $labels.host }} has logged for ${auditQuiet} seconds without an audit record, though each scheduled reconcile run writes two.";
+            }
+            {
+              alert = "PhoneAuditIdsMissing";
+              expr = "_time:1h ${owner} ${audit} | unpack_json fields (id) | stats by (host) min(id) as first, max(id) as last, count_uniq(id) as seen | math last - first + 1 - seen as missing | filter missing:>0 | fields host, missing";
+              # fluent-bit retries a failed chunk after later ones have arrived.
+              for = "10m";
+              annotations.description = "{{ $value }} audit ids from puppetroid on {{ $labels.host }} in the last hour are not in VictoriaLogs, or the ids started over. Compare with the audit file in /var/lib/puppetroid/audit on {{ $labels.host }}.";
             }
           ];
         }
