@@ -101,6 +101,8 @@ let
     name: profile: lib.mapAttrs' (env: lib.nameValuePair "${name}.${env}") profile.secrets
   ) profiles;
 
+  restartUnits = [ "container@hermes.service" ];
+
   pluginLink =
     name: source:
     pkgs.runCommand "hermes-plugin-${name}" { } ''
@@ -159,9 +161,22 @@ in
   ];
 
   clan.core.vars.generators = {
-    hermes-discord.prompts.bot-token = prompt "Discord bot token for Hermes";
-    hermes-sparkyfitness.prompts.api-key = prompt "SparkyFitness ordinary-user API key for Hermes MCP";
+    hermes-discord = {
+      prompts.bot-token = prompt "Discord bot token for Hermes";
+      files.bot-token = { inherit restartUnits; };
+    };
+    hermes-sparkyfitness = {
+      prompts.api-key = prompt "SparkyFitness ordinary-user API key for Hermes MCP";
+      files.api-key = { inherit restartUnits; };
+    };
+    hindsight.files.api-key = { inherit restartUnits; };
+    youtube-mcp.files.token = { inherit restartUnits; };
   };
+
+  assertions = lib.mapAttrsToList (name: file: {
+    assertion = lib.all (unit: lib.elem unit file.restartUnits) restartUnits;
+    message = "The secret of ${name} must restart Hermes' container, which reads it only at its start.";
+  }) credentials;
 
   inherit users;
   systemd.tmpfiles.rules = [ "d ${stateDir} 0750 hermes hermes -" ];

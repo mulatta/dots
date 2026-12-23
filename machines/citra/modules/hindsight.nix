@@ -68,8 +68,14 @@ in
 
   clan.core.vars.generators.hindsight = {
     files.api-key.secret = true;
-    files."api.env".secret = true;
-    files."cp.env".secret = true;
+    files."api.env" = {
+      secret = true;
+      restartUnits = [ "hindsight-api.service" ];
+    };
+    files."cp.env" = {
+      secret = true;
+      restartUnits = [ "hindsight-cp.service" ];
+    };
     runtimeInputs = [ pkgs.openssl ];
     script = ''
       key=$(openssl rand -hex 32)
