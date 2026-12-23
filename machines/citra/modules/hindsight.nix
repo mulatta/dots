@@ -15,6 +15,12 @@ let
   relayPort = 9121;
   secrets = config.clan.core.vars.generators.hindsight.files;
 
+  aiPkgs = self.inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system};
+  # The local embeddings and reranker need this extra, which llm-agents.nix leaves out of its default build.
+  hindsight = aiPkgs.hindsight.overridePythonAttrs (old: {
+    dependencies = old.dependencies ++ old.optional-dependencies.local-ml;
+  });
+
   extensions = [
     "vector"
     "pgroonga"
@@ -100,15 +106,13 @@ in
       HINDSIGHT_API_LLM_REASONING_EFFORT = "low";
       # Low-effort Luna ignores the keep-the-input-language rule and drifts into Hindi.
       HINDSIGHT_API_LLM_OUTPUT_LANGUAGE = "Korean";
-      # Pins prompt_cache_key; the overlay copies it into the headers Codex caches on.
-      HINDSIGHT_API_LLM_EXTRA_BODY = builtins.toJSON { prompt_cache_key = "hindsight"; };
       CODEX_HOME = "${stateDir}/codex";
       HINDSIGHT_API_RETAIN_LLM_MAX_CONCURRENT = "4";
       HOME = stateDir;
       HF_HOME = "${stateDir}/huggingface";
     };
     serviceConfig = {
-      ExecStart = lib.getExe' self.packages.${pkgs.stdenv.hostPlatform.system}.hindsight "hindsight-api";
+      ExecStart = lib.getExe hindsight;
       EnvironmentFile = secrets."api.env".path;
       User = "hindsight";
       Group = "hindsight";
@@ -129,9 +133,7 @@ in
       HINDSIGHT_CP_DATAPLANE_API_URL = "http://127.0.0.1:${toString apiPort}";
     };
     serviceConfig = {
-      ExecStart =
-        lib.getExe
-          self.inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.hindsight-control-plane;
+      ExecStart = lib.getExe aiPkgs.hindsight-control-plane;
       EnvironmentFile = secrets."cp.env".path;
       DynamicUser = true;
       NoNewPrivileges = true;
