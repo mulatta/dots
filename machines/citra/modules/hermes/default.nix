@@ -272,6 +272,15 @@ in
                   '') (lib.attrNames profile.secrets)}
                 } > /run/hermes/${name}.env
               '') profiles}
+              # Hermes serves every folder below profiles/, so one that is no longer declared would
+              # keep running with its last settings.
+              for home in ${hermesHome}/profiles/*/; do
+                [ -d "$home" ] || continue
+                case " ${toString (lib.attrNames profiles)} " in
+                  *" $(basename "$home") "*) rm -f "$home/gateway.parked" ;;
+                  *) touch "$home/gateway.parked" ;;
+                esac
+              done
             '';
           };
         };
