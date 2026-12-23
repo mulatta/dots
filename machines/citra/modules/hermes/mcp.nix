@@ -1,28 +1,22 @@
-{ config, ... }:
-let
-  youtube = config.services.flakelets.services.youtube-mcp.settings;
-in
+{ vars, hostUrl }:
 {
-  containers.hermes.config.services.hermes.profiles.noa.mcpServers = {
-    trek = {
-      url = "https://trek.mulatta.io/mcp";
-      auth = "oauth";
-    };
-    # SparkyFitness issues user-scoped API keys, not MCP OAuth tokens.
-    sparkyfitness = {
+  trek.settings = {
+    url = "https://trek.mulatta.io/mcp";
+    auth = "oauth";
+    trust = "full";
+  };
+  sparkyfitness = {
+    token = vars.hermes-sparkyfitness.files.api-key;
+    settings = {
       url = "https://fitness.mulatta.io/mcp";
-      bearerTokenCredential = "noa-sparkyfitness-api-key";
-    };
-    youtube = {
-      url = "http://${config.containers.hermes.hostAddress}:${toString youtube.port}/mcp";
-      bearerTokenCredential = "noa-youtube-mcp-token";
-      trust = "untrusted";
+      trust = "full";
     };
   };
-
-  clan.core.vars.generators.hermes-sparkyfitness.prompts.api-key = {
-    description = "SparkyFitness ordinary-user API key for Hermes MCP";
-    type = "hidden";
-    persist = true;
+  youtube = {
+    token = vars.youtube-mcp.files.token;
+    settings = {
+      url = "${hostUrl "youtube-mcp"}/mcp";
+      trust = "untrusted";
+    };
   };
 }

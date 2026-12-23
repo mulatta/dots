@@ -1,173 +1,271 @@
 {
   config,
   lib,
-  self,
   pkgs,
+  self,
   ...
 }:
 let
-  vars = config.clan.core.vars.generators;
-  hermes = config.containers.hermes.config.services.hermes;
   aiPkgs = self.inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system};
-  hostAddress = "10.90.0.1";
-  localAddress = "10.90.0.2";
-  iface = "ve-hermes";
-  credentials = {
-    noa-discord-bot-token = vars.hermes-discord.files.bot-token.path;
-    noa-sparkyfitness-api-key = vars.hermes-sparkyfitness.files.api-key.path;
-    hindsight-api-key = vars.hindsight.files.api-key.path;
-    noa-youtube-mcp-token = vars.youtube-mcp.files.token.path;
+  hermes-agent = aiPkgs.hermes-agent.override {
+    extras = [
+      "mcp"
+      "messaging"
+    ];
   };
-  loopbackServices = {
-    hindsight-api = 8890;
-    searxng = config.services.searx.settings.server.port;
-    neko-cdp = config.mulatta.reach.neko-cdp.port;
-    youtube-mcp = config.services.flakelets.services.youtube-mcp.settings.port;
+  # Hermes installs plugin dependencies only into venvs it manages, and a Nix install has none.
+  package = hermes-agent.withPythonPackages (_: pythonPackages);
+  pythonPackages = lib.concatMap (plugin: plugin.pythonPackages or [ ]) (
+    lib.attrValues pluginCatalog
+  );
+
+  stateDir = "/var/lib/hermes";
+  hermesHome = "${stateDir}/.hermes";
+
+  users = {
+    users.hermes = {
+      isSystemUser = true;
+      group = "hermes";
+      uid = 2001;
+      home = stateDir;
+    };
+    groups.hermes.gid = 2001;
   };
-  url = port: "http://${hostAddress}:${toString port}";
+
+  vars = config.clan.core.vars.generators;
+  hostUrl = name: "http://${lib.head config.systemd.sockets."hermes-proxy-${name}".listenStreams}";
+  yaml = pkgs.formats.yaml { };
+  toEnvFile = lib.generators.toKeyValue { };
+
+  global = import ./global.nix {
+    inherit
+      lib
+      stateDir
+      hostUrl
+      ;
+  };
+  mcpCatalog = import ./mcp.nix { inherit vars hostUrl; };
+  pluginCatalog = import ./plugins.nix { inherit vars aiPkgs; };
+
+  profiles = lib.genAttrs [ "noa" ] (
+    name: compose name (import (./profiles + "/${name}.nix") { inherit lib vars; })
+  );
+
+  compose =
+    name:
+    {
+      mcp ? [ ],
+      plugins ? [ ],
+      settings ? { },
+      environment ? { },
+      secrets ? { },
+    }:
+    let
+      servers = lib.getAttrs mcp mcpCatalog;
+      tokenServers = lib.filterAttrs (_: server: server ? token) servers;
+      tokenName = server: "MCP_${lib.toUpper (lib.replaceStrings [ "-" ] [ "_" ] server)}_TOKEN";
+      selected = lib.getAttrs plugins pluginCatalog;
+      memoryProviders = lib.filterAttrs (_: plugin: plugin.isMemoryProvider or false) selected;
+      otherPlugins = removeAttrs selected (lib.attrNames memoryProviders);
+    in
+    {
+      # Hermes keeps its default profile in its home itself and every other one below profiles/.
+      home = if name == "noa" then hermesHome else "${hermesHome}/profiles/${name}";
+      plugins = selected;
+      settings = lib.foldl' lib.recursiveUpdate { } [
+        {
+          terminal.cwd = "${stateDir}/workspace";
+          mcp_servers = lib.mapAttrs (
+            server:
+            { settings, ... }@entry:
+            settings
+            // lib.optionalAttrs (entry ? token) {
+              headers.Authorization = "Bearer \${${tokenName server}}";
+            }
+          ) servers;
+        }
+        (lib.mapAttrs' (provider: _: lib.nameValuePair "memory" { inherit provider; }) memoryProviders)
+        (lib.optionalAttrs (otherPlugins != { }) { plugins.enabled = lib.attrNames otherPlugins; })
+        settings
+      ];
+      environment =
+        lib.concatMapAttrs (_: plugin: (plugin.environment or (_: { })) name) selected // environment;
+      secrets =
+        lib.mapAttrs' (server: entry: lib.nameValuePair (tokenName server) entry.token) tokenServers
+        // lib.concatMapAttrs (_: plugin: plugin.secrets or { }) selected
+        // secrets;
+    };
+
+  credentials = lib.concatMapAttrs (
+    name: profile: lib.mapAttrs' (env: lib.nameValuePair "${name}.${env}") profile.secrets
+  ) profiles;
+
+  pluginLink =
+    name: source:
+    pkgs.runCommand "hermes-plugin-${name}" { } ''
+      ls ${source}/plugin.yaml
+      ln -s ${source} $out
+    '';
+
+  prompt = description: {
+    inherit description;
+    type = "hidden";
+    persist = true;
+  };
+
+  hardening = {
+    User = "hermes";
+    Group = "hermes";
+    CapabilityBoundingSet = "";
+    LockPersonality = true;
+    PrivateDevices = true;
+    ProtectClock = true;
+    ProtectControlGroups = true;
+    ProtectHostname = true;
+    ProtectKernelModules = true;
+    ProtectKernelTunables = true;
+    RestrictSUIDSGID = true;
+  };
+
+  agentService = description: args: {
+    inherit description;
+    wantedBy = [ "multi-user.target" ];
+    requires = [ "hermes-env.service" ];
+    after = [
+      "hermes-env.service"
+      "network-online.target"
+    ];
+    wants = [ "network-online.target" ];
+    partOf = [ "hermes-env.service" ];
+    path = [ "/run/current-system/sw" ];
+    environment = {
+      HOME = stateDir;
+      HERMES_HOME = hermesHome;
+      TZ = config.containers.hermes.config.time.timeZone;
+    };
+    serviceConfig = hardening // {
+      WorkingDirectory = stateDir;
+      Restart = "on-failure";
+      RestartSec = 30;
+      ExecStart = "${lib.getExe package} ${args}";
+    };
+  };
 in
 {
   imports = [
-    ./platforms.nix
-    ./mcp.nix
     ./dashboard.nix
-    ./auxiliary.nix
+    ./network.nix
   ];
 
-  users.users.hermes = {
-    isSystemUser = true;
-    group = "hermes";
-    inherit (hermes) uid;
-    home = hermes.stateDir;
+  clan.core.vars.generators = {
+    hermes-discord.prompts.bot-token = prompt "Discord bot token for Hermes";
+    hermes-sparkyfitness.prompts.api-key = prompt "SparkyFitness ordinary-user API key for Hermes MCP";
   };
-  users.groups.hermes.gid = hermes.uid;
-  systemd.tmpfiles.rules = [ "d ${hermes.stateDir} 0750 hermes hermes -" ];
+
+  inherit users;
+  systemd.tmpfiles.rules = [ "d ${stateDir} 0750 hermes hermes -" ];
 
   containers.hermes = {
     autoStart = true;
     privateNetwork = true;
-    inherit hostAddress localAddress;
-    bindMounts.${hermes.stateDir} = {
-      hostPath = hermes.stateDir;
+    hostAddress = "10.90.0.1";
+    localAddress = "10.90.0.2";
+    bindMounts.${stateDir} = {
+      hostPath = stateDir;
       isReadOnly = false;
     };
-    extraFlags = map (
-      name: "--load-credential=${name}:${credentials.${name}}"
-    ) hermes.requiredCredentials;
+
+    extraFlags = lib.mapAttrsToList (name: file: "--load-credential=${name}:${file.path}") credentials;
 
     config = {
-      imports = [
-        ../agent-container.nix
-        ../../../../nixosModules/hermes
-      ];
+      imports = [ ../agent-container.nix ];
 
       system.stateVersion = "25.05";
       time.timeZone = "Asia/Seoul";
-      networking.nameservers = [ hostAddress ];
+      networking.nameservers = [ config.containers.hermes.hostAddress ];
       # The host resolv.conf points at its own stub, unreachable from this namespace.
       networking.useHostResolvConf = false;
 
-      services.hermes = {
-        enable = true;
-        # For `hermes auth add`, runuser keeps root's HOME and -l fails on the nologin shell.
-        package = aiPkgs.hermes-agent.override {
-          extras = [
-            "mcp"
-            "messaging"
-          ];
-        };
-        defaultProfile = "noa";
+      assertions = [
+        {
+          assertion = aiPkgs.hindsight-client.pythonModule == hermes-agent.unwrapped.python;
+          message = "hindsight-client must be built with Hermes' Python interpreter.";
+        }
+      ];
 
-        settings = {
-          # Codex CLI and Claude Code use single-use refresh tokens, so sharing them logs one out.
-          auth.adopt_external_logins = false;
-          onboarding.profile_build = "off";
-        };
+      inherit users;
+      # Hermes runs commands in a login shell, where NixOS' /etc/profile resets PATH.
+      environment.systemPackages = [
+        package
+        aiPkgs.agent-browser
+      ];
 
-        profiles.noa = {
-          model = {
-            provider = "openai-codex";
-            name = "gpt-6.1-sol";
-            reasoningEffort = "low";
+      systemd.tmpfiles.rules = [
+        "d ${stateDir}/workspace 0750 hermes hermes -"
+        "d ${hermesHome}/profiles 0750 hermes hermes -"
+      ]
+      ++ lib.concatLists (
+        lib.mapAttrsToList (
+          name:
+          {
+            home,
+            settings,
+            plugins,
+            ...
+          }:
+          [
+            "d ${home} 0750 hermes hermes -"
+            "f ${home}/.no-bundled-skills 0640 hermes hermes -"
+            "L+ ${home}/config.yaml - - - - ${yaml.generate "hermes-${name}.yaml" settings}"
+            "L+ ${home}/.env - - - - /run/hermes/${name}.env"
+            "d ${home}/plugins 0750 hermes hermes -"
+          ]
+          ++ lib.mapAttrsToList (
+            plugin: { source, ... }: "L+ ${home}/plugins/${plugin} - - - - ${pluginLink plugin source}"
+          ) plugins
+        ) profiles
+      );
+
+      environment.etc."hermes/config.yaml".source = yaml.generate "hermes-global.yaml" (
+        lib.recursiveUpdate global.settings (
+          # Unset, Hermes writes its own choice into the default profile's config.yaml.
+          lib.optionalAttrs (lib.length (lib.attrNames profiles) > 1) { gateway.multiplex_profiles = true; }
+        )
+      );
+      environment.etc."hermes/.env".text = toEnvFile global.environment;
+
+      systemd.services = {
+        hermes-env = {
+          description = "Environment files of the Hermes profiles";
+          serviceConfig = hardening // {
+            Type = "oneshot";
+            RemainAfterExit = true;
+            RuntimeDirectory = "hermes";
+            RuntimeDirectoryMode = "0700";
+            ImportCredential = lib.attrNames credentials;
+            ExecStart = pkgs.writeShellScript "hermes-env" ''
+              set -euo pipefail
+              umask 077
+              ${lib.concatMapAttrsStringSep "" (name: profile: ''
+                {
+                  cat ${pkgs.writeText "hermes-${name}.env" (toEnvFile profile.environment)}
+                  ${lib.concatMapStringsSep "\n" (env: ''
+                    # An assignment, unlike a printf argument, fails on a missing credential.
+                    value=$(< "$CREDENTIALS_DIRECTORY/${name}.${env}")
+                    printf '%s=%s\n' ${env} "$value"
+                  '') (lib.attrNames profile.secrets)}
+                } > /run/hermes/${name}.env
+              '') profiles}
+            '';
           };
-          environment.HERMES_MEDIA_ALLOW_DIRS = "${hermes.stateDir}/workspace";
-          settings = {
-            model.openai_runtime = "auto";
-            compression = {
-              codex_gpt55_autoraise = true;
-              codex_gpt55_autoraise_notice = false;
-            };
-          };
         };
 
-        memory.hindsight = {
-          enable = true;
-          apiUrl = url loopbackServices.hindsight-api;
-          client = aiPkgs.hindsight-client;
-        };
-        # Hermes' browser tools shell out to agent-browser.
-        packages = [ aiPkgs.agent-browser ];
-        browser.cdpUrl = url loopbackServices.neko-cdp;
-        search.searxngUrl = url loopbackServices.searxng;
+        hermes-gateway = agentService "Hermes Agent messaging gateway" "gateway run";
+        hermes-dashboard = lib.mkMerge [
+          (agentService "Hermes Agent web dashboard" "dashboard --host 0.0.0.0 --port \${DASHBOARD_PORT} --no-open --skip-build")
+          { environment.DASHBOARD_PORT = "9119"; }
+        ];
       };
     };
   };
-
-  networking.nat = {
-    enable = true;
-    internalInterfaces = [ iface ];
-    externalInterface = "enp10s0";
-  };
-  networking.firewall.interfaces.${iface} = {
-    allowedTCPPorts = [
-      53
-    ]
-    ++ lib.attrValues loopbackServices;
-    allowedUDPPorts = [ 53 ];
-  };
-  services.resolved.settings.Resolve.DNSStubListenerExtra = hostAddress;
-  # The NixOS firewall does not filter forwarded traffic.
-  networking.nftables.tables.hermes-isolation = {
-    family = "inet";
-    content = ''
-      chain forward {
-        type filter hook forward priority -5; policy accept;
-        iifname "${iface}" ct state established,related accept
-        iifname "${iface}" ip daddr { 10.0.0.0/8, 100.64.0.0/10, 127.0.0.0/8, 169.254.0.0/16, 172.16.0.0/12, 192.168.0.0/16 } drop
-        iifname "${iface}" ip6 daddr { ::1/128, fc00::/7, fe80::/10 } drop
-      }
-    '';
-  };
-  systemd.sockets = lib.mapAttrs' (
-    name: port:
-    lib.nameValuePair "hermes-proxy-${name}" {
-      wantedBy = [ "sockets.target" ];
-      listenStreams = [ "${hostAddress}:${toString port}" ];
-      socketConfig.FreeBind = true;
-    }
-  ) loopbackServices;
-  systemd.services = lib.mapAttrs' (
-    name: port:
-    lib.nameValuePair "hermes-proxy-${name}" {
-      serviceConfig = {
-        ExecStart = "${config.systemd.package}/lib/systemd/systemd-socket-proxyd 127.0.0.1:${toString port}";
-        DynamicUser = true;
-        PrivateTmp = true;
-      };
-    }
-  ) loopbackServices;
-
-  # FODs run in the host namespace and would bypass the container's isolation.
-  nix.firewall = {
-    enable = true;
-    allowPrivateNetworks = false;
-    extraNftablesRules = [
-      # nixpkgs' resolved.nix opens only UDP to the stub.
-      "ip daddr { 127.0.0.53, 127.0.0.54 } tcp dport 53 accept"
-      # Missing from nixpkgs' private ranges.
-      "ip daddr 100.64.0.0/10 counter drop"
-      "ip6 daddr fc00::/7 counter drop"
-    ];
-  };
-  networking.nftables.flushRuleset = false;
 }

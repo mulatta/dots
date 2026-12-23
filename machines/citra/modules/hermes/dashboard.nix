@@ -1,5 +1,6 @@
 {
   config,
+  lib,
   self,
   ...
 }:
@@ -7,19 +8,10 @@ let
   cask = self.nixosConfigurations.cask.config.networking.naru;
   hermes = config.containers.hermes;
   port = 9120;
+  dashboardPort = hermes.config.systemd.services.hermes-dashboard.environment.DASHBOARD_PORT;
 in
 {
-  containers.hermes.config = {
-    services.hermes.dashboard = {
-      host = "0.0.0.0";
-      publicUrl = "https://hermes.mulatta.io";
-      oidc = {
-        issuer = "https://idm.mulatta.io/oauth2/openid/hermes";
-        clientId = "hermes";
-      };
-    };
-    networking.firewall.allowedTCPPorts = [ hermes.config.services.hermes.dashboard.port ];
-  };
+  containers.hermes.config.networking.firewall.allowedTCPPorts = [ (lib.toInt dashboardPort) ];
 
   services.nginx.enable = true;
   services.nginx.virtualHosts."hermes.mulatta.io" = {
@@ -39,10 +31,9 @@ in
       deny all;
     '';
     locations."/" = {
-      proxyPass = "http://${hermes.localAddress}:${toString hermes.config.services.hermes.dashboard.port}";
+      proxyPass = "http://${hermes.localAddress}:${dashboardPort}";
       proxyWebsockets = true;
       recommendedProxySettings = false;
-      # Hermes issues Secure session cookies only when the forwarded scheme stays https.
       extraConfig = ''
         proxy_set_header Host hermes.mulatta.io;
         proxy_set_header X-Forwarded-Host hermes.mulatta.io;
