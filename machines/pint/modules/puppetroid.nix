@@ -11,11 +11,24 @@ let
     send = "listed";
     tokenHash = vars.puppetroid-client-hermes.files.hash.value;
   };
+  clientToken = {
+    files.token.secret = true;
+    files.hash.secret = false;
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.openssl
+    ];
+    script = ''
+      openssl rand -hex 32 | tr -d '\n' > "$out/token"
+      printf 'sha256:%s' "$(sha256sum < "$out/token" | cut -d ' ' -f 1)" > "$out/hash"
+    '';
+  };
 in
 {
   imports = [
     self.inputs.puppetroid.nixosModules.default
     self.inputs.puppetroid.nixosModules.sms
+    self.inputs.puppetroid.nixosModules.calls
     self.inputs.puppetroid.nixosModules.kakaotalk
   ];
 
@@ -45,19 +58,10 @@ in
     '';
   };
 
-  clan.core.vars.generators.puppetroid-client-hermes = {
+  clan.core.vars.generators.puppetroid-client-hermes = clientToken // {
     share = true;
-    files.token.secret = true;
-    files.hash.secret = false;
-    runtimeInputs = [
-      pkgs.coreutils
-      pkgs.openssl
-    ];
-    script = ''
-      openssl rand -hex 32 | tr -d '\n' > "$out/token"
-      printf 'sha256:%s' "$(sha256sum < "$out/token" | cut -d ' ' -f 1)" > "$out/hash"
-    '';
   };
+  clan.core.vars.generators.puppetroid-client-calls-test = clientToken;
 
   clan.core.vars.generators.puppetroid-audit = {
     files.hash-key.restartUnits = [ "puppetroid.service" ];
@@ -179,6 +183,14 @@ in
         enable = true;
         listen = "${config.networking.naru.ipv4}:${toString config.mulatta.reach.puppetroid-kakaotalk.port}";
         inherit clients;
+      };
+    };
+    adapters.calls = {
+      device = "phone";
+      calls = {
+        enable = true;
+        country = "+82";
+        clients.test.tokenHash = vars.puppetroid-client-calls-test.files.hash.value;
       };
     };
     adapters.sms = {
