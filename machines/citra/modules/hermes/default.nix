@@ -60,6 +60,7 @@ let
       settings ? { },
       environment ? { },
       secrets ? { },
+      source ? null,
     }:
     let
       servers = lib.getAttrs mcp mcpCatalog;
@@ -70,6 +71,8 @@ let
       otherPlugins = removeAttrs selected (lib.attrNames memoryProviders);
     in
     {
+      sourceDir = if source == null then null else "${cloneDir source.url}/${source.path}";
+      inherit source;
       # Hermes keeps its default profile in its home itself and every other one below profiles/.
       home = if name == "noa" then hermesHome else "${hermesHome}/profiles/${name}";
       plugins = selected;
@@ -86,6 +89,9 @@ let
           ) servers;
         }
         (lib.mapAttrs' (provider: _: lib.nameValuePair "memory" { inherit provider; }) memoryProviders)
+        (lib.optionalAttrs (source != null) {
+          skills.create_dir = "${cloneDir source.url}/${source.path}/skills";
+        })
         (lib.optionalAttrs (otherPlugins != { }) { plugins.enabled = lib.attrNames otherPlugins; })
         settings
       ];
@@ -97,9 +103,16 @@ let
         // secrets;
     };
 
-  credentials = lib.concatMapAttrs (
-    name: profile: lib.mapAttrs' (env: lib.nameValuePair "${name}.${env}") profile.secrets
-  ) profiles;
+  cloneDir = url: "${stateDir}/sources/${lib.strings.sanitizeDerivationName url}";
+  sourced = lib.filterAttrs (_: profile: profile.source != null) profiles;
+  sourceUrls = lib.unique (lib.mapAttrsToList (_: profile: profile.source.url) sourced);
+  sourceKey = "hermes-sources.ssh-key";
+
+  credentials =
+    lib.concatMapAttrs (
+      name: profile: lib.mapAttrs' (env: lib.nameValuePair "${name}.${env}") profile.secrets
+    ) profiles
+    // lib.optionalAttrs (sourced != { }) { ${sourceKey} = vars.hermes-sources.files.ssh-key; };
 
   restartUnits = [ "container@hermes.service" ];
 
@@ -132,10 +145,11 @@ let
 
   agentService = description: args: {
     inherit description;
-    wantedBy = [ "multi-user.target" ];
+    wantedBy = [ "hermes.target" ];
     requires = [ "hermes-env.service" ];
     after = [
       "hermes-env.service"
+      "hermes-sources.service"
       "network-online.target"
     ];
     wants = [ "network-online.target" ];
@@ -171,6 +185,14 @@ in
     };
     hindsight.files.api-key = { inherit restartUnits; };
     youtube-mcp.files.token = { inherit restartUnits; };
+    hermes-sources = lib.mkIf (sourced != { }) {
+      files.ssh-key = { inherit restartUnits; };
+      files."ssh-key.pub".secret = false;
+      runtimeInputs = [ pkgs.openssh ];
+      script = ''
+        ssh-keygen -q -t ed25519 -N "" -C hermes-sources -f "$out/ssh-key"
+      '';
+    };
   };
 
   assertions = lib.mapAttrsToList (name: file: {
@@ -180,6 +202,19 @@ in
 
   inherit users;
   systemd.tmpfiles.rules = [ "d ${stateDir} 0750 hermes hermes -" ];
+
+  # The host configures its side of the link only after the container has booted.
+  systemd.services.hermes-start = {
+    description = "Start Hermes once its container has a network";
+    wantedBy = [ "container@hermes.service" ];
+    bindsTo = [ "container@hermes.service" ];
+    after = [ "container@hermes.service" ];
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+      ExecStart = "${config.systemd.package}/bin/systemctl --machine=hermes start --no-block hermes.target";
+    };
+  };
 
   containers.hermes = {
     autoStart = true;
@@ -250,6 +285,8 @@ in
       );
       environment.etc."hermes/.env".text = toEnvFile global.environment;
 
+      systemd.targets.hermes.description = "Hermes and its git sources";
+
       systemd.services = {
         hermes-env = {
           description = "Environment files of the Hermes profiles";
@@ -281,6 +318,51 @@ in
                   *) touch "$home/gateway.parked" ;;
                 esac
               done
+              ${lib.optionalString (sourced != { }) ''
+                cat "$CREDENTIALS_DIRECTORY/${sourceKey}" > /run/hermes/ssh-key
+              ''}
+            '';
+          };
+        };
+
+        hermes-sources = lib.mkIf (sourced != { }) {
+          description = "Git sources of the Hermes profiles";
+          wantedBy = [ "hermes.target" ];
+          requires = [ "hermes-env.service" ];
+          after = [
+            "hermes-env.service"
+            "network-online.target"
+          ];
+          wants = [ "network-online.target" ];
+          path = [
+            pkgs.git
+            pkgs.openssh
+          ];
+          environment = {
+            HOME = stateDir;
+            GIT_TERMINAL_PROMPT = "0";
+          };
+          serviceConfig = hardening // {
+            Type = "oneshot";
+            RemainAfterExit = true;
+            ExecStart = pkgs.writeShellScript "hermes-sources" ''
+              set -euo pipefail
+              ${lib.concatMapStrings (url: ''
+                if [ ! -e ${cloneDir url}/.git ]; then
+                  git clone \
+                    -c core.sshCommand="ssh -i /run/hermes/ssh-key -o StrictHostKeyChecking=accept-new" \
+                    -c user.name=hermes -c user.email=hermes@localhost \
+                    -- ${lib.escapeShellArg url} ${cloneDir url}
+                fi
+              '') sourceUrls}
+              ${lib.concatMapAttrsStringSep "" (_: { home, sourceDir, ... }: ''
+                ls ${sourceDir}/SOUL.md
+                if [ -e ${home}/SOUL.md ] && [ ! -L ${home}/SOUL.md ]; then
+                  echo "${home}/SOUL.md is not in git yet. Move it to ${sourceDir}." >&2
+                  exit 1
+                fi
+                ln -sfn ${sourceDir}/SOUL.md ${home}/SOUL.md
+              '') sourced}
             '';
           };
         };
