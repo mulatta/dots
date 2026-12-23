@@ -35,6 +35,7 @@ in
     matchConfig.Name = iface;
     linkConfig.Unmanaged = true;
   };
+  boot.kernel.sysctl."net.ipv6.conf.${iface}.accept_ra" = 0;
   networking.firewall.interfaces.${iface} = {
     allowedTCPPorts = [
       53
