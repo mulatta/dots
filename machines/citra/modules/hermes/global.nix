@@ -9,7 +9,14 @@
   settings = {
     # Codex CLI and Claude Code use single-use refresh tokens, so sharing them logs one out.
     auth.adopt_external_logins = false;
-    onboarding.profile_build = "off";
+    onboarding = {
+      profile_build = "off";
+      # Hermes cannot save its "seen" marks in a config from the store, so the tips would repeat.
+      seen = {
+        busy_input_prompt = true;
+        tool_progress_prompt = true;
+      };
+    };
     web.search_backend = "searxng";
     compression.codex_gpt55_autoraise_notice = false;
     auxiliary =
