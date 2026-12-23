@@ -10,16 +10,12 @@
     auth.adopt_external_logins = false;
     onboarding.profile_build = "off";
     web.search_backend = "searxng";
-    compression = {
-      codex_gpt55_autoraise = true;
-      codex_gpt55_autoraise_notice = false;
-    };
+    compression.codex_gpt55_autoraise_notice = false;
     auxiliary =
       lib.genAttrs
         [
           "vision"
           "compression"
-          "skills_hub"
           "approval"
           "mcp"
           "title_generation"
@@ -35,14 +31,7 @@
           provider = "openai-codex";
           model = "gpt-6-luna";
           reasoning_effort = "low";
-        })
-      // {
-        memory_query_rewrite = {
-          provider = "openai-codex";
-          model = "gpt-6-luna";
-          reasoning_effort = "none";
-        };
-      };
+        });
 
     gateway.platforms.discord.gateway_restart_notification = false;
     display.platforms.discord = {
@@ -57,7 +46,6 @@
         self_hosted = {
           issuer = "https://idm.mulatta.io/oauth2/openid/hermes";
           client_id = "hermes";
-          scopes = "openid profile email";
         };
       };
     };
@@ -66,8 +54,6 @@
   environment = {
     HERMES_MEDIA_ALLOW_DIRS = "${stateDir}/workspace";
     DISCORD_ALLOWED_USERS = "529227359866322945";
-    DISCORD_REQUIRE_MENTION = "true";
-    DISCORD_AUTO_THREAD = "true";
     BROWSER_CDP_URL = hostUrl "neko-cdp";
     HINDSIGHT_API_URL = hostUrl "hindsight-api";
     HINDSIGHT_MODE = "local_external";
