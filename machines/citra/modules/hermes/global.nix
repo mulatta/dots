@@ -1,5 +1,6 @@
 # /etc/hermes applies to every profile, and no profile can override it: https://hermes-agent.nousresearch.com/docs/user-guide/managed-scope
 {
+  config,
   lib,
   stateDir,
   hostUrl,
@@ -41,6 +42,7 @@
 
     dashboard = {
       public_url = "https://hermes.mulatta.io";
+      trusted_proxies = [ config.containers.hermes.hostAddress ];
       oauth = {
         provider = "self-hosted";
         self_hosted = {

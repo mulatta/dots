@@ -39,6 +39,7 @@ let
 
   global = import ./global.nix {
     inherit
+      config
       lib
       stateDir
       hostUrl
