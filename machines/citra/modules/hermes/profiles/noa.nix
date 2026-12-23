@@ -8,7 +8,11 @@
     "sparkyfitness"
     "youtube"
   ];
-  plugins = [ "hindsight" ];
+  plugins = [
+    "hindsight"
+    "puppetroid-kakaotalk"
+    "puppetroid-sms"
+  ];
 
   settings = {
     model = {
@@ -16,14 +20,28 @@
       provider = "openai-codex";
     };
     agent.reasoning_effort = "low";
-    gateway.platforms.discord.home_channel = {
-      platform = "discord";
-      chat_id = "1557515680918675469";
+    display.busy_input_mode = "queue";
+    gateway.platforms = {
+      discord.home_channel = {
+        platform = "discord";
+        chat_id = "1557515680918675469";
+      };
+      puppetroid-kakaotalk = {
+        allow_admin_from = "\${env:PUPPETROID_KAKAOTALK_ADMIN_USERS}";
+        # The owner names the chat `me` on pint with `chats alias`, so no KakaoTalk ID is written here.
+        home_channel = {
+          platform = "puppetroid-kakaotalk";
+          chat_id = "me";
+        };
+      };
     };
   };
 
   environment = {
     HINDSIGHT_BANK_ID = "hermes";
+    # The allowlists of the adapters on pint decide which chats arrive.
+    PUPPETROID_KAKAOTALK_ALLOW_ALL_USERS = "true";
+    PUPPETROID_SMS_ALLOW_ALL_USERS = "true";
     DISCORD_FREE_RESPONSE_CHANNELS = lib.concatStringsSep "," (
       lib.attrValues {
         noa = "1558545862228058273";
@@ -32,5 +50,8 @@
     );
   };
 
-  secrets.DISCORD_BOT_TOKEN = vars.hermes-discord.files.bot-token;
+  secrets = {
+    DISCORD_BOT_TOKEN = vars.hermes-discord.files.bot-token;
+    PUPPETROID_KAKAOTALK_ADMIN_USERS = vars.hermes-kakaotalk-admin.files.sender-keys;
+  };
 }

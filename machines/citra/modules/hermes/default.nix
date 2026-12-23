@@ -46,7 +46,16 @@ let
       ;
   };
   mcpCatalog = import ./mcp.nix { inherit vars hostUrl; };
-  pluginCatalog = import ./plugins.nix { inherit vars aiPkgs; };
+  pluginCatalog = import ./plugins.nix {
+    inherit
+      lib
+      vars
+      hostUrl
+      aiPkgs
+      hermes-agent
+      ;
+    puppetroidPkgs = self.inputs.puppetroid.packages.${pkgs.stdenv.hostPlatform.system};
+  };
 
   profiles = lib.genAttrs [ "noa" ] (
     name: compose name (import (./profiles + "/${name}.nix") { inherit lib vars; })
@@ -76,28 +85,31 @@ let
       # Hermes keeps its default profile in its home itself and every other one below profiles/.
       home = if name == "noa" then hermesHome else "${hermesHome}/profiles/${name}";
       plugins = selected;
-      settings = lib.foldl' lib.recursiveUpdate { } [
-        {
-          terminal.cwd = "${stateDir}/workspace";
-          mcp_servers = lib.mapAttrs (
-            server:
-            { settings, ... }@entry:
-            settings
-            // lib.optionalAttrs (entry ? token) {
-              headers.Authorization = "Bearer \${${tokenName server}}";
-            }
-          ) servers;
-          command_allowlist = lib.concatLists (
-            lib.mapAttrsToList (server: entry: map (tool: "mcp:${server}/${tool}") (entry.allow or [ ])) servers
-          );
-        }
-        (lib.mapAttrs' (provider: _: lib.nameValuePair "memory" { inherit provider; }) memoryProviders)
-        (lib.optionalAttrs (source != null) {
-          skills.create_dir = "${cloneDir source.url}/${source.path}/skills";
-        })
-        (lib.optionalAttrs (otherPlugins != { }) { plugins.enabled = lib.attrNames otherPlugins; })
-        settings
-      ];
+      settings = lib.foldl' lib.recursiveUpdate { } (
+        [
+          {
+            terminal.cwd = "${stateDir}/workspace";
+            mcp_servers = lib.mapAttrs (
+              server:
+              { settings, ... }@entry:
+              settings
+              // lib.optionalAttrs (entry ? token) {
+                headers.Authorization = "Bearer \${${tokenName server}}";
+              }
+            ) servers;
+            command_allowlist = lib.concatLists (
+              lib.mapAttrsToList (server: entry: map (tool: "mcp:${server}/${tool}") (entry.allow or [ ])) servers
+            );
+          }
+          (lib.mapAttrs' (provider: _: lib.nameValuePair "memory" { inherit provider; }) memoryProviders)
+          (lib.optionalAttrs (source != null) {
+            skills.create_dir = "${cloneDir source.url}/${source.path}/skills";
+          })
+          (lib.optionalAttrs (otherPlugins != { }) { plugins.enabled = lib.attrNames otherPlugins; })
+        ]
+        ++ lib.mapAttrsToList (_: plugin: plugin.settings or { }) selected
+        ++ [ settings ]
+      );
       environment =
         lib.concatMapAttrs (_: plugin: (plugin.environment or (_: { })) name) selected // environment;
       secrets =
@@ -188,6 +200,27 @@ in
     };
     hindsight.files.api-key = { inherit restartUnits; };
     youtube-mcp.files.token = { inherit restartUnits; };
+    hermes-kakaotalk-admin = {
+      prompts.sender-keys = prompt "The owner's KakaoTalk sender key, from `chats senders` on pint";
+      files.sender-keys = { inherit restartUnits; };
+    };
+    # The one client token that both of pint's chat adapters accept.
+    puppetroid-client-hermes = {
+      share = true;
+      files.token = {
+        secret = true;
+        inherit restartUnits;
+      };
+      files.hash.secret = false;
+      runtimeInputs = [
+        pkgs.coreutils
+        pkgs.openssl
+      ];
+      script = ''
+        openssl rand -hex 32 | tr -d '\n' > "$out/token"
+        printf 'sha256:%s' "$(sha256sum < "$out/token" | cut -d ' ' -f 1)" > "$out/hash"
+      '';
+    };
     hermes-sources = lib.mkIf (sourced != { }) {
       files.ssh-key = { inherit restartUnits; };
       files."ssh-key.pub".secret = false;

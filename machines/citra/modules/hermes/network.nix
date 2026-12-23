@@ -1,13 +1,28 @@
-{ config, lib, ... }:
+{
+  config,
+  lib,
+  self,
+  ...
+}:
 let
   inherit (config.containers.hermes) hostAddress;
   iface = "ve-hermes";
+  pint = self.nixosConfigurations.pint.config;
   loopbackServices = {
     hindsight-api = lib.toInt config.systemd.services.hindsight-api.environment.HINDSIGHT_API_PORT;
     searxng = config.services.searx.settings.server.port;
     neko-cdp = config.mulatta.reach.neko-cdp.port;
     youtube-mcp = config.services.flakelets.services.youtube-mcp.settings.port;
   };
+  relays =
+    lib.mapAttrs (_: port: {
+      host = "127.0.0.1";
+      inherit port;
+    }) loopbackServices
+    // lib.genAttrs [ "puppetroid-kakaotalk" "puppetroid-sms" ] (name: {
+      host = pint.networking.naru.ipv4;
+      inherit (pint.mulatta.reach.${name}) port;
+    });
 in
 {
   networking.nat = {
@@ -24,7 +39,7 @@ in
     allowedTCPPorts = [
       53
     ]
-    ++ lib.attrValues loopbackServices;
+    ++ lib.mapAttrsToList (_: relay: relay.port) relays;
     allowedUDPPorts = [ 53 ];
   };
   services.resolved.settings.Resolve.DNSStubListenerExtra = hostAddress;
@@ -41,23 +56,23 @@ in
     '';
   };
   systemd.sockets = lib.mapAttrs' (
-    name: port:
+    name: relay:
     lib.nameValuePair "hermes-proxy-${name}" {
       wantedBy = [ "sockets.target" ];
-      listenStreams = [ "${hostAddress}:${toString port}" ];
+      listenStreams = [ "${hostAddress}:${toString relay.port}" ];
       socketConfig.FreeBind = true;
     }
-  ) loopbackServices;
+  ) relays;
   systemd.services = lib.mapAttrs' (
-    name: port:
+    name: relay:
     lib.nameValuePair "hermes-proxy-${name}" {
       serviceConfig = {
-        ExecStart = "${config.systemd.package}/lib/systemd/systemd-socket-proxyd 127.0.0.1:${toString port}";
+        ExecStart = "${config.systemd.package}/lib/systemd/systemd-socket-proxyd ${relay.host}:${toString relay.port}";
         DynamicUser = true;
         PrivateTmp = true;
       };
     }
-  ) loopbackServices;
+  ) relays;
 
   # FODs run in the host namespace and would bypass the container's isolation.
   nix.firewall = {

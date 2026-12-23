@@ -23,6 +23,7 @@
         tool_progress_prompt = true;
       };
     };
+    display.busy_ack_enabled = false;
     web.search_backend = "searxng";
     auxiliary =
       lib.genAttrs
