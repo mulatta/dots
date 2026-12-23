@@ -15,6 +15,11 @@ in
     internalInterfaces = [ iface ];
     externalInterface = "enp10s0";
   };
+  # systemd's own network file for ve-* adds addresses and a masquerade, which hide hostAddress from the container.
+  systemd.network.networks."10-${iface}" = {
+    matchConfig.Name = iface;
+    linkConfig.Unmanaged = true;
+  };
   networking.firewall.interfaces.${iface} = {
     allowedTCPPorts = [
       53
