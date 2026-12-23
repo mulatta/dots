@@ -18,7 +18,6 @@
       };
     };
     web.search_backend = "searxng";
-    compression.codex_gpt55_autoraise_notice = false;
     auxiliary =
       lib.genAttrs
         [
