@@ -9,6 +9,12 @@
   settings = {
     # Codex CLI and Claude Code use single-use refresh tokens, so sharing them logs one out.
     auth.adopt_external_logins = false;
+    # The answer "No thanks", which Hermes cannot save here. Without the version it asks again.
+    telemetry.shared_metrics = {
+      enabled = false;
+      send = false;
+      offer_version = 2;
+    };
     onboarding = {
       profile_build = "off";
       # Hermes cannot save its "seen" marks in a config from the store, so the tips would repeat.
