@@ -16,8 +16,8 @@ service that runs on cask keeps its vhost in its own module, `../<service>.nix`.
 
 ## What every vhost gets
 
-`default.nix` and `nixosModules/nginx.nix` set these. A vhost does not repeat
-them.
+`default.nix` and `nixosModules/nginx/default.nix` set these. A vhost does not
+repeat them.
 
 - nginx listens on ports 80 and 443 of every IPv4 address and of both Naru
   addresses. The status page listens on loopback only. The `_` vhost answers a

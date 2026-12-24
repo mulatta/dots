@@ -16,7 +16,7 @@
     ./firewall.nix
     ./i18n.nix
     ./minimal-docs.nix
-    ./nginx.nix
+    ./nginx
     ./miniflux
     ./nftables.nix
     ./sctp.nix

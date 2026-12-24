@@ -115,7 +115,7 @@ in
         ./logs.nix
         ../../../nixosModules/firewall.nix
         ../../../nixosModules/nftables.nix
-        ../../../nixosModules/nginx.nix
+        ../../../nixosModules/nginx
         self.inputs.dure.nixosModules.ca
       ];
 
