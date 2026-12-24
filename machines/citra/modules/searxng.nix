@@ -15,7 +15,10 @@
     configureNginx = false;
     settings = {
       use_default_settings = true;
-      general.debug = false;
+      general = {
+        debug = false;
+        contact_url = "https://mulatta.io";
+      };
       server = {
         bind_address = "127.0.0.1";
         port = 8888;
