@@ -7,6 +7,7 @@
 }:
 let
   port = 28981;
+  mcpPort = 28982;
   uiDomain = "paperless.mulatta.io";
   apiDomain = "paperless-api.mulatta.io";
   kanidmDomain = "idm.mulatta.io";
@@ -132,6 +133,11 @@ in
     from = [ config.mulatta.gateway ];
   };
 
+  mulatta.reach.paperless-mcp = {
+    port = mcpPort;
+    from = [ "citra" ];
+  };
+
   clan.core.vars.generators.paperless-mcp = {
     files.env = {
       secret = true;
@@ -152,7 +158,7 @@ in
     after = [ "paperless-web.service" ];
     environment = {
       PAPERLESS_BASE_URL = "http://localhost:${toString port}";
-      MCP_PORT = "28982";
+      MCP_PORT = toString mcpPort;
       DOTNET_hostBuilder__reloadConfigOnChange = "false";
     };
     serviceConfig = {
