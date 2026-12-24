@@ -1,6 +1,5 @@
 {
   config,
-  lib,
   self,
   ...
 }:
@@ -8,10 +7,9 @@ let
   cask = self.nixosConfigurations.cask.config.networking.naru;
   hermes = config.containers.hermes;
   port = 9120;
-  dashboardPort = hermes.config.systemd.services.hermes-dashboard.environment.DASHBOARD_PORT;
 in
 {
-  containers.hermes.config.networking.firewall.allowedTCPPorts = [ (lib.toInt dashboardPort) ];
+  containers.hermes.config.networking.firewall.allowedTCPPorts = [ port ];
 
   services.nginx.enable = true;
   services.nginx.virtualHosts."hermes.mulatta.io" = {
@@ -31,7 +29,7 @@ in
       deny all;
     '';
     locations."/" = {
-      proxyPass = "http://${hermes.localAddress}:${dashboardPort}";
+      proxyPass = "http://${hermes.localAddress}:${toString port}";
       proxyWebsockets = true;
       recommendedProxySettings = false;
       extraConfig = ''
@@ -46,7 +44,7 @@ in
     };
   };
 
-  mulatta.reach.hermes-dashboard = {
+  mulatta.reach.hermes-webapp = {
     inherit port;
     from = [ config.mulatta.gateway ];
   };

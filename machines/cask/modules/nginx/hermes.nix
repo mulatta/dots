@@ -6,7 +6,7 @@
     mulatta.securityHeaders = "deny";
 
     locations."/" = {
-      proxyPass = reach "citra" "hermes-dashboard";
+      proxyPass = reach "citra" "hermes-webapp";
       proxyWebsockets = true;
       extraConfig = ''
         proxy_buffering off;

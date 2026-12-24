@@ -170,7 +170,7 @@ let
 in
 {
   imports = [
-    ./dashboard.nix
+    ./webapp.nix
     ./network.nix
   ];
 
@@ -368,10 +368,6 @@ in
         };
 
         hermes-gateway = agentService "Hermes Agent messaging gateway" "gateway run";
-        hermes-dashboard = lib.mkMerge [
-          (agentService "Hermes Agent web dashboard" "dashboard --host 0.0.0.0 --port \${DASHBOARD_PORT} --no-open --skip-build")
-          { environment.DASHBOARD_PORT = "9119"; }
-        ];
       };
     };
   };

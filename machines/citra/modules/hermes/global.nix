@@ -47,8 +47,13 @@
       tool_progress = "off";
     };
 
-    dashboard = {
+    webapp = {
+      enabled = true;
+      host = "0.0.0.0";
+      inherit (config.mulatta.reach.hermes-webapp) port;
       public_url = "https://hermes.mulatta.io";
+    };
+    dashboard = {
       trusted_proxies = [ config.containers.hermes.hostAddress ];
       oauth = {
         provider = "self-hosted";
