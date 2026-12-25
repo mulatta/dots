@@ -675,4 +675,23 @@ bindkey '^[e' edit-command-line
 
 export PATH="$HOME/.local/bin:$PATH"
 
+if (( $+commands[macism] )); then
+  autoload -Uz add-zsh-hook
+  # The macOS input source is global, so it changes only while the terminal reports focus.
+  _focus_report_on() { printf '\e[?1004h' }
+  _focus_report_off() { printf '\e[?1004l' }
+  add-zsh-hook precmd _focus_report_on
+  add-zsh-hook preexec _focus_report_off
+
+  _focus_in() { macism com.apple.keylayout.ABC &>/dev/null &! }
+  _focus_out() { : }
+  zle -N _focus_in
+  zle -N _focus_out
+  for keymap in main hxins hxnor; do
+    bindkey -M $keymap '^[[I' _focus_in 2>/dev/null
+    bindkey -M $keymap '^[[O' _focus_out 2>/dev/null
+  done
+  unset keymap
+fi
+
 if command -v wt >/dev/null 2>&1; then eval "$(command wt config shell init zsh)"; fi

@@ -1,6 +1,6 @@
 { pkgs, lib, ... }:
 {
-  home.packages = [ pkgs.keymapp ];
+  home.packages = [ pkgs.keymapp ] ++ lib.optionals pkgs.stdenv.hostPlatform.isDarwin [ pkgs.macism ];
 
   # Karabiner replaces a symlinked karabiner.json with a regular file at runtime.
   home.activation.karabiner = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin (
