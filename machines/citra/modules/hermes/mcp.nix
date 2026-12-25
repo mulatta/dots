@@ -18,5 +18,21 @@
       url = "${hostUrl "youtube-mcp"}/mcp";
       trust = "untrusted";
     };
+    allow = [
+      "youtube_list_playlists"
+      "youtube_get_playlist"
+      "youtube_get_playlist_details"
+      "youtube_get_watch_later"
+      "youtube_get_liked_videos"
+      "youtube_get_watch_history"
+      "youtube_list_subscriptions"
+      "youtube_get_channel_videos"
+      "youtube_get_subscription_feed"
+      "youtube_get_home_feed"
+      "youtube_get_up_next"
+      "youtube_get_notifications"
+      "youtube_get_comments"
+      "youtube_get_comment_replies"
+    ];
   };
 }

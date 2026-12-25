@@ -87,6 +87,9 @@ let
               headers.Authorization = "Bearer \${${tokenName server}}";
             }
           ) servers;
+          command_allowlist = lib.concatLists (
+            lib.mapAttrsToList (server: entry: map (tool: "mcp:${server}/${tool}") (entry.allow or [ ])) servers
+          );
         }
         (lib.mapAttrs' (provider: _: lib.nameValuePair "memory" { inherit provider; }) memoryProviders)
         (lib.optionalAttrs (source != null) {
