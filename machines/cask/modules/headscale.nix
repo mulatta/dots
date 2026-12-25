@@ -9,6 +9,8 @@ let
   domain = "hs.mulatta.io";
   # headscale assigns this at registration; re-registering citra changes it.
   tailnetIPs.citra = "100.64.0.1";
+  # mulatta.tailnetNames also puts a name on the host's certificate, which SIP without TLS does not need.
+  uncertifiedNames.citra = [ "asterisk" ];
   # MagicDNS takes only A and AAAA records, so service names point at addresses.
   extraRecords = lib.concatLists (
     lib.mapAttrsToList (
@@ -17,7 +19,7 @@ let
         name = "${name}.ts.mulatta.io";
         type = "A";
         value = address;
-      }) self.nixosConfigurations.${host}.config.mulatta.tailnetNames
+      }) (self.nixosConfigurations.${host}.config.mulatta.tailnetNames ++ uncertifiedNames.${host} or [ ])
     ) tailnetIPs
   );
   namedHosts = lib.attrNames (
@@ -35,6 +37,18 @@ let
         action = "accept";
         src = [ "seungwon@" ];
         dst = [ "tag:citra:443,8440-8459" ];
+      }
+      {
+        action = "accept";
+        proto = "tcp";
+        src = [ "seungwon@" ];
+        dst = [ "tag:citra:5060" ];
+      }
+      {
+        action = "accept";
+        proto = "udp";
+        src = [ "seungwon@" ];
+        dst = [ "tag:citra:10000-10007" ];
       }
       # psi runs tailscaled in userspace mode, which hands every tailnet port to its loopback.
       {
