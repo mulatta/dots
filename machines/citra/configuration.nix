@@ -12,6 +12,7 @@
     self.inputs.flakelet.nixosModules.flakelet
     ../../nixosModules/postgresql.nix
     ./modules/agentsview.nix
+    ./modules/asterisk
     ./modules/disko.nix
     ./modules/harmonia.nix
     ./modules/hermes
