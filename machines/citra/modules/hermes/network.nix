@@ -1,12 +1,27 @@
-{ config, lib, ... }:
+{
+  config,
+  lib,
+  self,
+  ...
+}:
 let
   inherit (config.containers.hermes) hostAddress;
   iface = "ve-hermes";
-  loopbackServices = {
-    hindsight-api = lib.toInt config.systemd.services.hindsight-api.environment.HINDSIGHT_API_PORT;
-    searxng = config.services.searx.settings.server.port;
-    neko-cdp = config.mulatta.reach.neko-cdp.port;
-    youtube-mcp = config.services.flakelets.services.youtube-mcp.settings.port;
+  onLoopback = port: {
+    host = "127.0.0.1";
+    inherit port;
+  };
+  proxied = {
+    hindsight-api = onLoopback (
+      lib.toInt config.systemd.services.hindsight-api.environment.HINDSIGHT_API_PORT
+    );
+    searxng = onLoopback config.services.searx.settings.server.port;
+    neko-cdp = onLoopback config.mulatta.reach.neko-cdp.port;
+    youtube-mcp = onLoopback config.services.flakelets.services.youtube-mcp.settings.port;
+    paperless-mcp = {
+      host = "malt.n";
+      inherit (self.nixosConfigurations.malt.config.mulatta.reach.paperless-mcp) port;
+    };
   };
 in
 {
@@ -24,7 +39,7 @@ in
     allowedTCPPorts = [
       53
     ]
-    ++ lib.attrValues loopbackServices;
+    ++ lib.mapAttrsToList (_: service: service.port) proxied;
     allowedUDPPorts = [ 53 ];
   };
   services.resolved.settings.Resolve.DNSStubListenerExtra = hostAddress;
@@ -41,23 +56,23 @@ in
     '';
   };
   systemd.sockets = lib.mapAttrs' (
-    name: port:
+    name: service:
     lib.nameValuePair "hermes-proxy-${name}" {
       wantedBy = [ "sockets.target" ];
-      listenStreams = [ "${hostAddress}:${toString port}" ];
+      listenStreams = [ "${hostAddress}:${toString service.port}" ];
       socketConfig.FreeBind = true;
     }
-  ) loopbackServices;
+  ) proxied;
   systemd.services = lib.mapAttrs' (
-    name: port:
+    name: service:
     lib.nameValuePair "hermes-proxy-${name}" {
       serviceConfig = {
-        ExecStart = "${config.systemd.package}/lib/systemd/systemd-socket-proxyd 127.0.0.1:${toString port}";
+        ExecStart = "${config.systemd.package}/lib/systemd/systemd-socket-proxyd ${service.host}:${toString service.port}";
         DynamicUser = true;
         PrivateTmp = true;
       };
     }
-  ) loopbackServices;
+  ) proxied;
 
   # FODs run in the host namespace and would bypass the container's isolation.
   nix.firewall = {

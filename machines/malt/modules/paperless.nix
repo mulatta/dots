@@ -7,6 +7,7 @@
 }:
 let
   port = 28981;
+  mcpPort = 28982;
   uiDomain = "paperless.mulatta.io";
   apiDomain = "paperless-api.mulatta.io";
   kanidmDomain = "idm.mulatta.io";
@@ -82,7 +83,7 @@ in
         tesseract_config = [ "${pkgs.writeText "tesseract-hangul.cfg" "preserve_interword_spaces 1\n"}" ];
       };
       PAPERLESS_TIME_ZONE = "Asia/Seoul";
-      PAPERLESS_ALLOWED_HOSTS = "${uiDomain},${apiDomain}";
+      PAPERLESS_ALLOWED_HOSTS = "${uiDomain},${apiDomain},localhost";
       PAPERLESS_CSRF_TRUSTED_ORIGINS = "https://${uiDomain},https://${apiDomain}";
       PAPERLESS_APPS = "allauth.socialaccount.providers.openid_connect";
       PAPERLESS_DISABLE_REGULAR_LOGIN = true;
@@ -130,5 +131,41 @@ in
   mulatta.reach.paperless = {
     inherit port;
     from = [ config.mulatta.gateway ];
+  };
+
+  mulatta.reach.paperless-mcp = {
+    port = mcpPort;
+    from = [ "citra" ];
+  };
+
+  clan.core.vars.generators.paperless-mcp = {
+    files.env = {
+      secret = true;
+      restartUnits = [ "paperless-mcp.service" ];
+    };
+    prompts.api-token = {
+      description = "API token of a Paperless user limited to what agents may do; MCP callers get all of that user's permissions";
+      type = "hidden";
+    };
+    script = ''
+      printf 'PAPERLESS_API_TOKEN=%s\n' "$(cat "$prompts/api-token")" > "$out/env"
+    '';
+  };
+
+  systemd.services.paperless-mcp = {
+    description = "Paperless MCP server";
+    wantedBy = [ "multi-user.target" ];
+    after = [ "paperless-web.service" ];
+    environment = {
+      PAPERLESS_BASE_URL = "http://localhost:${toString port}";
+      MCP_PORT = toString mcpPort;
+      DOTNET_hostBuilder__reloadConfigOnChange = "false";
+    };
+    serviceConfig = {
+      ExecStart = lib.getExe self.packages.${pkgs.stdenv.hostPlatform.system}.paperless-mcp;
+      EnvironmentFile = config.clan.core.vars.generators.paperless-mcp.files.env.path;
+      DynamicUser = true;
+      Restart = "on-failure";
+    };
   };
 }
