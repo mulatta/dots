@@ -140,6 +140,7 @@ in
         global.stay_on_while_plugged_in = "3";
         global.protect_battery = "1";
         global.adb_wifi_enabled = "0";
+        global.adb_allowed_connection_time = "0";
         system.screen_off_timeout = "15000";
         system.SOFTWARE_UPDATE_WIFI_ONLY2 = "0";
         system.rcs_user_setting = "0";
