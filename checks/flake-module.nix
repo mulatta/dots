@@ -35,15 +35,12 @@
           ) config.packages;
           devShells = lib.mapAttrs' (name: lib.nameValuePair "devShell-${name}") config.devShells;
 
-          nixosModules = lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux (
-            lib.mapAttrs' (name: lib.nameValuePair "nixosModule-${name}") {
-              agentsview = pkgs.callPackage ../nixosModules/agentsview/tests/full.nix { inherit self; };
-              agentsview-minimal = pkgs.callPackage ../nixosModules/agentsview/tests/minimal.nix {
-                inherit self;
-              };
-              rustic-zfs = pkgs.callPackage ../nixosModules/rustic/tests/zfs.nix { };
-            }
-          );
+          nixosTests = lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
+            agentsview = pkgs.testers.runNixOSTest (
+              import ../nixosModules/agentsview/test.nix { inherit self; }
+            );
+            rustic = pkgs.testers.runNixOSTest ../nixosModules/rustic/test.nix;
+          };
 
         in
         nixosMachines
@@ -52,6 +49,6 @@
         // packageTests
         // devShells
         // homeConfigurations
-        // nixosModules;
+        // nixosTests;
     };
 }
