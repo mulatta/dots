@@ -118,6 +118,11 @@ in
         assert seen["sign-in page"] == "stalwart.mulatta.io", seen
         assert ["PUT", 200] in seen["refresh"], seen
 
+    with subtest("a banned client stays out, whatever address it names"):
+        answers = probe("forge-after-ban")
+        report("answers to a banned client", answers)
+        assert set(answers.values()) == {403}, answers
+
     cask.copy_from_machine("/tmp/shots")
   '';
 }

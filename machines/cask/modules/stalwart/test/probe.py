@@ -18,6 +18,7 @@ from typing import Any
 
 MAIL = "mail.mulatta.io"
 WEBMAIL = f"https://{MAIL}"
+STALWART = "https://stalwart.mulatta.io"
 IDM = "https://idm.mulatta.io"
 IDM_TOKEN = Path("/run/idm-admin-token")
 TLS = ssl.create_default_context()
@@ -222,6 +223,22 @@ def subjects(user: str, password: str) -> list[str]:
     return sorted(found)
 
 
+def forge_after_ban() -> dict[str, int]:
+    """Get banned as a scanner, then come back under made-up addresses."""
+    http("GET", f"{STALWART}/form/made-up.php")
+    return {
+        f"{url} {headers}": http("GET", f"{url}/jmap/session", headers=headers)[0]
+        for url in (STALWART, WEBMAIL)
+        for headers in (
+            {},
+            {"Forwarded": "for=192.0.2.1"},
+            {"Forwarded": "for=127.0.0.1"},
+            {"X-Forwarded-For": "192.0.2.1"},
+            {"X-Forwarded-For": "127.0.0.1"},
+        )
+    }
+
+
 COMMANDS = {
     "idm-admin": idm_admin,
     "unix-password": unix_password,
@@ -230,6 +247,7 @@ COMMANDS = {
     "send": send,
     "deliver": deliver,
     "subjects": subjects,
+    "forge-after-ban": forge_after_ban,
 }
 
 if __name__ == "__main__":

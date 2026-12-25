@@ -394,10 +394,13 @@ in
     locations."/" = {
       proxyPass = "http://${httpAddr}";
       proxyWebsockets = true;
+      recommendedProxySettings = false;
       extraConfig = ''
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        # Stalwart takes the first address of either header for the client's.
+        proxy_set_header Forwarded "";
+        proxy_set_header X-Forwarded-For $remote_addr;
         proxy_set_header X-Forwarded-Proto $scheme;
         client_max_body_size 50M;
         proxy_read_timeout 3600s;

@@ -12,7 +12,9 @@ let
   stalwartProxyExtraConfig = ''
     proxy_set_header Host ${stalwartDomain};
     proxy_set_header X-Real-IP $remote_addr;
-    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    # Stalwart takes the first address of either header for the client's.
+    proxy_set_header Forwarded "";
+    proxy_set_header X-Forwarded-For $remote_addr;
     proxy_set_header X-Forwarded-Proto $scheme;
   '';
   stalwartProxyLocation = {
