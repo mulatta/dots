@@ -45,6 +45,7 @@
         ps.icalendar
         ps.invoke
         ps.miniflux
+        ps.playwright
         ps.psycopg
         ps.pytest
         ps.python-dateutil

@@ -40,6 +40,9 @@
               import ../nixosModules/agentsview/test.nix { inherit self; }
             );
             rustic = pkgs.testers.runNixOSTest ../nixosModules/rustic/test.nix;
+            stalwart = pkgs.testers.runNixOSTest (
+              import ../machines/cask/modules/stalwart/test.nix { inherit self; }
+            );
           };
 
         in
