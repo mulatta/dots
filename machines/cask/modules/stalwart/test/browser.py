@@ -68,7 +68,7 @@ def enrol(chromium: str, link: str) -> str:
 
 
 def webmail(chromium: str, name: str, user: str, password: str = "") -> dict[str, Any]:
-    """Sign in, reload, outlive the access token, sign out."""
+    """Sign in, outlive a server restart and the access token, sign out."""
     seen: dict[str, Any] = {}
 
     with browser(chromium) as (page, devtools, authenticator):
@@ -105,6 +105,13 @@ def webmail(chromium: str, name: str, user: str, password: str = "") -> dict[str
 
         page.reload()
         inbox("reload")
+
+        subprocess.run(["systemctl", "restart", "stalwart.service"], check=True)
+        for url in ("http://127.0.0.1:8080/healthz/live", f"{WEBMAIL}/login"):
+            retry = ["--retry", "30", "--retry-delay", "1", "--retry-all-errors"]
+            subprocess.run(["curl", "-sSf", "-o", "/dev/null", *retry, url], check=True)
+        page.reload()
+        inbox("after a restart")
 
         refreshed = []
         page.on(

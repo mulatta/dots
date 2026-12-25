@@ -75,7 +75,7 @@ in
         "tracer.*"
         "config.local-keys.*"
         "auth.dkim.sign"
-        "oauth.*"
+        "oauth.client-registration.require"
         "session.*"
         "queue.strategy.route.*"
         "queue.route.local.*"
