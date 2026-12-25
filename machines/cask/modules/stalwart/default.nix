@@ -71,6 +71,7 @@ in
         "!server.allowed-ip.*"
         "authentication.*"
         "http.*"
+        "cache.http-auth.size"
         "tracer.*"
         "config.local-keys.*"
         "auth.dkim.sign"
@@ -211,6 +212,9 @@ in
           secret-changed = "entryuuid";
         };
       };
+
+      # Stalwart 0.15 reads this cache only once an entry is out of date, and then forever; 0.16 does not.
+      cache.http-auth.size = 0;
 
       authentication.fallback-admin = {
         user = "admin";

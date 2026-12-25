@@ -163,11 +163,17 @@ def submission(user: str, password: str) -> str:
     return "in"
 
 
-def sign_in(user: str, password: str) -> dict[str, str]:
+def http_sign_in(user: str, password: str) -> dict[str, str]:
     return {
         "jmap": jmap(user, password),
         "caldav": dav(user, password, "cal"),
         "carddav": dav(user, password, "card"),
+    }
+
+
+def sign_in(user: str, password: str) -> dict[str, str]:
+    return {
+        **http_sign_in(user, password),
         "imap": imap(user, password),
         "managesieve": managesieve(user, password),
         "submission": submission(user, password),
@@ -243,6 +249,7 @@ COMMANDS = {
     "idm-admin": idm_admin,
     "unix-password": unix_password,
     "reset-link": reset_link,
+    "http-sign-in": http_sign_in,
     "sign-in": sign_in,
     "send": send,
     "deliver": deliver,

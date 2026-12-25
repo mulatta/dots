@@ -18,6 +18,10 @@ in
       memorySize = 6144;
       diskSize = 4096;
     };
+    # A cached sign-in goes out of date in seconds, not in an hour.
+    specialisation.short-sign-ins.configuration = {
+      services.stalwart.settings.oauth.expiry.token = "5s";
+    };
     environment.systemPackages = [
       (pkgs.writeShellScriptBin "probe" ''exec ${python}/bin/python3 ${./test/probe.py} "$@"'')
       (pkgs.writeShellScriptBin "browser" ''
@@ -32,6 +36,7 @@ in
     import shlex
 
     UNIX_PASSWORD = "Quill-orbit-basalt-7392"
+    NEW_UNIX_PASSWORD = "Fennel-copper-lantern-5160"
     SERVICE_ACCOUNTS = {
         "noa": ("noa-mail/password", ["noa@mulatta.io"]),
         "gitea_notify": ("gitea-mail/password", ["git@mulatta.io"]),
@@ -117,6 +122,22 @@ in
         report("webmail", seen)
         assert seen["sign-in page"] == "stalwart.mulatta.io", seen
         assert ["PUT", 200] in seen["refresh"], seen
+
+    with subtest("a changed password stops working, also when its sign-in was cached"):
+        cask.succeed(
+            "/run/booted-system/specialisation/short-sign-ins/bin/switch-to-configuration test"
+        )
+        cask.wait_for_unit("stalwart-provision.service")
+        before = probe("http-sign-in", "seungwon", UNIX_PASSWORD)
+        assert set(before.values()) == {"in"}, before
+        probe("idm-admin")
+        probe("unix-password", "seungwon", NEW_UNIX_PASSWORD)
+        cask.sleep(6)
+        new = probe("sign-in", "seungwon", NEW_UNIX_PASSWORD)
+        assert set(new.values()) == {"in"}, new
+        old = probe("http-sign-in", "seungwon", UNIX_PASSWORD)
+        report("the old password", old)
+        assert set(old.values()) == {"HTTP 401"}, old
 
     with subtest("a banned client stays out, whatever address it names"):
         answers = probe("forge-after-ban")
