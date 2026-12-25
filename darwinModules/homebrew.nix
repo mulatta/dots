@@ -28,6 +28,7 @@
     "devonthink"
     "gureumkim"
     "hancom-word"
+    "linphone"
     "microsoft-excel"
     "microsoft-powerpoint"
     "microsoft-word"
