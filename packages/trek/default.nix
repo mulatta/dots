@@ -15,16 +15,16 @@
 
 buildNpmPackage (finalAttrs: {
   pname = "trek";
-  version = "5.3.0";
+  version = "5.3.1";
 
   src = fetchFromGitHub {
     owner = "liketrek";
     repo = "TREK";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-v738Jcs3QPdHDzj3rUif1qvOQhgFormIgZJ971TsjBM=";
+    hash = "sha256-E1jmC9HpjEzdAPkGAe544U7Fm8/j4AwfbRebi3Koty8=";
   };
 
-  npmDepsHash = "sha256-/7wAykDQVhV3af6Ua8SngkY6MI8kHLjdVwwotGUMaUw=";
+  npmDepsHash = "sha256-qeoOXn5oBLbwAsvthyDcPafGSrINWDPwxoiHT6R/2Ew=";
 
   inherit nodejs;
 
