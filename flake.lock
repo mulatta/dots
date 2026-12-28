@@ -777,11 +777,11 @@
         "rust-overlay": "rust-overlay"
       },
       "locked": {
-        "lastModified": 1797489424,
-        "narHash": "sha256-Ck85xhML1NB+XvPcyjpuHXb/Y+pwlHBwjV66TvYemow=",
+        "lastModified": 1798094458,
+        "narHash": "sha256-/39sddiAA2NKMijPwGoFv3j6koO7EZPTxXR7wW1KVCg=",
         "owner": "mulatta",
         "repo": "rhwp.nix",
-        "rev": "b790a6bffdc75b36ba85b813bdecdcc9a97e277d",
+        "rev": "f9f7e14f55e2d9190a68a0dea831790542b33f8b",
         "type": "github"
       },
       "original": {
@@ -857,11 +857,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797176844,
-        "narHash": "sha256-1UCh4V8vr2l/OrYeVgwVdDHORYG0XsY0PHi1rqJRqpg=",
+        "lastModified": 1797752985,
+        "narHash": "sha256-7OztTGEjvu6ZBxzPvShvTuGO+hN85R8HHRMrDNWEkFQ=",
         "owner": "oxalica",
         "repo": "rust-overlay",
-        "rev": "620b6d10bec8609fc1978eeab96076a56cbf8221",
+        "rev": "61811966f23788444354669db4eaaa843e5a45fb",
         "type": "github"
       },
       "original": {
