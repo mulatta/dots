@@ -241,28 +241,6 @@
         "type": "github"
       }
     },
-    "fenix": {
-      "inputs": {
-        "nixpkgs": [
-          "tincr",
-          "nixpkgs"
-        ],
-        "rust-analyzer-src": "rust-analyzer-src"
-      },
-      "locked": {
-        "lastModified": 1797511324,
-        "narHash": "sha256-Fr6SIBi9wFWXQQyuuZhwBDgC2AM4iIvbANyMtkPq9/U=",
-        "owner": "nix-community",
-        "repo": "fenix",
-        "rev": "921b377ea827e224bf2b590aabcd2c13fca0e744",
-        "type": "github"
-      },
-      "original": {
-        "owner": "nix-community",
-        "repo": "fenix",
-        "type": "github"
-      }
-    },
     "flake-parts": {
       "inputs": {
         "nixpkgs-lib": [
@@ -815,23 +793,6 @@
         "zsh-helix-mode": "zsh-helix-mode"
       }
     },
-    "rust-analyzer-src": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1797430188,
-        "narHash": "sha256-Vc+1lraRy+kqYo87BcTCQE7aHWGKBHsFIRex/DZ910o=",
-        "owner": "rust-lang",
-        "repo": "rust-analyzer",
-        "rev": "db130ae0da07ba15026514812b6110f71eeb2b2b",
-        "type": "github"
-      },
-      "original": {
-        "owner": "rust-lang",
-        "ref": "nightly",
-        "repo": "rust-analyzer",
-        "type": "github"
-      }
-    },
     "rust-overlay": {
       "inputs": {
         "nixpkgs": [
@@ -1001,17 +962,16 @@
         "crane": [
           "crane"
         ],
-        "fenix": "fenix",
         "nixpkgs": [
           "nixpkgs"
         ]
       },
       "locked": {
-        "lastModified": 1797801128,
-        "narHash": "sha256-0yn5BNtdQi/nNBfKrN+sJtzEWBv+naO2eLbs9wZ70lQ=",
+        "lastModified": 1798405971,
+        "narHash": "sha256-bR5UuGf7b8UMU11HSzkkusaruI6Lmvc6BdUjGwYu0/E=",
         "owner": "Mic92",
         "repo": "tincr",
-        "rev": "ffa64ec2a80441831e641351112e5151b0ddf2db",
+        "rev": "ed705ea85e9c2136ab372af0754dac9d6c4aff1f",
         "type": "github"
       },
       "original": {
