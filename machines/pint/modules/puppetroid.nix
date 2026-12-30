@@ -129,6 +129,8 @@ in
       apps."com.google.android.contactkeys" = { };
       apps."com.google.android.safetycore" = { };
       apps."com.google.android.verifier" = { };
+      # Emergency alerts sound through do not disturb, and their switches are in no settings table.
+      apps."com.google.android.cellbroadcastreceiver".state = "disabled";
       # Installed by hand from Google Play, to try screen scripts on.
       keepApps = [
         "com.coupang.mobile"
