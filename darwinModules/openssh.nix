@@ -55,6 +55,13 @@ in
     Host *.local
       StrictHostKeyChecking accept-new
   '';
+  environment.etc."ssh/ssh_config.d/puppetroid.conf".text = ''
+    Host pint.x
+      ControlMaster auto
+      ControlPath ~/.ssh/control-%C
+      ControlPersist 10m
+  '';
+
   services.openssh.extraConfig = ''
     AllowUsers ${lib.concatMapStringsSep " " (address: "*@${address}") allowedSources}
   '';

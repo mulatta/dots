@@ -36,6 +36,7 @@ in
     pkgs.chatgpt
     aiPkgs.hermes-desktop
     aiPkgs.herdr-app
+    self.inputs.puppetroid.packages.${system}.default
     (pkgs.yt-dlp.override { ffmpeg-headless = pkgs.ffmpeg; })
     pkgs.basalt
     pkgs.czkawka-full

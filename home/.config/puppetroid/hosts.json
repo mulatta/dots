@@ -1,0 +1,6 @@
+{
+  "default": "pint",
+  "hosts": {
+    "pint": { "ssh": "seungwon@pint.x" }
+  }
+}
