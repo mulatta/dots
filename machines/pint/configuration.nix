@@ -28,6 +28,7 @@
     ../../nixosModules/raspberry-pi
     ./modules/disko-sd.nix
     ./modules/network.nix
+    ./modules/puppetroid.nix
   ];
 
   srvos.flake = { inherit (self) inputs; };

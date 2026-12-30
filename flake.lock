@@ -727,6 +727,26 @@
         "type": "github"
       }
     },
+    "puppetroid": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798726846,
+        "narHash": "sha256-XjqGZPBeEjVspM2fe0T6Yf1KydxBxt+GdOYb0TN49L0=",
+        "owner": "mulatta",
+        "repo": "puppetroid",
+        "rev": "71a8c049c6a2115e53a580ce6a58ee94c50e80ba",
+        "type": "github"
+      },
+      "original": {
+        "owner": "mulatta",
+        "repo": "puppetroid",
+        "type": "github"
+      }
+    },
     "radicle-mirror": {
       "inputs": {
         "nixpkgs": [
@@ -794,6 +814,7 @@
         "nixpkgs": "nixpkgs",
         "noctalia-plugins": "noctalia-plugins",
         "paneru": "paneru",
+        "puppetroid": "puppetroid",
         "radicle-mirror": "radicle-mirror",
         "rhwp": "rhwp",
         "skillz": "skillz",

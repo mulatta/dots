@@ -121,6 +121,11 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    puppetroid = {
+      url = "github:mulatta/puppetroid";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     gitea-mq = {
       url = "github:Mic92/gitea-mq";
       inputs.nixpkgs.follows = "nixpkgs";
