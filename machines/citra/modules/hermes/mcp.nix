@@ -12,6 +12,10 @@
       trust = "full";
     };
   };
+  paperless.settings = {
+    url = "${hostUrl "paperless-mcp"}/mcp";
+    trust = "untrusted";
+  };
   youtube = {
     token = vars.youtube-mcp.files.token;
     settings = {

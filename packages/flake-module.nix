@@ -34,6 +34,7 @@
         miniflux-sync = pkgs.callPackage ./miniflux-sync { };
         msmtp-with-sent = pkgs.callPackage ./msmtp-with-sent { };
         nextflow-language-server = pkgs.callPackage ./nextflow-language-server { };
+        paperless-mcp = pkgs.callPackage ./paperless-mcp { };
         # Paperless's interpreter, so the entry point loads there.
         paperless-rhwp = pkgs.paperless-ngx.python.pkgs.callPackage ./paperless-rhwp {
           rhwp = inputs'.rhwp.packages.rhwp-cli;

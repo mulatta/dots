@@ -7,6 +7,7 @@
     "trek"
     "sparkyfitness"
     "youtube"
+    "paperless"
   ];
   plugins = [ "hindsight" ];
 
