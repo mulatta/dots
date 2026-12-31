@@ -61,6 +61,9 @@ in
   clan.core.vars.generators.puppetroid-client-hermes = clientToken // {
     share = true;
   };
+  clan.core.vars.generators.puppetroid-client-hermes-screen = clientToken // {
+    share = true;
+  };
   clan.core.vars.generators.puppetroid-client-calls-test = clientToken;
 
   clan.core.vars.generators.puppetroid-audit = {
@@ -100,6 +103,11 @@ in
 
   mulatta.reach.puppetroid-sms = {
     port = 7442;
+    from = [ "citra" ];
+  };
+
+  mulatta.reach.puppetroid-screen = {
+    port = 7444;
     from = [ "citra" ];
   };
 
@@ -192,6 +200,16 @@ in
         enable = true;
         country = "+82";
         clients.test.tokenHash = vars.puppetroid-client-calls-test.files.hash.value;
+      };
+    };
+    adapters.screen = {
+      device = "phone";
+      screenMcp = {
+        enable = true;
+        listen = "${config.networking.naru.ipv4}:${toString config.mulatta.reach.puppetroid-screen.port}";
+        apps = "all";
+        capture = "all";
+        clients.hermes.tokenHash = vars.puppetroid-client-hermes-screen.files.hash.value;
       };
     };
     adapters.sms = {

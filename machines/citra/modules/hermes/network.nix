@@ -19,7 +19,7 @@ let
       host = "127.0.0.1";
       inherit port;
     }) loopbackServices
-    // lib.genAttrs [ "puppetroid-kakaotalk" "puppetroid-sms" ] (name: {
+    // lib.genAttrs [ "puppetroid-kakaotalk" "puppetroid-sms" "puppetroid-screen" ] (name: {
       host = pint.networking.naru.ipv4;
       inherit (pint.mulatta.reach.${name}) port;
     });

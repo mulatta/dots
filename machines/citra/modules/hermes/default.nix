@@ -204,23 +204,6 @@ in
       prompts.sender-keys = prompt "The owner's KakaoTalk sender key, from `chats senders` on pint";
       files.sender-keys = { inherit restartUnits; };
     };
-    # The one client token that both of pint's chat adapters accept.
-    puppetroid-client-hermes = {
-      share = true;
-      files.token = {
-        secret = true;
-        inherit restartUnits;
-      };
-      files.hash.secret = false;
-      runtimeInputs = [
-        pkgs.coreutils
-        pkgs.openssl
-      ];
-      script = ''
-        openssl rand -hex 32 | tr -d '\n' > "$out/token"
-        printf 'sha256:%s' "$(sha256sum < "$out/token" | cut -d ' ' -f 1)" > "$out/hash"
-      '';
-    };
     hermes-sources = lib.mkIf (sourced != { }) {
       files.ssh-key = { inherit restartUnits; };
       files."ssh-key.pub".secret = false;
@@ -229,7 +212,23 @@ in
         ssh-keygen -q -t ed25519 -N "" -C hermes-sources -f "$out/ssh-key"
       '';
     };
-  };
+  }
+  // lib.genAttrs [ "puppetroid-client-hermes" "puppetroid-client-hermes-screen" ] (_: {
+    share = true;
+    files.token = {
+      secret = true;
+      inherit restartUnits;
+    };
+    files.hash.secret = false;
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.openssl
+    ];
+    script = ''
+      openssl rand -hex 32 | tr -d '\n' > "$out/token"
+      printf 'sha256:%s' "$(sha256sum < "$out/token" | cut -d ' ' -f 1)" > "$out/hash"
+    '';
+  });
 
   assertions = lib.mapAttrsToList (name: file: {
     assertion = lib.all (unit: lib.elem unit file.restartUnits) restartUnits;

@@ -12,6 +12,13 @@
       trust = "full";
     };
   };
+  phone = {
+    token = vars.puppetroid-client-hermes-screen.files.token;
+    settings = {
+      url = "${hostUrl "puppetroid-screen"}/mcp";
+      trust = "full";
+    };
+  };
   youtube = {
     token = vars.youtube-mcp.files.token;
     settings = {
