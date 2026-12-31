@@ -7,7 +7,7 @@
     "trek"
     "sparkyfitness"
     "youtube"
-    "phone"
+    "screen"
   ];
   plugins = [
     "hindsight"
