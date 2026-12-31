@@ -57,8 +57,8 @@ let
     puppetroidPkgs = self.inputs.puppetroid.packages.${pkgs.stdenv.hostPlatform.system};
   };
 
-  profiles = lib.genAttrs [ "noa" ] (
-    name: compose name (import (./profiles + "/${name}.nix") { inherit lib vars; })
+  profiles = lib.genAttrs [ "noa" "phone" ] (
+    name: compose name (import (./profiles + "/${name}.nix") { inherit lib vars hostUrl; })
   );
 
   compose =
@@ -70,6 +70,7 @@ let
       environment ? { },
       secrets ? { },
       source ? null,
+      persona ? null,
     }:
     let
       servers = lib.getAttrs mcp mcpCatalog;
@@ -81,7 +82,7 @@ let
     in
     {
       sourceDir = if source == null then null else "${cloneDir source.url}/${source.path}";
-      inherit source;
+      inherit source persona;
       # Hermes keeps its default profile in its home itself and every other one below profiles/.
       home = if name == "noa" then hermesHome else "${hermesHome}/profiles/${name}";
       plugins = selected;
@@ -301,6 +302,7 @@ in
             home,
             settings,
             plugins,
+            persona,
             ...
           }:
           [
@@ -310,6 +312,9 @@ in
             "L+ ${home}/.env - - - - /run/hermes/${name}.env"
             "d ${home}/plugins 0750 hermes hermes -"
           ]
+          ++ lib.optional (
+            persona != null
+          ) "L+ ${home}/SOUL.md - - - - ${pkgs.writeText "hermes-${name}-soul.md" persona}"
           ++ lib.mapAttrsToList (
             plugin: { source, ... }: "L+ ${home}/plugins/${plugin} - - - - ${pluginLink plugin source}"
           ) plugins

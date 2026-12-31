@@ -22,7 +22,13 @@ let
     // lib.genAttrs [ "puppetroid-kakaotalk" "puppetroid-sms" "puppetroid-screen" ] (name: {
       host = pint.networking.naru.ipv4;
       inherit (pint.mulatta.reach.${name}) port;
-    });
+    })
+    // {
+      agentgateway = {
+        host = "psi.n";
+        port = 8100;
+      };
+    };
 in
 {
   networking.nat = {

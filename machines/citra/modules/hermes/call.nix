@@ -18,6 +18,7 @@
         };
       };
     };
+    profile = "phone";
     keys.openai = "AGENTGATEWAY_TOKEN";
     confirm = "{number}로 전화를 겁니다.\n첫마디: {first}\n용건: {purpose}";
     goodbye = "감사합니다. 안녕히 계세요.";
