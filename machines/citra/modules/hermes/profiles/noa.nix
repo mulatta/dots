@@ -23,6 +23,8 @@
     };
     agent.reasoning_effort = "low";
     display.busy_input_mode = "queue";
+    # Hermes cannot save the answer "always" in a config from the store, so it would ask at every /new.
+    approvals.destructive_slash_confirm = false;
     gateway.platforms = {
       discord.home_channel = {
         platform = "discord";
