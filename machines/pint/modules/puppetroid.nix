@@ -183,6 +183,7 @@ in
         enable = true;
         listen = "${config.networking.naru.ipv4}:${toString config.mulatta.reach.puppetroid-kakaotalk.port}";
         inherit clients;
+        sendFiles = true;
       };
     };
     adapters.calls = {
