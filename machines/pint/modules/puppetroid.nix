@@ -64,6 +64,9 @@ in
   clan.core.vars.generators.puppetroid-client-hermes-screen = clientToken // {
     share = true;
   };
+  clan.core.vars.generators.puppetroid-client-voice = clientToken // {
+    share = true;
+  };
   clan.core.vars.generators.puppetroid-client-calls-test = clientToken;
 
   clan.core.vars.generators.puppetroid-audit = {
@@ -103,6 +106,11 @@ in
 
   mulatta.reach.puppetroid-sms = {
     port = 7442;
+    from = [ "citra" ];
+  };
+
+  mulatta.reach.puppetroid-calls = {
+    port = 7443;
     from = [ "citra" ];
   };
 
@@ -184,6 +192,7 @@ in
       serverIdle = 10;
       calls = true;
       audioLink.enable = true;
+      dial.enable = true;
     };
     adapters.kakaotalk = {
       device = "phone";
@@ -198,8 +207,15 @@ in
       device = "phone";
       calls = {
         enable = true;
+        listen = "${config.networking.naru.ipv4}:${toString config.mulatta.reach.puppetroid-calls.port}";
         country = "+82";
+        # Above the 300 seconds at which Hermes' call plugin ends a call, so the goodbye is still heard.
+        longestCall = 330;
         clients.test.tokenHash = vars.puppetroid-client-calls-test.files.hash.value;
+        clients.voice = {
+          tokenHash = vars.puppetroid-client-voice.files.hash.value;
+          dial = "listed";
+        };
       };
     };
     adapters.screen = {
