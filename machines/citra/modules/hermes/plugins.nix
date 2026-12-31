@@ -48,5 +48,10 @@ in
     };
     secrets.HINDSIGHT_API_KEY = vars.hindsight.files.api-key;
   };
+  puppetroid-call = {
+    source = puppetroidPkgs.puppetroid-call-hermes;
+    settings.plugins.entries.puppetroid-call = import ./call.nix;
+    secrets.AGENTGATEWAY_TOKEN = vars.agentgateway-client-seungwon.files.token;
+  };
 }
 // lib.genAttrs [ "puppetroid-kakaotalk" "puppetroid-sms" ] puppetroidChat

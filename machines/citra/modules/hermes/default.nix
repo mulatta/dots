@@ -187,6 +187,7 @@ in
   imports = [
     ./webapp.nix
     ./network.nix
+    ./voice.nix
   ];
 
   clan.core.vars.generators = {
@@ -213,22 +214,25 @@ in
       '';
     };
   }
-  // lib.genAttrs [ "puppetroid-client-hermes" "puppetroid-client-hermes-screen" ] (_: {
-    share = true;
-    files.token = {
-      secret = true;
-      inherit restartUnits;
-    };
-    files.hash.secret = false;
-    runtimeInputs = [
-      pkgs.coreutils
-      pkgs.openssl
-    ];
-    script = ''
-      openssl rand -hex 32 | tr -d '\n' > "$out/token"
-      printf 'sha256:%s' "$(sha256sum < "$out/token" | cut -d ' ' -f 1)" > "$out/hash"
-    '';
-  });
+  //
+    lib.genAttrs
+      [ "agentgateway-client-seungwon" "puppetroid-client-hermes" "puppetroid-client-hermes-screen" ]
+      (_: {
+        share = true;
+        files.token = {
+          secret = true;
+          inherit restartUnits;
+        };
+        files.hash.secret = false;
+        runtimeInputs = [
+          pkgs.coreutils
+          pkgs.openssl
+        ];
+        script = ''
+          openssl rand -hex 32 | tr -d '\n' > "$out/token"
+          printf 'sha256:%s' "$(sha256sum < "$out/token" | cut -d ' ' -f 1)" > "$out/hash"
+        '';
+      });
 
   assertions = lib.mapAttrsToList (name: file: {
     assertion = lib.all (unit: lib.elem unit file.restartUnits) restartUnits;

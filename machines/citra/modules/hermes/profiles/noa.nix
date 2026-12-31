@@ -11,6 +11,7 @@
   ];
   plugins = [
     "hindsight"
+    "puppetroid-call"
     "puppetroid-kakaotalk"
     "puppetroid-sms"
   ];
