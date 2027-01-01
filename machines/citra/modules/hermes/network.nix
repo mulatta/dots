@@ -67,7 +67,13 @@ in
     lib.nameValuePair "hermes-proxy-${name}" {
       wantedBy = [ "sockets.target" ];
       listenStreams = [ "${hostAddress}:${toString relay.port}" ];
-      socketConfig.FreeBind = true;
+      socketConfig = {
+        FreeBind = true;
+        # conntrack forgets a half-closed connection after 60 s, and the firewall then drops its FIN.
+        KeepAlive = true;
+        KeepAliveTimeSec = 30;
+        KeepAliveIntervalSec = 10;
+      };
     }
   ) relays;
   systemd.services = lib.mapAttrs' (
