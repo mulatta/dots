@@ -734,11 +734,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798726846,
-        "narHash": "sha256-XjqGZPBeEjVspM2fe0T6Yf1KydxBxt+GdOYb0TN49L0=",
+        "lastModified": 1798736131,
+        "narHash": "sha256-D8kbnxhzO2seouDP8nSBk/fAcA7jvKckw0vrWMRhXBY=",
         "owner": "mulatta",
         "repo": "puppetroid",
-        "rev": "71a8c049c6a2115e53a580ce6a58ee94c50e80ba",
+        "rev": "389c6b84dd52f0e49dd6ea03f30c21e7039e82ca",
         "type": "github"
       },
       "original": {

@@ -12,7 +12,8 @@
       trust = "full";
     };
   };
-  phone = {
+  # A search that holds a server's name finds only its tools, and "phone" is for calls.
+  screen = {
     token = vars.puppetroid-client-hermes-screen.files.token;
     settings = {
       url = "${hostUrl "puppetroid-screen"}/mcp";
